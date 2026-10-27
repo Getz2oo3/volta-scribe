@@ -2,43 +2,83 @@
 
 Updated: October 27, 2026
 
-Simple RolePlay is a personal cooperative storytelling editor. One human writer and one AI writer contribute paragraph-form prose to the same editable document. Each controls a main character, and either may introduce supporting characters through prose. The product serves the owner's preferred writing workflow; competitor feature lists do not define its scope.
+Simple RolePlay is a personal cooperative storytelling editor. One human writer and one AI writer contribute paragraph-form prose to the same editable document. Its default experience is New Story, start writing, and let the AI continue from the prose. Character assignments and worldbuilding are optional configuration that can come later. Either writer may introduce supporting characters through prose. The product serves the owner's preferred writing workflow; competitor feature lists do not define its scope.
 
 This plan records the agreed first version and its implementation checkpoints. Planning and repository setup are the current stage. Application implementation has not started. The owner handles Git commits and pushes through GitHub Desktop at completed checkpoints.
 
 ## Product principles
 
 - Writing comes first. This is an editor, not a game. Do not add RPG statistics, combat, dice, inventory management, quests, progression, or game rules.
+- Simple means a low barrier to writing. New Story opens the editor immediately without requiring a title, premise, character sheet, world description, or setup wizard.
+- Form and function are first-version requirements. Deliver an elegant, cohesive writing environment; visual design is part of the work from the beginning.
 - The manuscript is authoritative. The writer can revise it freely; AI prose remains ordinary editable text.
+- Authorship is invisible metadata, available on demand with timestamps and revision provenance. It never restricts who may edit prose.
+- Do not add persistent AI suggestions that continually offer to improve or rewrite the writer's prose. Assistance is deliberately invoked; cooperative continuation is a separate behavior.
 - The human and AI take narrative turns, while the human can continue editing during AI generation.
-- Main characters are established at startup. Respect each writer's control of their character's dialogue, actions, reactions, and internal thoughts.
+- Main characters may be assigned through optional setup or established as the prose develops. Respect established control of dialogue, actions, reactions, and internal thoughts. Missing character assignments must not block writing or generation.
 - Both writers can introduce NPCs. Supporting characters do not require forms before appearing in prose.
 - Store manuscripts, revisions, memory, continuity records, summaries, and search indexes locally.
 - Keep story state independent of any AI provider or its conversation history. Switching models must not require restarting the story.
 - Design and validate for manuscripts of 80,000 words and beyond. Continuity assistance should be inspectable and correctable; it cannot guarantee perfect recall or eliminate all contradictions.
-- Keep the everyday interface quiet: document, optional character and story notes panel, model selector, and contribution controls.
+- Give the manuscript 80 to 90 percent of visual attention. Use a literary serif, generous margins and a comfortable reading column, with restrained sans-serif controls.
+- Keep the everyday interface quiet: manuscript, two collapsible panels and discreet contribution controls. The AI has an inline presence without chat bubbles or a permanent avatar.
 
 ## First version scope
 
 | Area | Included in version one | Deferred |
 | --- | --- | --- |
-| Writing | Continuous rich-text document, basic formatting, selection, find, undo and redo, lightweight scene boundaries | Advanced typography and publication layouts |
+| Design | Modern writing studio, literary serif, Midnight and Paper themes, collapsible panels, Focus Mode, typography controls, optional typewriter scrolling and polished accessible interactions | Themes beyond Midnight and Paper and custom theme authoring |
+| Writing | Bold, italics, underline, strikethrough, limited headings, inline spellcheck, manuscript find and replace with match navigation, human-aware undo and redo, document/scene/selection word counts, scene breaks, optional scene names and bookmarks | Publication layouts and advanced editorial analysis |
+| Writing assistance | Editable reference notes with source links, lightweight passage annotations and out-of-character instructions | Passage revision comparison, richer annotation workflows and selection-based AI alternatives |
 | Local projects | Create and reopen stories, story library, autosave, recovery, recoverable revisions | Cloud sync and shared libraries |
-| Cooperative contributions | Continue, streaming, stop, retry, regeneration with previous version retained | Multiple AI writers and AI rewriting of arbitrary selections |
-| Story setup | Premise, human and AI main characters, ownership rules, perspective, tense, tone, approximate contribution length, optional opening prose | Elaborate character templates |
+| Cooperative contributions | Manual and automatic continuation controls with trigger behavior settled during design, Brief/Balanced/Detailed contribution lengths, streaming, stop/edit/continue, retry, regeneration with previous version retained, invisible authorship | Multiple AI writers and AI rewriting of arbitrary selections |
+| Story setup | Immediate New Story plus an optional configurable path for plot, characters, world, ownership rules and writing preferences; editable later | Elaborate character templates and worldbuilding management suites |
 | AI connections | ChatGPT plan sign-in where supported, LM Studio, configurable OpenAI-compatible API connection | Other provider-specific adapters and Ollama-specific setup |
 | Continuity database | Characters, locations, key events, plot threads, knowledge and beliefs, source references, manual corrections and pinned notes | Relationship visualizations and comprehensive automatic NPC tracking |
 | Context | Recent verbatim prose, scene summaries, exact and semantic retrieval, capability-dependent retrieval tools, context inspection | Advanced autonomous memory maintenance and extensive literary analysis |
 | Portability | Plain-text and Markdown exports, complete project backup and restore | DOCX and PDF publishing |
 
+## Design and first use
+
+The visual direction is a contemporary, sophisticated, comfortable writing studio with restrained atmosphere. The detailed [visual design brief](docs/design/VISUAL_DESIGN.md) preserves the owner's requirements and supplied reference images. Its theme directions, panel layout, AI presence, everyday writing tools and Focus Mode are first-version requirements.
+
+The default path is New Story, an immediately focused writing surface, and an AI continuation based on the writer's prose. Create an untitled local document automatically and save it without requiring naming or organizational decisions. Reuse the selected AI connection and writing defaults across stories. If no connection is available, keep writing usable and offer a compact connection action when AI is needed; do not force a story-setup wizard.
+
+Offer an optional Configure Story path for writers who want to establish a plot or premise, characters, world context and style before starting. All fields are optional and the same configuration remains available from an existing story. Both paths create the same kind of document; moving from a spontaneous start to a planned story needs no conversion or restart. World context in version one is editable notes, not a separate worldbuilding subsystem.
+
+Quick start must not demand character registration before the AI responds. The AI uses the prose to pick up voice, perspective, tone and the immediate situation, treating uncertain interpretations as provisional. Preserve apparent human-character agency and avoid imposing an elaborate premise or definitive ownership where the text leaves them open. Explicit configuration and later corrections take precedence over inferred preferences. Continuity records can begin empty and grow as the story develops.
+
+Use a literary serif in the Baskerville direction for prose and a restrained sans-serif for controls. Explore Midnight and Paper palettes from the references. Keep a comfortable reading column with generous margins; the attention target does not mean spanning most of the monitor with text. Character records, context inspection and model settings remain secondary to the manuscript.
+
+Provide a left manuscript navigator for chapters, scenes and bookmarks, and a right Story Notes panel for main characters, NPCs, setting, pinned facts and model controls. Both are collapsible, hidden by default during active writing, and accessible through a click or shortcut. Contribution-history placement is optional and remains to be designed. Focus Mode gently fades nonessential controls and reveals them through pointer or keyboard interaction without shifting the prose.
+
+Design the empty document, active writing, AI streaming, stop, failure and recovery states together. AI generation uses a subdued margin line and compact activity indication; details appear on demand through hover or keyboard focus. Preserve readable contrast, visible keyboard focus and reduced-motion behavior. Evaluate appearance and interaction quality at the editor milestone, not only in final cleanup. Exact fonts, color values and dimensions remain open within the agreed direction.
+
+Keep the generation stop control discreet. Clearly distinguish ending the current contribution from pausing future automatic continuation; do not imply that a stopped provider stream can resume. Preserve partial prose, cursor position and reading position without forced scrolling during generation. Optional typewriter scrolling follows the human's active writing line, not the AI stream, and yields to deliberate browsing of earlier prose.
+
+The supplied writing-controls concept introduces Automatic and Manual continuation modes, a Brief/Balanced/Detailed contribution-length preference, and discreet Stop and Continue actions. Include these controls in first-version design. Automatic mode's safe turn-boundary trigger, initial mode and restart behavior remain decisions to resolve before implementation; the selected options in the concept image do not settle those defaults. Automatic continuation must wait for an appropriate human contribution and must not chain unlimited AI turns. A typing pause alone must not silently count as a completed turn.
+
+## Everyday writing and assistance
+
+Keep everyday tools accessible through standard shortcuts and discreet contextual controls. Include bold, italics, underline, strikethrough and a small set of heading styles. Provide inline spelling suggestions without unsolicited autocorrection of character names. Support ignoring or accepting story-specific names; choose the spelling implementation during editor evaluation.
+
+Find and replace covers the full manuscript with next and previous match navigation, single replacement and replace all as reversible edits. Show document, current-scene and selected-text word counts unobtrusively. Scene breaks use a tasteful divider such as `* * *`, with optional names. Include font family, size, line spacing, margins and paragraph spacing controls as reading and writing preferences; comfortable defaults require no setup.
+
+Distinguish human edit transactions from incoming AI text in undo history. Standard undo should undo the writer's last edit even while AI text arrives, without forcing them to undo streamed tokens first. Generated contributions and their revisions need coherent recoverable history and deliberate removal or replacement controls. An undo must not restart a canceled generation or erase unrelated human edits.
+
+Version one includes lightweight passage-attached annotations and out-of-character instructions, such as a reminder about a character's knowledge. These are local metadata, excluded from manuscript prose and ordinary fiction exports, and available to relevant generation requests as instructions rather than story events. They do not automatically rewrite the selected passage. Preserve their anchors across nearby edits and show when deleted or replaced source text leaves an annotation unanchored, instead of silently attaching it to unrelated prose.
+
+The initial Story Notes panel can be editable notes and source links; richer extracted character, location and event records arrive in the continuity milestone. Preserve recoverable versions now, but defer the passage-by-passage comparison interface and selection-based AI alternatives until after the first collaborative-writing release. Selection-based alternatives should eventually require the writer to choose whether to accept them.
+
 ## Writing workflow
 
-1. Open or create a local story and establish the premise, main characters, and writing preferences.
+1. Select New Story to begin writing immediately, or choose optional story configuration before entering the same editor. No story metadata or character assignment is required.
 2. Write directly in the manuscript. A contribution may contain several paragraphs. Store authorship and contribution boundaries without presenting the manuscript as chat bubbles.
-3. Select Continue to request the AI's next contribution. Capture a document revision and assemble context from that revision.
+3. Hand off for an AI continuation through the interaction selected during experience design. Capture a document revision and assemble context from the prose, defaults and any optional story configuration.
 4. Stream the contribution into a stable document location without moving the human's cursor or replacing their edits elsewhere.
 5. Allow editing elsewhere during generation. Editing the active AI contribution stops generation before applying the edit.
 6. Stop retains partial prose for editing or deletion. Mark incomplete contributions as drafts until retained; they do not silently establish continuity facts.
+   After stopping, the writer can edit the partial sentence and Continue from the revised manuscript through a new generation request. Cancel late text from the old request and prevent automatic continuation from immediately undoing the stop intent; the exact rearming interaction is part of the controls design.
 7. Regenerate retains the previous version until a replacement is selected. Discarded alternatives must not enter canonical memory.
 8. If relevant source prose changes during generation, indicate that the output used an earlier revision. The next turn uses the edited story, not stale provider history.
 
@@ -79,8 +119,8 @@ The database is included in version one. It stores the manuscript and an inspect
 
 | Record | First-version information |
 | --- | --- |
-| Story and scene | Identity, ordered scenes, manuscript content, document revisions and scene boundaries |
-| Contribution | Author, stable document location, generation status, source revision and retained or discarded alternatives |
+| Story and structure | Identity, lightweight chapters and ordered scenes, bookmarks, manuscript content, document revisions and scene boundaries |
+| Contribution and revision provenance | Original contributor, contributing actors and timestamps, stable document locations, human edits to AI prose, generation status, source revision and retained or discarded alternatives |
 | Character | Name, aliases, description, first appearance, relationships and last established situation |
 | Location | Name, description, connections to other places and associated events |
 | Key event | What occurred, participants, location, source scene and any explicitly established chronology |
@@ -89,8 +129,11 @@ The database is included in version one. It stores the manuscript and an inspect
 | Source reference | Supporting passage identity, document revision, exact supporting text or recoverable excerpt and validity status |
 | Summary | Scene coverage, source revision, generated text and freshness status |
 | Writer note | Explicit instruction, correction or pinned fact, distinguished from automatic extraction |
+| Passage annotation | Anchored passage and revision, note or out-of-character instruction, author, timestamps and unanchored status after source removal |
 
 Preserve changes over time. A relationship change or movement between locations should not erase earlier history. Document order and fictional chronology may differ during flashbacks; record only chronology that is actually established.
+
+A paragraph may contain both AI-originated text and later human revisions. Preserve that distinction rather than labeling all of its current text as solely AI- or human-authored. Authorship and timestamps are inspectable through hover or keyboard action and survive save/reopen and full-project backup. Metadata never locks prose. Multiple AI writers remain deferred even though the provenance model should allow distinct actor identities.
 
 Separate observed events, beliefs, inferences and unknowns. For example, "Mara suspects Elias read the letter" does not establish that he read it. Character knowledge is distinct from information available to the narrator or reader.
 
@@ -102,8 +145,9 @@ Provide a compact Story Notes panel for characters, locations and plot threads. 
 
 Assemble each generation's context from the selected document snapshot, using a budget appropriate to the chosen model and reserving room for output.
 
-1. Include writing preferences, main-character descriptions and ownership rules.
+1. Include default writing guidance and any configured or established writing preferences, main-character descriptions and ownership rules. Missing setup fields do not block generation.
 2. Include relevant pinned notes and current scene information.
+   Include relevant out-of-character instructions separately from story facts and from annotations intended only as personal notes.
 3. Preserve recent prose verbatim to support voice, pacing and immediate continuity.
 4. Retrieve relevant established facts, scene summaries and original passages connected to present characters, locations, objects and unresolved threads.
 5. Allow capable models to request additional bounded story searches, character history or passages with neighboring paragraphs.
@@ -135,7 +179,13 @@ Each milestone ends with a reviewable checkpoint. The owner decides when to comm
 
 Acceptance: the local plan exists, repository privacy and remote are verified, and the owner can add the existing folder in GitHub Desktop.
 
-### Milestone 1 Provider feasibility
+### Milestone 1 Experience design and provider feasibility
+
+- Define the immediate New Story flow and the optional Configure Story path.
+- Explore the agreed writing-studio direction in Midnight and Paper, with both panels, Focus Mode and restrained inline AI presence; refine typography and interaction states before editor implementation.
+- Resolve the AI handoff gesture with the owner through the design discussion; preserve the ability to write without character setup.
+- Define Automatic and Manual mode transitions, length presets and stop/edit/continue behavior. Set automatic trigger, initial mode and rearming behavior explicitly before implementation.
+- Evaluate editor support for spelling, typography preferences, passage anchors and undo behavior during concurrent AI insertion.
 
 - Validate ChatGPT plan sign-in and a completed request through the supported integration.
 - Connect to the user's LM Studio server and validate streaming.
@@ -143,29 +193,41 @@ Acceptance: the local plan exists, repository privacy and remote are verified, a
 - Establish the common provider interface and capability handling.
 - Check completion, stop behavior, unavailable models, failed requests and expired authentication.
 
-Acceptance: supported connections and their limitations are demonstrated without building the full editor. If ChatGPT eligibility blocks the preferred route, record the limitation and resolve that decision with the owner rather than silently substituting API billing.
+Acceptance: the initial design expresses an elegant writing surface and immediate start, and supported connections and their limitations are demonstrated without building the full editor. If ChatGPT eligibility blocks the preferred route, record the limitation and resolve that decision with the owner rather than silently substituting API billing.
 
 ### Milestone 2 Editor and local data foundation
 
 - Implement create, open, edit, save, reopen and export.
-- Add basic formatting, selection, find, undo and redo, scenes and stable document identities.
+- Make New Story open an untitled document with focus ready for writing, with no required setup fields.
+- Apply the visual design brief in both themes and assess typography, spacing, hierarchy and interaction states as part of this milestone.
+- Add the collapsible manuscript navigator and Story Notes panels, keyboard access and Focus Mode.
+- Add bold, italics, underline, strikethrough, limited headings, inline spellcheck, manuscript find and replace, word counts, scene dividers and optional names, lightweight chapters, bookmarks and stable document identities.
+- Add typography preferences, optional typewriter scrolling and standard shortcuts without crowding the manuscript.
+- Establish human and AI transaction origins for undo and recoverable authorship/timestamp history; add lightweight annotations with stable passage anchors.
 - Introduce SQLite storage and versioned database migrations, manuscript revisions, autosave and recovery.
 - Establish continuity entities and source references in the data model from the start.
 - Add a minimal Story Notes panel with manually editable characters, locations, plot threads and pinned notes.
 - Check long-document editing early before committing to an editor implementation.
 
-Acceptance: the application is useful as a local writing tool without AI, recovers saved work, and stores inspectable story notes with source links.
+Acceptance: New Story leads straight to a visually considered, usable writing surface without setup; the application works without AI, recovers saved work, and stores inspectable story notes with source links.
 
 ### Milestone 3 Cooperative writing
 
-- Add premise, main-character and writing-preference setup.
-- Connect Continue, streaming, stop, retry and regeneration to provider adapters.
+- Add optional plot, character, world and writing-preference configuration, accessible before or after starting a story.
+- Continue coherently from opening prose with no configured characters or premise; allow later configuration without restarting the story.
+- Connect the chosen handoff interaction, streaming, stop, retry and regeneration to provider adapters.
+- Add Automatic and Manual controls and contribution-length preferences using the behavior resolved in Milestone 1.
+- Add passage-attached out-of-character instructions without inserting them into prose or implementing selection rewriting.
+- Use the subdued margin indicator and on-demand author details; distinguish stopping the active contribution from pausing future automatic continuation.
 - Allow concurrent human editing without cursor jumps, lost edits or unstable insertion points.
 - Stop generation before editing its active contribution.
 - Preserve previous alternatives and partial output; distinguish retained prose from drafts.
+- Verify stopping mid-sentence, editing partial prose and continuing from those edits through a fresh request; prevent late output from restoring superseded text.
+- Surface original authorship, timestamps and human revisions on demand, including mixed paragraphs, with unobtrusive markers hidden in Focus Mode.
+- Verify human undo/redo during streaming and deliberate contribution removal without interleaving individual generated-token undo steps.
 - Track source revisions and show when a contribution used older context.
 
-Acceptance: a writer can complete several alternating contributions with any supported provider, edit during generation and recover from an interrupted request.
+Acceptance: a writer can start from a blank document and receive a continuation without completing story setup, complete several alternating contributions with any supported provider, add optional configuration later, edit during generation and recover from an interrupted request.
 
 ### Milestone 4 Database continuity and retrieval
 
@@ -181,6 +243,8 @@ Acceptance: earlier events can inform current writing, retrieved evidence matche
 
 - Exercise an 80,000-word or longer fixture with multiple scenes and recurring entities.
 - Check typing, selection, find, opening, saving and generation insertion for usability. Record measured performance on the target machine rather than inventing universal limits.
+- Check editing and scrolling while generation and background continuity work are active, with panel transitions and Focus Mode; verify no cursor theft, forced scrolling or layout jumps.
+- Exercise full-manuscript find and replace, word counts, typewriter scrolling, mixed-authorship revision recovery and annotation anchoring on the long fixture.
 - Test an old promise, a character secret, an object changing hands, a changed relationship and ambiguous evidence.
 - Test correction or deletion of a source passage and verify stale facts disappear from active context.
 - Verify discarded alternatives and incomplete drafts do not establish canon.
@@ -199,6 +263,10 @@ Acceptance: the owner can write, close, reopen, change providers, recover work a
 
 ## Decisions to validate during implementation
 
+- Exact typefaces, color values within Midnight and Paper, reading-column dimensions, theme default, keyboard shortcuts and transition timings within the agreed visual design brief.
+- The handoff gesture that makes AI continuation feel natural without interrupting unfinished writing, and labels that distinguish stopping generation from pausing automatic continuation.
+- Initial Automatic/Manual mode, automatic turn-boundary detection and rearming after Stop, plus how contribution-length preferences map to providers with different capabilities.
+- Spellcheck implementation and handling of story-specific names, typography preference persistence, mixed-authorship display and annotation recovery after source deletion.
 - Exact editor library and rendering approach, based on long-document and streaming behavior.
 - ChatGPT sign-in eligibility and supported integration behavior for the local application.
 - Provider capabilities, configured model context limits and realistic cancellation behavior.

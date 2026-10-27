@@ -1,0 +1,233 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;1,400&family=Manrope:wght@400;500;600&display=swap">
+<style>
+#srp-studio { --sr-bg:#181c20; --sr-surface:#1e2328; --sr-hover:#282f35; --sr-ink:#e5e1d9; --sr-muted:#a5acb0; --sr-line:#343b40; --sr-gold:#c2a77d; --sr-teal:#91b2b7; --sr-button:#e5dfd3; --sr-button-ink:#262b2e; --sr-shadow:#080b0e55; --sr-prose-size:19px; --sr-leading:1.85; --sr-measure:610px; color-scheme:dark; color:var(--sr-ink); background:var(--sr-bg); font-family:Manrope,"Segoe UI",sans-serif; font-size:12px; line-height:1.5; border:1px solid var(--sr-line); border-radius:12px; position:relative; overflow:clip; min-width:0; }
+#srp-studio[data-theme="paper"] { --sr-bg:#f7f3eb; --sr-surface:#eeeadf; --sr-hover:#e6e0d3; --sr-ink:#33383a; --sr-muted:#696d69; --sr-line:#dcd5c7; --sr-gold:#85663e; --sr-teal:#527a7d; --sr-button:#353e3f; --sr-button-ink:#faf6ee; --sr-shadow:#55452b19; color-scheme:light; }
+#srp-studio {max-width:1100px;margin:0 auto;}
+#srp-studio * {box-sizing:border-box;}
+#srp-studio button,#srp-studio select,#srp-studio input,#srp-studio textarea {font:inherit;color:inherit;}
+#srp-studio button {border:0;background:transparent;padding:8px 10px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;transition:background .16s,color .16s;}
+#srp-studio button:hover {background:var(--sr-hover);}
+#srp-studio button:active {transform:translateY(1px);}
+#srp-studio button:disabled {opacity:.4;transform:none;}
+#srp-studio svg {width:16px;height:16px;stroke-width:1.5;flex-shrink:0;}
+#srp-studio [hidden] {display:none!important;}
+#srp-studio .sr-top {min-height:65px;padding:13px 23px;border-bottom:1px solid var(--sr-line);display:flex;align-items:center;justify-content:space-between;gap:16px;}
+#srp-studio .sr-brand {display:flex;gap:11px;align-items:center;letter-spacing:.025em;white-space:nowrap;}
+#srp-studio .sr-brand svg {color:var(--sr-gold);width:23px;height:23px;}
+#srp-studio .sr-brand strong {font-size:13px;font-weight:600;}
+#srp-studio .sr-breadcrumb {color:var(--sr-muted);font-size:11px;display:flex;gap:13px;align-items:center;}
+#srp-studio .sr-breadcrumb .sr-slash {color:var(--sr-line);font-size:18px;}
+#srp-studio .sr-theme-switch {display:flex;padding:3px;background:var(--sr-surface);border:1px solid var(--sr-line);border-radius:7px;flex-shrink:0;}
+#srp-studio .sr-theme-switch button {font-size:11px;min-height:28px;padding:5px 10px;}
+#srp-studio .sr-theme-switch button[aria-pressed="true"] {background:var(--sr-hover);color:var(--sr-ink);box-shadow:0 1px 3px var(--sr-shadow);}
+#srp-studio .sr-toolbar {padding:13px 22px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--sr-muted);min-height:49px;}
+#srp-studio .sr-tools {display:flex;gap:6px;align-items:center;}
+#srp-studio .sr-tools button[aria-expanded="true"],#srp-studio .sr-tools button[aria-pressed="true"] {color:var(--sr-gold);background:var(--sr-surface);}
+#srp-studio .sr-typography-button {font-family:Georgia,serif;font-size:19px;letter-spacing:-1px;}
+#srp-studio .sr-body {position:relative;min-height:672px;display:grid;grid-template-columns:0 minmax(0,1fr) 0;}
+#srp-studio[data-left="true"] .sr-body {grid-template-columns:214px minmax(0,1fr) 0;}
+#srp-studio[data-right="true"] .sr-body {grid-template-columns:0 minmax(0,1fr) 250px;}
+#srp-studio[data-left="true"][data-right="true"] .sr-body {grid-template-columns:190px minmax(0,1fr) 230px;}
+#srp-studio .sr-panel {background:var(--sr-surface);min-width:0;padding:25px 20px;color:var(--sr-muted);}
+#srp-studio .sr-nav {border-right:1px solid var(--sr-line);grid-column:1;grid-row:1;}
+#srp-studio .sr-notes {border-left:1px solid var(--sr-line);grid-column:3;grid-row:1;}
+#srp-studio .sr-panel-head {display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;color:var(--sr-ink);font-weight:600;font-size:12px;}
+#srp-studio .sr-panel-head button {padding:3px;min-height:28px;}
+#srp-studio .sr-eyebrow {font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--sr-muted);font-weight:500;}
+#srp-studio .sr-chapter {margin:29px 0 9px;display:flex;align-items:center;gap:8px;}
+#srp-studio .sr-nav-item {width:100%;justify-content:flex-start;text-align:left;padding:10px 11px;margin:3px 0;gap:10px;}
+#srp-studio .sr-nav-item .sr-scene-number {color:var(--sr-gold);font-size:10px;}
+#srp-studio .sr-nav-item[aria-current="true"] {background:var(--sr-hover);color:var(--sr-ink);}
+#srp-studio .sr-nav .sr-new {margin-top:28px;border:1px solid var(--sr-line);width:100%;font-size:11px;}
+#srp-studio .sr-bookmark {border-top:1px solid var(--sr-line);margin-top:34px;padding-top:23px;}
+#srp-studio .sr-bookmark button {padding:9px 0;text-align:left;font-family:Georgia,serif;font-style:italic;font-size:14px;color:var(--sr-ink);align-items:flex-start;}
+#srp-studio .sr-page {min-width:0;padding:37px 55px 22px;grid-column:2;grid-row:1;}
+#srp-studio .sr-manuscript {max-width:var(--sr-measure);margin:0 auto;}
+#srp-studio .sr-scene-head {display:flex;justify-content:space-between;gap:15px;align-items:center;margin-bottom:16px;}
+#srp-studio .sr-scene-head .sr-eyebrow {color:var(--sr-gold);}
+#srp-studio .sr-scene-head span:last-child {font-size:11px;color:var(--sr-muted);}
+#srp-studio h1 {font:400 34px/1.3 "Libre Baskerville",Baskerville,Georgia,serif;letter-spacing:-.045em;margin:0 0 35px;color:var(--sr-ink);}
+#srp-studio .sr-paragraph {position:relative;margin:0 0 20px;}
+#srp-studio .sr-prose {font-family:"Libre Baskerville",Baskerville,Georgia,serif;font-size:var(--sr-prose-size);line-height:var(--sr-leading);letter-spacing:-.012em;margin:0;color:var(--sr-ink);min-height:1.85em;caret-color:var(--sr-gold);}
+#srp-studio .sr-prose:empty:before {content:attr(data-placeholder);color:var(--sr-muted);font-style:italic;pointer-events:none;}
+#srp-studio .sr-byline {position:absolute;left:-28px;top:4px;padding:0;width:20px;min-height:28px;opacity:0;color:var(--sr-gold);}
+#srp-studio .sr-byline:before {content:"";display:block;width:2px;height:23px;background:currentColor;border-radius:1px;}
+#srp-studio .sr-paragraph[data-author="AI"] .sr-byline {color:var(--sr-teal);}
+#srp-studio .sr-paragraph:hover .sr-byline,#srp-studio .sr-byline:focus-visible {opacity:1;}
+#srp-studio .sr-paragraph.is-writing .sr-byline {opacity:1;}
+#srp-studio .sr-paragraph.is-writing .sr-prose:after {content:"";display:inline-block;margin-left:4px;width:1px;height:1em;background:var(--sr-teal);vertical-align:-.1em;}
+#srp-studio .sr-attribution {display:block;font:11px/1.5 Manrope,"Segoe UI",sans-serif;color:var(--sr-muted);margin-top:8px;}
+#srp-studio .sr-end {display:flex;justify-content:center;color:var(--sr-gold);font:16px Georgia,serif;letter-spacing:8px;padding:7px 0 17px;opacity:.7;}
+#srp-studio .sr-writing-bar {border-top:1px solid var(--sr-line);padding:14px 0 0;margin-top:25px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--sr-muted);}
+#srp-studio .sr-activity {display:flex;align-items:center;gap:8px;font-size:11px;}
+#srp-studio .sr-dot {width:5px;height:5px;border-radius:50%;background:var(--sr-teal);}
+#srp-studio .sr-continue {background:var(--sr-button);color:var(--sr-button-ink);padding:8px 14px;font-size:11px;border:1px solid transparent;}
+#srp-studio .sr-continue:hover {background:var(--sr-button);filter:brightness(.94);}
+#srp-studio .sr-stop {font-size:11px;}
+#srp-studio .sr-bottom {border-top:1px solid var(--sr-line);min-height:42px;padding:10px 23px;display:flex;gap:12px;justify-content:space-between;align-items:center;color:var(--sr-muted);font-size:10px;}
+#srp-studio .sr-bottom .sr-counts {display:flex;gap:17px;}
+#srp-studio .sr-bottom .sr-counts strong {font-weight:500;color:var(--sr-ink);}
+#srp-studio .sr-note-section {margin-bottom:26px;}
+#srp-studio .sr-note-section .sr-eyebrow {margin-bottom:12px;}
+#srp-studio .sr-person {margin-bottom:17px;}
+#srp-studio .sr-person strong {font-family:"Libre Baskerville",Georgia,serif;font-size:14px;font-weight:400;color:var(--sr-ink);display:block;margin-bottom:5px;}
+#srp-studio .sr-person p {font-size:11px;line-height:1.8;margin:0;}
+#srp-studio .sr-person .sr-role {font:10px Manrope,sans-serif;color:var(--sr-gold);margin-left:7px;}
+#srp-studio .sr-pin {border-left:2px solid var(--sr-gold);padding-left:12px;font-size:11px;line-height:1.8;color:var(--sr-ink);}
+#srp-studio .sr-source {color:var(--sr-teal);font-size:10px;padding:5px 0;min-height:26px;}
+#srp-studio .sr-notes textarea {resize:vertical;width:100%;min-height:70px;background:var(--sr-bg);border:1px solid var(--sr-line);border-radius:6px;padding:10px;color:var(--sr-ink);font-size:11px;line-height:1.8;}
+#srp-studio .sr-settings-row {display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0;}
+#srp-studio select {background:var(--sr-bg);border:1px solid var(--sr-line);border-radius:5px;padding:6px;font-size:11px;max-width:100%;}
+#srp-studio .sr-popup {position:absolute;z-index:6;right:65px;top:111px;width:280px;background:var(--sr-surface);border:1px solid var(--sr-line);box-shadow:0 15px 40px var(--sr-shadow);border-radius:9px;padding:20px;}
+#srp-studio .sr-popup h2 {font-size:12px;font-weight:500;margin:0 0 17px;}
+#srp-studio .sr-popup label {font-size:11px;color:var(--sr-muted);}
+#srp-studio .sr-popup input[type="range"] {width:110px;accent-color:var(--sr-gold);}
+#srp-studio .sr-exit-focus {display:none;}
+#srp-studio.sr-focus .sr-top,#srp-studio.sr-focus .sr-bottom {opacity:0;transition:opacity .2s;}
+#srp-studio.sr-focus .sr-top:hover,#srp-studio.sr-focus .sr-top:focus-within,#srp-studio.sr-focus .sr-bottom:hover {opacity:1;}
+#srp-studio.sr-focus .sr-toolbar .sr-tools {visibility:hidden;}
+#srp-studio.sr-focus .sr-exit-focus {display:inline-flex;margin-left:auto;font-size:11px;}
+#srp-studio.sr-focus .sr-body {grid-template-columns:0 minmax(0,1fr) 0;}
+#srp-studio.sr-focus .sr-panel {display:none;}
+#srp-studio.sr-focus .sr-byline {opacity:0;}
+#srp-studio.sr-focus .sr-writing-bar {border-color:transparent;}
+#srp-studio .sr-toast {background:var(--sr-surface);border:1px solid var(--sr-line);color:var(--sr-ink);border-radius:6px;padding:10px 15px;position:absolute;bottom:53px;left:50%;transform:translateX(-50%);z-index:7;max-width:90%;font-size:11px;box-shadow:0 6px 22px var(--sr-shadow);}
+@media(max-width:760px){#srp-studio .sr-breadcrumb{display:none;}#srp-studio .sr-top{padding:12px 16px;}#srp-studio .sr-toolbar{padding:11px 14px 0;}#srp-studio .sr-page{padding:30px 40px 20px;}#srp-studio .sr-body,#srp-studio[data-left="true"] .sr-body,#srp-studio[data-right="true"] .sr-body,#srp-studio[data-left="true"][data-right="true"] .sr-body{display:block;}#srp-studio .sr-panel{position:absolute;z-index:4;top:0;bottom:0;width:250px;box-shadow:8px 0 30px var(--sr-shadow);overflow-y:auto;}#srp-studio .sr-notes{right:0;}#srp-studio h1{font-size:29px;}#srp-studio .sr-popup{right:15px;top:111px;}#srp-studio .sr-prose{font-size:18px;}#srp-studio .sr-bottom{padding:10px 16px;}#srp-studio .sr-bottom .sr-preview-label{display:none;}}
+@media(max-width:420px){#srp-studio .sr-brand strong{font-size:11px;}#srp-studio .sr-brand{gap:6px;}#srp-studio .sr-theme-switch button{padding:5px 7px;}#srp-studio .sr-theme-switch svg{display:none;}#srp-studio .sr-top{gap:8px;}#srp-studio .sr-page{padding:27px 29px 20px;}#srp-studio .sr-tool-label{display:none;}#srp-studio h1{font-size:26px;}#srp-studio .sr-writing-bar{flex-wrap:wrap;}#srp-studio .sr-bottom .sr-counts{gap:9px;}#srp-studio .sr-bottom{font-size:10px;}#srp-studio .sr-prose{font-size:17px;}}
+@media(prefers-reduced-motion:reduce){#srp-studio *{transition:none!important;scroll-behavior:auto!important;}}
+</style>
+<div id="srp-studio" data-theme="midnight" data-left="false" data-right="false" aria-label="Simple RolePlay writing studio">
+  <header class="sr-top">
+    <div class="sr-brand"><i data-lucide="book-open" aria-hidden="true"></i><strong>Simple RolePlay</strong></div>
+    <div class="sr-breadcrumb"><span>Stories</span><span class="sr-slash">/</span><span data-story-name>The Lantern House</span></div>
+    <div class="sr-theme-switch" aria-label="Appearance">
+      <button type="button" data-theme-choice="midnight" aria-pressed="true"><i data-lucide="moon" aria-hidden="true"></i>Midnight</button>
+      <button type="button" data-theme-choice="paper" aria-pressed="false"><i data-lucide="sun" aria-hidden="true"></i>Paper</button>
+    </div>
+  </header>
+  <div class="sr-toolbar">
+    <div class="sr-tools"><button type="button" data-panel="left" aria-label="Manuscript navigator" aria-controls="sr-nav" aria-expanded="false"><i data-lucide="panel-left" aria-hidden="true"></i><span class="sr-tool-label">Manuscript</span></button><button type="button" data-top-stop hidden><i data-lucide="square" aria-hidden="true"></i>Stop writing</button></div>
+    <div class="sr-tools">
+      <button type="button" class="sr-typography-button" data-typography aria-label="Typography settings" aria-controls="sr-type" aria-expanded="false">Aa</button>
+      <button type="button" data-focus aria-label="Enter Focus Mode" aria-pressed="false"><i data-lucide="maximize" aria-hidden="true"></i><span class="sr-tool-label">Focus</span></button>
+      <button type="button" data-panel="right" aria-label="Story Notes" aria-controls="sr-notes" aria-expanded="false"><i data-lucide="panel-right" aria-hidden="true"></i><span class="sr-tool-label">Story Notes</span></button>
+    </div>
+    <button type="button" class="sr-exit-focus" data-exit-focus><i data-lucide="minimize" aria-hidden="true"></i>Leave focus</button>
+  </div>
+  <div class="sr-popup" id="sr-type" hidden>
+    <h2>Make room for your words</h2>
+    <div class="sr-settings-row"><label for="sr-font">Typeface</label><select id="sr-font"><option value="literary">Libre Baskerville</option><option value="georgia">Georgia</option></select></div>
+    <div class="sr-settings-row"><label for="sr-size">Text size <output id="sr-size-out">19</output></label><input id="sr-size" type="range" min="16" max="24" value="19"></div>
+    <div class="sr-settings-row"><label for="sr-leading">Line spacing</label><select id="sr-leading"><option value="1.65">Comfortable</option><option value="1.85" selected>Generous</option><option value="2.05">Airy</option></select></div>
+    <div class="sr-settings-row"><label for="sr-width">Reading width</label><select id="sr-width"><option value="540">Intimate</option><option value="610" selected>Balanced</option><option value="680">Spacious</option></select></div>
+  </div>
+  <div class="sr-body">
+    <aside class="sr-panel sr-nav" id="sr-nav" aria-label="Manuscript navigator" hidden>
+      <div class="sr-panel-head">Manuscript<button type="button" data-close="left" aria-label="Close navigator"><i data-lucide="x" aria-hidden="true"></i></button></div>
+      <div class="sr-eyebrow" data-story-name>The Lantern House</div>
+      <div class="sr-chapter"><i data-lucide="chevron-down" aria-hidden="true"></i><span>Chapter one</span></div>
+      <button type="button" class="sr-nav-item" data-scene="current" aria-current="true"><span class="sr-scene-number">01</span>An unexpected arrival</button>
+      <div class="sr-bookmark"><div class="sr-eyebrow">Bookmarks</div><button type="button" data-bookmark><i data-lucide="bookmark" aria-hidden="true"></i>“Some things remember us.”</button></div>
+      <button type="button" class="sr-new" data-new><i data-lucide="plus" aria-hidden="true"></i>New story</button>
+      <button type="button" class="sr-new" data-restore hidden>Return to sample story</button>
+    </aside>
+    <main class="sr-page">
+      <article class="sr-manuscript" aria-label="Story manuscript">
+        <div class="sr-scene-head"><span class="sr-eyebrow" data-chapter-label>Chapter one</span><span data-scene-label>Scene 01</span></div>
+        <h1 data-title>An unexpected arrival</h1>
+        <div data-prose-container>
+          <div class="sr-paragraph" data-author="You"><button type="button" class="sr-byline" aria-label="Authorship: written by you" data-attribution="Written by you · 9:41 pm"></button><p class="sr-prose" contenteditable="true" spellcheck="false" aria-label="Opening paragraph">By the time Elara reached the inn, the rain had softened the town into a blur of amber windows and silver streets. Only the lantern above the door remained perfectly still.</p></div>
+          <div class="sr-paragraph" data-author="You"><button type="button" class="sr-byline" aria-label="Authorship: written by you" data-attribution="Written by you · 9:42 pm"></button><p class="sr-prose" contenteditable="true" spellcheck="false" aria-label="Second paragraph">She paused beneath it, one hand on the brass handle. She had never been here before. Of that, at least, she was certain.</p></div>
+          <div class="sr-paragraph" data-author="AI"><button type="button" class="sr-byline" aria-label="Authorship: AI contribution" data-attribution="AI contribution · 9:43 pm · Edited by you at 9:45 pm"></button><p class="sr-prose" contenteditable="true" spellcheck="false" aria-label="Third paragraph">Inside, a man looked up from a book he did not seem to be reading. His gaze went first to her face, then to the small, rain-darkened envelope in her hand.</p></div>
+          <div class="sr-paragraph" data-author="AI"><button type="button" class="sr-byline" aria-label="Authorship: AI contribution" data-attribution="AI contribution · 9:43 pm"></button><p class="sr-prose" contenteditable="true" spellcheck="false" aria-label="Fourth paragraph">“I wondered whether you would come.”</p></div>
+          <div class="sr-paragraph" data-author="You"><button type="button" class="sr-byline" aria-label="Authorship: written by you" data-attribution="Written by you · 9:46 pm"></button><p class="sr-prose" contenteditable="true" spellcheck="false" aria-label="Fifth paragraph">Elara closed the door behind her. “Then you have the advantage of me.”</p></div>
+        </div>
+        <div class="sr-end" aria-hidden="true">· · ·</div>
+        <div class="sr-writing-bar">
+          <span class="sr-activity" role="status" aria-live="polite"><span class="sr-dot"></span><span data-status>Ready when you are</span></span>
+          <div class="sr-tools"><button type="button" class="sr-stop" data-stop disabled><i data-lucide="square" aria-hidden="true"></i>Stop</button><button type="button" class="sr-continue" data-continue>Continue<i data-lucide="arrow-right" aria-hidden="true"></i></button></div>
+        </div>
+      </article>
+    </main>
+    <aside class="sr-panel sr-notes" id="sr-notes" aria-label="Story Notes" hidden>
+      <div class="sr-panel-head">Story Notes<button type="button" data-close="right" aria-label="Close Story Notes"><i data-lucide="x" aria-hidden="true"></i></button></div>
+      <section class="sr-note-section"><div class="sr-eyebrow">In this scene</div><div class="sr-person"><strong>Elara<span class="sr-role">You</span></strong><p>A stranger in town. Carrying a letter she has not opened.</p></div><div class="sr-person"><strong>The innkeeper<span class="sr-role">AI</span></strong><p>He seems to have been expecting her. His name is still unknown.</p></div></section>
+      <section class="sr-note-section"><div class="sr-eyebrow">Keep in mind</div><div class="sr-pin">Elara has never visited the inn. The familiarity belongs to him.</div><button type="button" class="sr-source" data-source>View in manuscript <i data-lucide="arrow-up-right" aria-hidden="true"></i></button></section>
+      <section class="sr-note-section"><div class="sr-eyebrow">Your direction</div><textarea aria-label="Out-of-character writing direction">Let the unease build slowly. Leave room for what they don't say.</textarea></section>
+      <section class="sr-note-section"><div class="sr-eyebrow">Writing partner</div><div class="sr-settings-row"><label for="sr-provider">Connection</label><select id="sr-provider"><option>ChatGPT</option><option>LM Studio</option><option>API provider</option></select></div><div class="sr-settings-row"><label for="sr-mode">Continuation</label><select id="sr-mode"><option>Manual</option><option>Automatic</option></select></div><div class="sr-settings-row"><label for="sr-length">Length</label><select id="sr-length"><option>Brief</option><option selected>Balanced</option><option>Detailed</option></select></div></section>
+    </aside>
+  </div>
+  <footer class="sr-bottom"><div class="sr-counts"><span><strong data-count>0</strong> words</span><span data-selection-count>Scene 01</span></div><span class="sr-preview-label">Design preview · simulated AI</span><span data-local-state>Changes stay in this preview</span></footer>
+  <div class="sr-toast" role="status" hidden></div>
+</div>
+<script>
+(() => {
+  const root=document.getElementById('srp-studio');
+  const q=s=>root.querySelector(s), qa=s=>[...root.querySelectorAll(s)];
+  const initial=q('[data-prose-container]').innerHTML;
+  const state={theme:'midnight',left:false,right:false,focus:false,size:19,leading:1.85,width:610,font:'literary'};
+  let timer=null,toastTimer=null,active=null,step=0,chunk=0,newStory=false;
+  const passages=[
+    'He closed the book, keeping one finger between its pages. “Perhaps.” A small smile, gone almost before she could be sure of it. “But you have the letter.”',
+    'The fire settled in the hearth. Somewhere above them, a floorboard creaked, though neither had heard anyone climbing the stairs. He glanced at the ceiling. “Some things remember us,” he said. “Even when we would rather they did not.”'
+  ];
+  const notify=message=>{clearTimeout(toastTimer);const el=q('.sr-toast');el.textContent=message;el.hidden=false;toastTimer=setTimeout(()=>{el.hidden=true;},3300);};
+  function remember(){if(window.openai?.setWidgetState)window.openai.setWidgetState({modelContent:{theme:state.theme,textSize:state.size,lineSpacing:state.leading,readingWidth:state.width,focusMode:state.focus},privateContent:{...state}}).catch(()=>{});}
+  function apply(){
+    root.dataset.theme=state.theme;root.dataset.left=state.left;root.dataset.right=state.right;root.classList.toggle('sr-focus',state.focus);
+    q('#sr-nav').hidden=!state.left;q('#sr-notes').hidden=!state.right;
+    root.style.setProperty('--sr-prose-size',state.size+'px');root.style.setProperty('--sr-leading',state.leading);root.style.setProperty('--sr-measure',state.width+'px');
+    qa('.sr-prose').forEach(p=>p.style.fontFamily=state.font==='georgia'?'Georgia,serif':'"Libre Baskerville",Baskerville,Georgia,serif');
+    qa('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeChoice===state.theme));
+    qa('[data-panel]').forEach(b=>b.setAttribute('aria-expanded',String(state[b.dataset.panel])));
+    q('[data-focus]').setAttribute('aria-pressed',String(state.focus));
+    q('#sr-size').value=state.size;q('#sr-size-out').textContent=state.size;q('#sr-leading').value=String(state.leading);q('#sr-width').value=String(state.width);q('#sr-font').value=state.font;
+  }
+  function load(saved){const s=saved?.privateContent;if(!s)return;if(['paper','midnight'].includes(s.theme))state.theme=s.theme;['left','right','focus'].forEach(k=>{if(typeof s[k]==='boolean')state[k]=s[k];});if(s.size>=16&&s.size<=24)state.size=s.size;if([1.65,1.85,2.05].includes(s.leading))state.leading=s.leading;if([540,610,680].includes(s.width))state.width=s.width;if(['literary','georgia'].includes(s.font))state.font=s.font;apply();}
+  function count(){const text=qa('.sr-prose').map(p=>p.textContent).join(' ').trim();q('[data-count]').textContent=text?text.split(/\s+/).length:0;}
+  function humanParagraph(){const row=document.createElement('div');row.className='sr-paragraph';row.dataset.author='You';const b=document.createElement('button');b.type='button';b.className='sr-byline';b.setAttribute('aria-label','Authorship: written by you');b.dataset.attribution='Written by you · this preview';b.setAttribute('data-tooltip',b.dataset.attribution);const p=document.createElement('p');p.className='sr-prose';p.contentEditable='true';p.spellcheck=false;p.setAttribute('aria-label','Continue the manuscript');p.dataset.placeholder='Write your next paragraph…';p.style.fontFamily=state.font==='georgia'?'Georgia,serif':'"Libre Baskerville",Baskerville,Georgia,serif';row.append(b,p);return row;}
+  function emptyHuman(row){return row?.dataset.author==='You'&&!row.querySelector('.sr-prose')?.textContent.trim();}
+  function ensureWritingSpace(){const area=q('[data-prose-container]');if(!emptyHuman(area.lastElementChild))area.append(humanParagraph());}
+  function stop(message='Stopped · your words, your pace') {clearInterval(timer);timer=null;if(active)active.classList.remove('is-writing');q('[data-top-stop]').hidden=true;q('[data-stop]').disabled=true;q('[data-continue]').disabled=false;q('[data-status]').textContent=message;active=null;}
+  function addParagraph(){const row=document.createElement('div');row.className='sr-paragraph is-writing';row.dataset.author='AI';const b=document.createElement('button');b.type='button';b.className='sr-byline';b.setAttribute('aria-label','Authorship: simulated AI contribution');b.dataset.attribution='AI contribution · just now · preview';const p=document.createElement('p');p.className='sr-prose';p.contentEditable='true';p.spellcheck=false;p.setAttribute('aria-label','New contribution');row.append(b,p);const area=q('[data-prose-container]');ensureWritingSpace();area.insertBefore(row,area.lastElementChild);return row;}
+  function generate(){if(timer)return;if(newStory){notify('The visual demo uses the sample story. Return to it to preview AI writing.');return;}if(step>=passages.length){notify('The sample continuation is complete. You can edit any paragraph.');return;}active=addParagraph();const target=active.querySelector('p');active.querySelector('button').setAttribute('data-tooltip','AI contribution · just now · preview');apply();const words=passages[step++].split(' ');chunk=0;q('[data-status]').textContent='AI writing · preview';q('[data-top-stop]').hidden=false;q('[data-stop]').disabled=false;q('[data-continue]').disabled=true;timer=setInterval(()=>{target.append(document.createTextNode((chunk?' ':'')+words[chunk++]));count();if(chunk>=words.length)stop('Your turn');},180);}
+  qa('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{state.theme=b.dataset.themeChoice;apply();remember();}));
+  qa('[data-panel]').forEach(b=>b.addEventListener('click',()=>{const side=b.dataset.panel;state[side]=!state[side];if(root.clientWidth<760&&state[side])state[side==='left'?'right':'left']=false;apply();remember();}));
+  qa('[data-close]').forEach(b=>b.addEventListener('click',()=>{state[b.dataset.close]=false;apply();remember();}));
+  function focus(on){state.focus=on;q('#sr-type').hidden=true;q('[data-typography]').setAttribute('aria-expanded','false');apply();remember();}
+  q('[data-focus]').addEventListener('click',()=>focus(!state.focus));q('[data-exit-focus]').addEventListener('click',()=>focus(false));
+  q('[data-typography]').addEventListener('click',()=>{q('#sr-type').hidden=!q('#sr-type').hidden;q('[data-typography]').setAttribute('aria-expanded',String(!q('#sr-type').hidden));});
+  [['#sr-size','size'],['#sr-leading','leading'],['#sr-width','width'],['#sr-font','font']].forEach(([sel,key])=>q(sel).addEventListener('input',e=>{state[key]=key==='font'?e.target.value:Number(e.target.value);apply();remember();}));
+  q('[data-continue]').addEventListener('click',generate);q('[data-stop]').addEventListener('click',()=>stop());q('[data-top-stop]').addEventListener('click',()=>stop());
+  q('[data-prose-container]').addEventListener('beforeinput',e=>{if(active&&active.contains(e.target))stop('Stopped for your edit');});
+  q('[data-prose-container]').addEventListener('input',e=>{count();ensureWritingSpace();q('[data-local-state]').textContent='Edited in this preview';const row=e.target.closest('.sr-paragraph');if(row){const b=row.querySelector('.sr-byline');if(b&&!b.dataset.attribution.includes('revised in preview')){b.dataset.attribution+=' · revised in preview';b.setAttribute('data-tooltip',b.dataset.attribution);}}});
+  q('[data-prose-container]').addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;
+    const p=e.target.closest('.sr-prose'),selection=window.getSelection();
+    if(!p||!selection?.rangeCount)return;
+    const range=selection.getRangeAt(0);if(!p.contains(range.startContainer)||!p.contains(range.endContainer))return;
+    e.preventDefault();if(active?.contains(p))stop('Stopped for your edit');
+    range.deleteContents();const tail=range.cloneRange();tail.setEnd(p,p.childNodes.length);const remainder=tail.extractContents();
+    const current=p.closest('.sr-paragraph');let next=current.nextElementSibling;
+    if(!emptyHuman(next)){next=humanParagraph();current.after(next);}
+    const nextText=next.querySelector('.sr-prose');nextText.replaceChildren(remainder);
+    if(!p.textContent&&p.querySelectorAll('br').length<=1)p.replaceChildren();
+    nextText.focus({preventScroll:true});const caret=document.createRange();caret.selectNodeContents(nextText);caret.collapse(true);selection.removeAllRanges();selection.addRange(caret);
+    ensureWritingSpace();count();q('[data-local-state]').textContent='Edited in this preview';
+  });
+  q('[data-prose-container]').addEventListener('click',e=>{const b=e.target.closest('[data-attribution]');if(!b)return;const row=b.closest('.sr-paragraph');let detail=row.querySelector('.sr-attribution');if(detail){detail.remove();return;}detail=document.createElement('span');detail.className='sr-attribution';detail.textContent=b.dataset.attribution;row.append(detail);});
+  document.addEventListener('selectionchange',()=>{const s=window.getSelection();if(s&&root.contains(s.anchorNode)&&s.toString().trim()){q('[data-selection-count]').textContent=s.toString().trim().split(/\s+/).length+' selected';}else q('[data-selection-count]').textContent=newStory?'New story':'Scene 01';});
+  root.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state.focus)focus(false);else{state.left=false;state.right=false;q('#sr-type').hidden=true;apply();}}if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();focus(!state.focus);}});
+  q('[data-source]').addEventListener('click',()=>{const p=qa('.sr-prose')[1];if(!p)return;p.scrollIntoView({block:'center',behavior:'auto'});p.focus({preventScroll:true});});
+  q('[data-scene]').addEventListener('click',()=>{q('[data-title]').scrollIntoView({block:'center',behavior:'auto'});});
+  q('[data-bookmark]').addEventListener('click',()=>{const p=qa('.sr-prose').find(p=>p.textContent.includes('Some things remember'));if(p)p.scrollIntoView({block:'center',behavior:'auto'});else notify('This line appears in the second sample continuation.');});
+  q('#sr-provider').addEventListener('change',()=>notify('Connection appearance only · no provider is connected'));
+  q('#sr-mode').addEventListener('change',()=>notify(q('#sr-mode').value==='Automatic'?'Automatic mode concept · use Continue to preview a turn':'Manual mode · Continue starts the sample turn'));
+  q('#sr-length').addEventListener('change',()=>notify('Length preference selected · sample prose stays the same'));
+  function story(blank){stop('Ready when you are');newStory=blank;step=0;qa('[data-story-name]').forEach(el=>el.textContent=blank?'Untitled story':'The Lantern House');q('[data-title]').textContent=blank?'Untitled story':'An unexpected arrival';q('[data-chapter-label]').textContent=blank?'A new beginning':'Chapter one';q('[data-scene-label]').textContent=blank?'':'Scene 01';q('[data-prose-container]').innerHTML=blank?'':initial;ensureWritingSpace();if(blank)q('.sr-prose').dataset.placeholder='Begin anywhere.';q('[data-restore]').hidden=!blank;state.left=false;apply();count();if(blank)q('.sr-prose').focus({preventScroll:true});}
+  q('[data-new]').addEventListener('click',()=>story(true));q('[data-restore]').addEventListener('click',()=>story(false));
+  qa('[data-attribution]').forEach(b=>b.setAttribute('data-tooltip',b.dataset.attribution));
+  load(window.openai?.widgetState);ensureWritingSpace();apply();count();window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState)load(e.detail.globals.widgetState);});
+  if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:()=>{apply();remember();}});tweak.addSlider(state,'size',{label:'Manuscript text size',min:16,max:24,unit:'px'});tweak.addSlider(state,'width',{label:'Reading column',min:500,max:680,step:10,unit:'px'});}
+})();
+</script>
