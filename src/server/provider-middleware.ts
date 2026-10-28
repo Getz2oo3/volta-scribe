@@ -1,0 +1,152 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { HttpProvider } from '../providers/http.ts';
+import { LmStudioProvider } from '../providers/lm-studio.ts';
+import { streamWatchdog } from '../providers/watchdog.ts';
+import { readCollaboration } from '../providers/collaboration.ts';
+import { readWriting, boundedText } from '../providers/writing.ts';
+import { readEdit } from '../providers/editing.ts';
+import { ProviderError, reasoningOptions } from '../providers/types.ts';
+import type { ContributionLength, Provider } from '../providers/types.ts';
+import { resolve } from 'node:path';
+import { ChatGPTAuth, newAccountData } from './chatgpt-auth.ts';
+import { CredentialStore } from './credential-store.ts';
+import type { AccountData } from './chatgpt-auth.ts';
+import { ApiConnections, newApiData } from './api-connections.ts';
+
+function configuredProvider(): Provider {
+  const id = process.env.SRP_PROVIDER ?? 'lm-studio';
+  if (!['lm-studio', 'openai-compatible', 'chatgpt'].includes(id)) throw new Error('Unknown SRP_PROVIDER');
+  const options = {
+    id: id as 'lm-studio' | 'openai-compatible' | 'chatgpt',
+    baseUrl: process.env.SRP_BASE_URL ?? (id === 'lm-studio' ? 'http://127.0.0.1:1234/v1' : 'https://api.openai.com/v1'),
+    token: async () => process.env.SRP_ACCESS_TOKEN ?? '',
+  };
+  return id === 'lm-studio' ? new LmStudioProvider(options) : new HttpProvider(options);
+}
+
+export function createProviderMiddleware(fixedProvider?: Provider, auth = new ChatGPTAuth(new CredentialStore<AccountData>(resolve('.local/chatgpt'), newAccountData)), apis = new ApiConnections(new CredentialStore(resolve('.local/api-connections'), newApiData))) {
+  const defaultProvider = fixedProvider ?? configuredProvider();
+  const localProvider = fixedProvider ?? new LmStudioProvider({ baseUrl: process.env.SRP_LM_STUDIO_URL ?? (defaultProvider.id === 'lm-studio' ? process.env.SRP_BASE_URL : undefined) ?? 'http://127.0.0.1:1234/v1' });
+  let busy = false;
+  let active: { controller: AbortController; profile: string } | undefined;
+  const middleware = async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const path = req.url?.split('?')[0];
+    if (!path?.startsWith('/api/')) { next(); return; }
+    res.setHeader('Cache-Control', 'no-store');
+    const hosts = ['127.0.0.1:5173', 'localhost:5173'];
+    const origin = req.headers.origin;
+    // No CORS; custom header plus host/origin checks keeps unrelated sites off this local bridge.
+    if (!hosts.includes(req.headers.host ?? '') || req.headers['x-srp-request'] !== 'studio' ||
+      (origin && !hosts.some(host => origin === `http://${host}`))) {
+      res.writeHead(403).end(); return;
+    }
+    const controller = new AbortController();
+    let timeoutMessage = '';
+    const watchdog = streamWatchdog(reason => {
+      timeoutMessage = reason === 'idle' ? 'No model activity arrived for two minutes. Partial prose is retained.' : 'The ten-minute generation limit was reached. Partial prose is retained.';
+      controller.abort();
+    });
+    res.on('close', () => controller.abort());
+    let ownsGeneration = false;
+    const json = (status: number, value: unknown) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(value)); };
+    try {
+      if (path.startsWith('/api/connections')) {
+        if (path === '/api/connections' && req.method === 'GET') { json(200, await apis.status()); return; }
+        if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) { json(405, { error: 'Expected a JSON POST.' }); return; }
+        const chunks: Buffer[] = []; let size = 0;
+        for await (const chunk of req) { size += chunk.length; if (size > 16000) { json(413, { error: 'Connection settings are too large.' }); return; } chunks.push(Buffer.from(chunk)); }
+        let input;
+        try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(400, { error: 'Invalid connection settings.' }); return; }
+        if (!input || typeof input !== 'object' || Array.isArray(input)) { json(400, { error: 'Invalid connection settings.' }); return; }
+        if (path === '/api/connections/save') { json(200, await apis.save(input)); return; }
+        if (typeof input.id !== 'string' || input.id.length > 100) { json(400, { error: 'Choose a saved API connection.' }); return; }
+        if (path === '/api/connections/select') { json(200, await apis.select(input.id)); return; }
+        if (path === '/api/connections/remove') { json(200, await apis.remove(input.id)); return; }
+        json(404, { error: 'Unknown connection operation.' }); return;
+      }
+      if (path.startsWith('/api/auth/')) {
+        if (path === '/api/auth/status' && req.method === 'GET') { json(200, { ...await auth.status(), defaultProvider: defaultProvider.id }); return; }
+        if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) { json(405, { error: 'Expected a JSON POST.' }); return; }
+        const chunks: Buffer[] = []; let size = 0;
+        for await (const chunk of req) { size += chunk.length; if (size > 4096) { json(413, { error: 'Request too large.' }); return; } chunks.push(Buffer.from(chunk)); }
+        let input;
+        try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(400, { error: 'Invalid request.' }); return; }
+        if (!input || typeof input !== 'object' || Array.isArray(input) || (input.profile !== undefined && (typeof input.profile !== 'string' || input.profile.length > 100))) { json(400, { error: 'Invalid account selection.' }); return; }
+        if (path === '/api/auth/login') { json(200, await auth.begin(input.profile || undefined, input.reconsent === true)); return; }
+        if (path === '/api/auth/cancel') auth.cancel();
+        else if (path === '/api/auth/select') await auth.select(input.profile);
+        else if (path === '/api/auth/acknowledge') await auth.acknowledge(input.profile);
+        else if (path === '/api/auth/logout') { if (active && active.profile === input.profile) active.controller.abort(); await auth.signOut(input.profile); }
+        else { json(404, { error: 'Unknown account operation.' }); return; }
+        json(200, await auth.status()); return;
+      }
+      const selected = req.headers['x-srp-provider'] ?? defaultProvider.id;
+      const profile = req.headers['x-srp-profile'];
+      let provider: Provider;
+      if (fixedProvider) provider = fixedProvider;
+      else if (selected === 'lm-studio') provider = localProvider;
+      else if (selected === 'chatgpt') {
+        if (typeof profile !== 'string' || !profile) { json(401, { error: 'Choose a ChatGPT account in AI connection settings.' }); return; }
+        provider = new HttpProvider({ id: 'chatgpt', baseUrl: 'https://api.openai.com/v1', token: () => auth.accessToken(profile) });
+      } else if (selected === 'api') {
+        const id = req.headers['x-srp-api-id']; const revision = req.headers['x-srp-api-revision'];
+        if (typeof id !== 'string' || typeof revision !== 'string' || id.length > 100 || revision.length > 100) { json(400, { error: 'Choose and save an API connection in Settings.' }); return; }
+        provider = await apis.provider(id, revision);
+      } else if (selected === 'openai-compatible' && defaultProvider.id === 'openai-compatible') provider = defaultProvider;
+      else { json(400, { error: 'Choose a supported connection.' }); return; }
+      const id = provider.id;
+      if (path === '/api/models' && req.method === 'GET') {
+        json(200, { provider: id, models: await provider.models(controller.signal) });
+      } else if (path === '/api/continue' && req.method === 'POST') {
+        if (busy) { json(409, { error: 'A contribution is already running.' }); return; }
+        if (!req.headers['content-type']?.startsWith('application/json')) { json(415, { error: 'Expected JSON.' }); return; }
+        const chunks: Buffer[] = []; let bytes = 0;
+        for await (const chunk of req) {
+          bytes += chunk.length;
+          if (bytes > 100_000) { json(413, { error: 'This prototype accepts short scenes only.' }); return; }
+          chunks.push(Buffer.from(chunk));
+        }
+        let input: any;
+        try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(400, { error: 'Invalid request.' }); return; }
+        if (!input || typeof input !== 'object') { json(400, { error: 'Invalid request.' }); return; }
+        let collaboration, writing, direction, edit;
+        try { collaboration = readCollaboration(input.collaboration); writing = readWriting(input.writing); direction = boundedText(input.direction, 1000, 'Next-contribution direction'); edit = readEdit(input.edit); }
+        catch (error) { json(400, { error: error instanceof Error ? error.message : 'Invalid collaboration settings.' }); return; }
+        if (input.reasoning !== undefined && input.reasoning !== 'default' && !reasoningOptions.includes(input.reasoning)) {
+          json(400, { error: 'Invalid thinking setting.' }); return;
+        }
+        if (typeof input.model !== 'string' || !input.model.trim() || input.model.length > 200 || typeof input.manuscript !== 'string' || !input.manuscript.trim() || input.manuscript.length > 16_000 || typeof input.notes !== 'string' || input.notes.length > 4000 || !['brief', 'balanced', 'detailed'].includes(input.length)) {
+          json(400, { error: 'Write a short scene and select a model. This prototype accepts up to 16,000 manuscript characters and 4,000 note characters.' }); return;
+        }
+        // Another request may have completed its body while this one was being read.
+        if (busy) { json(409, { error: 'A contribution is already running.' }); return; }
+        busy = true; ownsGeneration = true;
+        active = { controller, profile: typeof profile === 'string' ? profile : '' };
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' });
+        res.flushHeaders();
+        let thinkingLeft = 16000;
+        for await (const event of provider.generate({ ...input, collaboration, writing, direction, edit, length: input.length as ContributionLength, signal: controller.signal })) {
+          if (timeoutMessage) throw new ProviderError('timeout', timeoutMessage);
+          watchdog.touch();
+          if (event.type === 'thinking') {
+            const text = event.text.slice(0, thinkingLeft); thinkingLeft -= text.length;
+            if (text && !res.destroyed) res.write(`data: ${JSON.stringify({ ...event, text })}\n\n`);
+          } else if (!res.destroyed) res.write(`data: ${JSON.stringify(event)}\n\n`);
+        }
+        if (timeoutMessage) throw new ProviderError('timeout', timeoutMessage);
+        res.end();
+      } else json(404, { error: 'Unknown operation.' });
+    } catch (error) {
+      const message = timeoutMessage || (error instanceof ProviderError ? error.message : controller.signal.aborted ? 'The request stopped. Partial prose is retained.' : 'The connection could not complete the request.');
+      if (!res.destroyed) {
+        if (res.headersSent) res.end(`data: ${JSON.stringify({ type: 'error', message })}\n\n`);
+        else json(error instanceof ProviderError && error.code === 'invalid_configuration' ? 400 : 502, { error: message });
+      }
+    } finally {
+      watchdog.dispose();
+      if (ownsGeneration) { busy = false; active = undefined; }
+    }
+  };
+  middleware.dispose = () => { active?.controller.abort(); auth.dispose(); };
+  return middleware;
+}

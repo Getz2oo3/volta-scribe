@@ -4,7 +4,7 @@ Updated: October 27, 2026
 
 A beautiful, modern writing studio with another intelligence sitting beside the writer. Contemporary, sophisticated, comfortable and slightly atmospheric. The manuscript commands 80 to 90 percent of the writer's attention; interface controls support the prose.
 
-This brief records the owner's direction and supplied references for version one. It complements the [project plan](../../PROJECT_PLAN.md). The owner approved the interactive Midnight/Paper mockup as the starting visual baseline on October 27, 2026. Application implementation has not started.
+This brief records the owner's direction and supplied references for version one. It complements the [project plan](../../PROJECT_PLAN.md). The owner approved the interactive Midnight/Paper mockup as the starting visual baseline on October 27, 2026. A Milestone 1 editor/provider experiment now applies this baseline; the full persisted editor remains a later checkpoint.
 
 The approved exploration is preserved in [writing-studio-mockup.html](writing-studio-mockup.html). It is a conversation-preview HTML fragment with simulated AI output and transient prose edits, not a working application or durable editor. It includes the corrected blank continuation paragraph. Its visual hierarchy, themes and restrained controls are the implementation baseline; its editing code is disposable.
 
@@ -12,7 +12,9 @@ The approved exploration is preserved in [writing-studio-mockup.html](writing-st
 
 Use the owner's phrase "quietly luxurious" as a direction for restraint, quality and comfort. Avoid decorative futurism, faux-medieval parchment, quill imagery, chat bubbles, large avatars, flashing effects and dashboard-style visual density. The AI's personality should be expressed through its writing. Its session name and identity may be available without a permanent portrait.
 
-The attention target is a visual hierarchy goal, not a requirement to stretch text across 80 to 90 percent of the screen. Keep a comfortable reading column with generous margins even on a wide monitor.
+The owner refined the layout after using the prototype: the manuscript must fill the available area between the side panels, expanding as panels close. Avoid a fixed narrow column surrounded by unused space. Preserve breathing room through adjustable side margins, readable typography and line spacing.
+
+Keep Story Notes focused on writing reference: editable notes and a compact character summary. Put collaboration/ownership, AI connection controls and appearance preferences in a dedicated Settings dialog with clear sections. Basic formatting and immediate handoff controls remain near the manuscript. New settings should extend the relevant dialog section rather than accumulate in the notes panel.
 
 Do not include a persistent AI suggestion system that constantly offers improvements to existing prose. Cooperative continuation and explicitly requested assistance must not turn into unsolicited editorial nudges.
 
@@ -67,7 +69,7 @@ The center of the application is the editable manuscript, presented as continuou
 Two collapsible panels support the manuscript:
 
 - Left: manuscript navigator with chapters, scenes and bookmarks. Contribution history may be surfaced here if it remains useful and unobtrusive; its exact placement is still open.
-- Right: Story Notes with main characters, supporting characters, setting information, pinned continuity facts and model controls. More detailed story configuration is accessible here after writing has begun.
+- Right: Story Notes with main characters, supporting characters, setting information and pinned continuity facts. A compact summary links to Settings; collaboration, model controls and appearance live in the dialog rather than filling the reference panel.
 
 Both panels are hidden by default during active writing and have visible reveal controls and keyboard shortcuts. A panel deliberately opened by the writer stays available until dismissed; do not repeatedly close it on keystrokes. Opening a panel must preserve the active selection and reading position. On narrower windows, adapt panel presentation without squeezing the manuscript into an unusable column.
 
@@ -109,9 +111,19 @@ Support stopping mid-sentence, editing the partial prose and continuing from tha
 
 ## Writing controls
 
-The supplied interaction concept proposes Automatic and Manual continuation, a Brief/Balanced/Detailed length preference, and a small Stop/Continue control group. Include these in first-version design while settling the precise automatic trigger and defaults during interaction exploration. Length is a writing preference, not a promise of an exact word count or a provider setting every model supports.
+Paragraph actions now update the target directly after a complete response, with a subdued Revised label and restorable previous versions. Gold/blue markers represent human/AI origin, independent of later editing. Hover or keyboard focus reveals a matching margin button; a compact dialog contains Redo, Expand, Correct grammar, Polish wording, Custom instruction and expandable version history. An AI revision leaves the original in place until completion, and cancellation or a changed target prevents replacement. Focus Mode hides the provenance lines and labels; keyboard access remains available. The bottom bar includes a paragraph-actions fallback and AI Writing shortcut, plus a collapsed Thinking details area only when displayable provider output arrives.
 
-Manual mode continues on an explicit action. Automatic mode participates after appropriate human turn boundaries once writing is underway; it must not generate endlessly from its own output or restart immediately after the writer stops it to edit. Resolve its trigger and rearming behavior explicitly. The screenshot's selected Automatic and Balanced options illustrate a state, not a final decision about defaults.
+The studio occupies the browser viewport without whole-page scrolling. Manuscript prose has its own scrolling frame; the title, main toolbar, handoff controls and footer remain visible. Side panels scroll independently and overlay the manuscript on narrow windows rather than expanding the page downward. Short windows reduce chrome spacing to preserve writing room. Focus Mode retains the bounded editor layout.
+
+The owner classifies handoff and narrative restraint as Milestone 0 foundation work. The implemented **AI Writing** settings tab groups response length, initiative, pacing and creative freedom in a two-column layout that becomes one column on narrow screens. Each choice has a short explanation. Optional one-turn direction follows; voice and content boundaries live in an expandable section. These are separate dimensions: initiative determines whether to introduce developments; pacing governs their speed; creativity governs invention; length governs the amount of prose.
+
+Response length now lives in AI Writing. Provider/account/model controls stay under AI connection and ownership stays under Collaboration. Story Notes has a compact background explanation and shortcut to AI Writing. Follow my lead, Measured pacing and Balanced creativity are the defaults. Future plot plans must not trigger immediate events or unsolicited foreshadowing in Follow my lead. A next-contribution instruction clears after a normal completed reply, survives interruption/output truncation, and is not cleared if edited during generation. Enum choices are browser defaults; written style, boundaries and direction remain transient story-session data.
+
+Content options span no romantic advances, fade to black, non-graphic romance, and **18+ / NSFW allowed**; violence spans none, restrained/non-graphic, and **No app limit · 18+**. The adult selections remove application-imposed detail limits for their category while preserving the model's own rules, character ownership and written boundaries. They permit content without inviting escalation and are available across providers without capability gating.
+
+The owner chose Automatic handoff with a Manual toggle/override for the initial prototype on October 27, 2026. Automatic is the default. Include both modes, Pause/Resume auto, Brief/Balanced/Detailed length preferences and a small Stop/Continue control group from the beginning. Length is a writing preference, not a promise of an exact word count or a provider setting every model supports.
+
+Manual mode continues on an explicit action. The initial Automatic trigger is Enter on an empty paragraph at the end of the manuscript after human prose changes. Enter from prose still creates a normal paragraph; Enter elsewhere and Shift+Enter remain editing actions. Continue/Ctrl+Enter is always an explicit handoff. This gesture is the first implementation to refine, not a user-approved final gesture. Automatic must not generate from its own output or queue requests from edits made during generation.
 
 ![Writing controls reference](references/writing-controls.png)
 
@@ -128,7 +140,7 @@ Keep two different operations distinct:
 | Stop current contribution | End the current generation and retain its partial prose. It does not imply that the provider can resume the same stream. |
 | Pause automatic continuation | Disable future automatic starts. The interface must separately state whether an already running contribution continues. |
 
-Automatic continuation's triggering gesture, initial mode and rearming behavior are still unresolved. Do not assume a typing pause means the writer has finished. Decide the interaction and exact labels during design exploration; do not overload one ambiguous Pause control with both behaviors.
+Stop ends the current contribution and pauses automatic handoffs. Resume auto re-enables future handoffs without generating immediately. Continue while paused starts one request without resuming Automatic. Switching to Manual or pressing Pause auto leaves an active contribution running; the labels must make that distinction clear. A typing pause never means the writer has finished. Evaluate the initial empty-final-paragraph trigger through use without deferring the Automatic/Manual controls.
 
 ## Focus Mode
 
@@ -172,4 +184,4 @@ The design is ready for implementation when:
 
 ## Remaining design choices
 
-Choose the exact serif and sans-serif pair, color values, text sizes, reading-column dimensions, shortcut bindings, panel widths and transition timings during visual exploration. Select the default theme and decide whether to follow the system preference. Resolve automatic continuation triggers and defaults, contribution-history placement, typewriter scroll position and mixed-authorship details with the owner. Preserve the agreed visual character and behavior while evaluating those details.
+Refine the prototype's serif/sans-serif pair, color values, text sizes, reading-column dimensions, shortcut bindings, panel widths and transitions through visual review. Decide whether the default theme should follow the system preference. Refine the automatic trigger, contribution-history placement, typewriter scroll position and mixed-authorship details with the owner. Automatic with a Manual override is the selected initial direction. Preserve the agreed visual character while evaluating the remaining details.

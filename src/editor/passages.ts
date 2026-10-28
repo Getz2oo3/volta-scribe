@@ -1,0 +1,63 @@
+import { Plugin } from 'prosemirror-state';
+import { isHistoryTransaction } from 'prosemirror-history';
+import type { Node } from 'prosemirror-model';
+import type { NodeView } from 'prosemirror-view';
+
+export const passageAttrs = {
+  passageId: { default: null }, author: { default: 'human' }, createdAt: { default: 0 },
+  revised: { default: '' }, humanEdited: { default: false },
+};
+export const newPassage = (author = 'human') => ({ passageId: crypto.randomUUID(), author, createdAt: Date.now() });
+
+/** Splits and pasted blocks must never share an action/history identity. */
+export const passageIdentity = new Plugin({
+  appendTransaction(transactions, oldState, state) {
+    if (!transactions.some(tr => tr.docChanged)) return null;
+    const old = new Map<string, Node>();
+    oldState.doc.forEach(node => { if (node.attrs.passageId) old.set(node.attrs.passageId, node); });
+    const human = transactions.some(tr => tr.docChanged && !tr.getMeta('origin') && !isHistoryTransaction(tr));
+    const seen = new Set<string>(); const tr = state.tr;
+    state.doc.forEach((node, pos) => {
+      if (!node.isTextblock) return;
+      let attrs = node.attrs;
+      if (!attrs.passageId || seen.has(attrs.passageId)) {
+        attrs = { ...attrs, ...newPassage(node.content.size ? attrs.author : 'human'), revised: '', humanEdited: !!node.content.size && attrs.author === 'ai' };
+      } else if (human && old.has(attrs.passageId) && !old.get(attrs.passageId)!.content.eq(node.content)) {
+        attrs = { ...attrs, humanEdited: true };
+      }
+      seen.add(attrs.passageId);
+      if (attrs !== node.attrs) tr.setNodeMarkup(pos, undefined, attrs);
+    });
+    return tr.docChanged ? tr.setMeta('addToHistory', false).setMeta('origin', 'metadata') : null;
+  },
+});
+
+export function passageView(node: Node, open: (id: string, button: HTMLButtonElement) => void): NodeView {
+  const dom = document.createElement('div'); dom.className = 'passage';
+  const button = document.createElement('button'); button.className = 'passage-action'; button.contentEditable = 'false'; button.type = 'button'; button.textContent = '⋮';
+  button.setAttribute('aria-haspopup', 'dialog');
+  const contentDOM = document.createElement(node.type.name === 'heading' ? 'h2' : 'p');
+  const badge = document.createElement('span'); badge.className = 'passage-revised'; badge.contentEditable = 'false';
+  dom.append(button, contentDOM, badge);
+  let current = node;
+  function render() {
+    dom.dataset.author = current.attrs.author;
+    dom.dataset.passageId = current.attrs.passageId;
+    dom.classList.toggle('empty-passage', !current.content.size);
+    const author = current.attrs.author === 'ai' ? 'AI' : 'Human';
+    const edited = current.attrs.humanEdited ? ' · edited by you' : '';
+    const revised = current.attrs.revised ? ` · Revised: ${current.attrs.revised}` : '';
+    button.setAttribute('aria-label', `${author} paragraph actions${revised}${edited}`);
+    button.title = `${author} origin · ${new Date(current.attrs.createdAt).toLocaleString()}${revised}${edited}`;
+    button.disabled = !current.content.size;
+    badge.textContent = current.attrs.revised ? `Revised · ${current.attrs.revised}${edited}` : '';
+    badge.hidden = !current.attrs.revised;
+  }
+  button.onmousedown = event => event.preventDefault();
+  button.onclick = () => open(current.attrs.passageId, button);
+  render();
+  return { dom, contentDOM, update(next) { if (next.type !== node.type) return false; current = next; render(); return true; },
+    stopEvent: event => button.contains(event.target as globalThis.Node),
+    ignoreMutation: mutation => mutation.type !== 'selection' && !contentDOM.contains(mutation.target),
+  };
+}

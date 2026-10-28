@@ -1,0 +1,183 @@
+import { Schema } from 'prosemirror-model';
+import { EditorState, Plugin, PluginKey } from 'prosemirror-state';
+import type { Command, Transaction } from 'prosemirror-state';
+import { history, closeHistory } from 'prosemirror-history';
+import { baseKeymap } from 'prosemirror-commands';
+import { keymap } from 'prosemirror-keymap';
+import { Decoration, DecorationSet } from 'prosemirror-view';
+import type { Node } from 'prosemirror-model';
+import { passageAttrs, passageIdentity, newPassage } from './passages.ts';
+
+export const schema = new Schema({
+  nodes: {
+    doc: { content: 'block+' },
+    paragraph: { group: 'block', content: 'inline*', attrs: passageAttrs, parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
+    heading: { group: 'block', content: 'inline*', attrs: { ...passageAttrs, level: { default: 2 } }, parseDOM: [{ tag: 'h2', attrs: { level: 2 } }], toDOM: () => ['h2', 0] },
+    horizontal_rule: { group: 'block', parseDOM: [{ tag: 'hr' }], toDOM: () => ['hr'] },
+    hard_break: { inline: true, group: 'inline', selectable: false, parseDOM: [{ tag: 'br' }], toDOM: () => ['br'] },
+    text: { group: 'inline' },
+  },
+  marks: {
+    strong: { parseDOM: [{ tag: 'strong' }, { tag: 'b' }], toDOM: () => ['strong', 0] },
+    em: { parseDOM: [{ tag: 'em' }, { tag: 'i' }], toDOM: () => ['em', 0] },
+    underline: { parseDOM: [{ tag: 'u' }], toDOM: () => ['u', 0] },
+    strike: { parseDOM: [{ tag: 's' }], toDOM: () => ['s', 0] },
+  },
+});
+
+interface ActiveContribution { id: string; from: number; to: number; sourceChanged: boolean }
+export const generationKey = new PluginKey<ActiveContribution | null>('generation');
+const origin = 'generation';
+
+export const insertLineBreak: Command = (state, dispatch) => {
+  if (dispatch) dispatch(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView());
+  return true;
+};
+
+export function touchesContribution(tr: Transaction, range: ActiveContribution): boolean {
+  let { from, to } = range;
+  for (const map of tr.mapping.maps) {
+    let touches = false;
+    map.forEach((start, end) => {
+      if (start <= to && end >= from) touches = true;
+    });
+    if (touches) return true;
+    from = map.map(from, 1); to = map.map(to, -1);
+  }
+  return false;
+}
+
+const generation = new Plugin<ActiveContribution | null>({
+  key: generationKey,
+  state: {
+    init: () => null,
+    apply(tr, value) {
+      const meta = tr.getMeta(generationKey);
+      if (meta?.type === 'begin') return meta.range;
+      if (meta?.type === 'end') return null;
+      if (!value || !tr.docChanged) return value;
+      return {
+        ...value, from: tr.mapping.map(value.from, -1), to: tr.mapping.map(value.to, 1),
+        sourceChanged: value.sourceChanged || tr.getMeta('origin') !== origin,
+      };
+    },
+  },
+  props: {
+    decorations(state) {
+      const active = generationKey.getState(state);
+      if (!active) return null;
+      const decorations: Decoration[] = [];
+      state.doc.nodesBetween(active.from, active.to, (node, pos) => {
+        if (node.isTextblock) decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: 'ai-writing' }));
+      });
+      return DecorationSet.create(state.doc, decorations);
+    },
+  },
+});
+
+/** Small editor feasibility harness, not the final persisted document model. */
+export interface PassageSnapshot { id: string; node: Node }
+export interface PassageVersion { label: string; time: number; node: Node }
+export class StudioDocument {
+  state: EditorState;
+  onChange: (transaction: Transaction) => void = () => {};
+  onInterrupt: (id: string) => void = () => {};
+  readonly versions = new Map<string, PassageVersion[]>();
+
+  constructor(paragraphs: string[] = [''], extraPlugins: Plugin[] = []) {
+    this.state = EditorState.create({
+      schema,
+      doc: schema.nodes.doc.create(null, paragraphs.map(text => schema.nodes.paragraph.create(newPassage(), text ? schema.text(text) : undefined))),
+      plugins: [generation, passageIdentity, history(), ...extraPlugins, keymap(baseKeymap)],
+    });
+  }
+
+  get active() { return generationKey.getState(this.state) ?? null; }
+  get text() { return this.state.doc.textBetween(0, this.state.doc.content.size, '\n\n', '\n'); }
+
+  dispatch = (tr: Transaction) => {
+    const active = this.active;
+    if (active && tr.docChanged && tr.getMeta('origin') !== origin && touchesContribution(tr, active)) {
+      // Abort the transport before applying the human change; late chunks lose their anchor.
+      this.onInterrupt(active.id);
+      tr.setMeta(generationKey, { type: 'end' });
+    }
+    this.state = this.state.applyTransaction(tr).state;
+    this.onChange(tr);
+  };
+
+  begin(id: string): void {
+    if (this.active) throw new Error('A contribution is already active.');
+    const doc = this.state.doc;
+    const trailingBlank = doc.lastChild?.type === schema.nodes.paragraph && !doc.lastChild.content.size;
+    const from = trailingBlank ? doc.content.size - doc.lastChild!.nodeSize : doc.content.size;
+    const nodes = [schema.nodes.paragraph.create(newPassage('ai'))];
+    if (!trailingBlank) nodes.push(schema.nodes.paragraph.create(newPassage()));
+    const tr = closeHistory(this.state.tr.insert(from, nodes));
+    tr.setMeta('origin', origin).setMeta('addToHistory', false);
+    tr.setMeta(generationKey, { type: 'begin', range: { id, from, to: from + 2, sourceChanged: false } });
+    this.dispatch(tr);
+  }
+
+  append(id: string, text: string): boolean {
+    const active = this.active;
+    if (!active || active.id !== id || !text) return false;
+    // Keep one stable range while streaming; finish splits blank-line paragraph boundaries.
+    const tr = this.state.tr.insertText(text, active.to - 1);
+    tr.setMeta('origin', origin).setMeta('addToHistory', false);
+    this.dispatch(tr);
+    return true;
+  }
+
+  finish(id: string): void {
+    if (this.active?.id !== id) return;
+    const { from, to } = this.active;
+    const node = this.state.doc.nodeAt(from);
+    const parts = node?.textContent.split(/\n\s*\n/);
+    if (node && parts && parts.length > 1) {
+      const nodes = parts.map((text, i) => schema.nodes.paragraph.create(i ? newPassage('ai') : node.attrs, text ? schema.text(text) : undefined));
+      this.dispatch(this.state.tr.replaceWith(from, to, nodes).setMeta('origin', origin).setMeta('addToHistory', false).setMeta(generationKey, { type: 'end' }));
+      return;
+    }
+    this.dispatch(this.state.tr.setMeta(generationKey, { type: 'end' }).setMeta('addToHistory', false));
+  }
+
+  passage(id: string): { node: Node; pos: number } | undefined {
+    let found: { node: Node; pos: number } | undefined;
+    this.state.doc.forEach((node, pos) => { if (node.attrs.passageId === id) found = { node, pos }; });
+    return found;
+  }
+  snapshot(id: string): PassageSnapshot | undefined {
+    const found = this.passage(id); return found ? { id, node: found.node } : undefined;
+  }
+  unchanged(snapshot: PassageSnapshot): boolean { return this.passage(snapshot.id)?.node.eq(snapshot.node) ?? false; }
+  private remember(id: string, node: Node, label: string) {
+    const versions = this.versions.get(id) ?? [];
+    if (!versions.at(-1)?.node.eq(node)) versions.push({ node, label, time: Date.now() });
+    this.versions.set(id, versions);
+  }
+  revise(snapshot: PassageSnapshot, text: string, action: string): boolean {
+    if (this.active || !this.unchanged(snapshot) || !text.trim()) return false;
+    const found = this.passage(snapshot.id)!;
+    // An action replaces one passage. Keep line breaks inside it so its identity/history stays intact.
+    const content = text.trim().split('\n').flatMap((line, i) => [...(i ? [schema.nodes.hard_break.create()] : []), ...(line ? [schema.text(line)] : [])]);
+    const node = found.node.type.create({ ...found.node.attrs, revised: action, humanEdited: false }, content);
+    if (node.content.eq(found.node.content)) return false;
+    this.remember(snapshot.id, found.node, found.node.attrs.humanEdited && found.node.attrs.revised ? 'Your edits' : found.node.attrs.revised || 'Original');
+    this.dispatch(closeHistory(this.state.tr.replaceWith(found.pos, found.pos + found.node.nodeSize, node)).setMeta('origin', 'revision'));
+    this.remember(snapshot.id, node, action);
+    this.dispatch(closeHistory(this.state.tr).setMeta('addToHistory', false));
+    return true;
+  }
+  restore(snapshot: PassageSnapshot, index: number): boolean {
+    if (this.active || !this.unchanged(snapshot)) return false;
+    const version = this.versions.get(snapshot.id)?.[index]; const found = this.passage(snapshot.id);
+    if (!version || !found) return false;
+    this.remember(snapshot.id, found.node, found.node.attrs.humanEdited ? 'Your edits' : found.node.attrs.revised || 'Original');
+    const node = version.node.type.create({ ...version.node.attrs, revised: `Restored ${version.label}`, passageId: snapshot.id }, version.node.content);
+    this.dispatch(closeHistory(this.state.tr.replaceWith(found.pos, found.pos + found.node.nodeSize, node)).setMeta('origin', 'revision'));
+    this.remember(snapshot.id, node, `Restored ${version.label}`);
+    this.dispatch(closeHistory(this.state.tr).setMeta('addToHistory', false));
+    return true;
+  }
+}

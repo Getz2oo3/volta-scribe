@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Thinking pane interaction check</title>
+<div id="app">
+  <header class="topbar"><strong>Thinking pane · synthetic interaction check</strong></header>
+  <div class="toolbar"><div><button id="append">Append 20 lines</button><button id="stream">Stream 40 lines</button><button id="reset">Reset</button></div></div>
+  <div class="workspace"><main><article class="manuscript">
+    <h1>Manuscript stays in place</h1>
+    <div id="editor"><p>This fixture exercises the actual thinking-pane component and studio stylesheet without calling a model.</p></div>
+    <details id="thinking-details" hidden><summary>Show thinking details</summary><div id="thinking-scroll" role="region" aria-label="Thinking output" tabindex="0"><span id="thinking-kind"></span><pre id="thinking-text"></pre></div></details>
+    <div class="writing-controls"><span>Disclosure stays outside the output scroller.</span><button>Continue</button></div>
+  </article></main></div>
+</div>
+<script type="module">
+  import '../../src/style.css';
+  import { setupThinkingPane } from '../../src/thinking-pane.ts';
+  const get = id => document.getElementById(id);
+  const pane = setupThinkingPane(get('thinking-details'), get('thinking-scroll'), get('thinking-text'), get('thinking-kind'));
+  let line = 0, timer;
+  function append() { pane.append({ text: `Synthetic output line ${++line}: checking scrolling without moving the manuscript.\n`, kind: 'model-output' }); }
+  get('append').onclick = () => { for (let i = 0; i < 20; i++) append(); };
+  get('stream').onclick = () => { clearInterval(timer); let left = 40; timer = setInterval(() => { append(); if (!--left) clearInterval(timer); }, 60); };
+  get('reset').onclick = () => { clearInterval(timer); line = 0; pane.reset(); };
+</script>
+</html>
