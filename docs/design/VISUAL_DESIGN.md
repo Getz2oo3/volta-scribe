@@ -60,7 +60,15 @@ Include lightweight bookmarks, annotations and out-of-character instructions att
 
 Annotations should follow their passages through surrounding edits. If a passage is removed or replaced beyond recognition, expose the unresolved anchor instead of quietly moving the note elsewhere. Keep notes accessible from a small contextual action and the reference panel without permanent comment clutter in the margin.
 
-The reference panel begins with editable notes and links back to passages. Character, location, event and continuity records can enrich it during the continuity milestone. Defer passage revision comparison and selection-based AI editing until after the initial release; preserve versions and provenance now so those interfaces can be added later. Future selection editing offers an alternative for explicit acceptance and does not silently replace prose.
+The reference panel begins with editable notes and links back to passages. On October 29 the owner moved selection-based AI editing into Milestone 3: selecting words, a sentence or a longer passage exposes the same actions as the paragraph margin tool through a compact contextual control. Offer an alternative for explicit acceptance, preserve the original for recovery, and change only the selected range. Keep surrounding formatting, caret and scroll position stable. Full passage revision comparison remains deferred.
+
+### Manuscript X-Ray
+
+Milestone 3 adds an optional X-Ray viewing state. One restrained toolbar control reveals interactive highlights for names, places, lore terms and other text connected to story records. Turning X-Ray off restores ordinary prose; highlights are editor decorations, not stored formatting or exported manuscript text. The writer can continue editing, and X-Ray must coexist with ordinary selection and paragraph actions. Focus Mode hides X-Ray decorations and restores the prior X-Ray choice when leaving focus.
+
+Clicking or keyboard-activating a highlight opens a compact contextual popover showing the record name/category and a short summary. Actions include opening the character/location/lore sheet, editing the record, finding other mentions and correcting or removing an occurrence link. The sheet edits the same database record available through Story Reference and returns the writer to their manuscript position. No permanently open inspector or expanded Story Notes sidebar is required.
+
+The initial implementation uses known names/aliases and explicit passage/range links. Ambiguous matches offer a record choice rather than silently choosing a character. Selected unrecognized text can be linked to an existing record or used to create one; automatic discovery is later continuity work. Highlights never imply that a record's contents have already been sent to the AI, and opening X-Ray does not itself request AI generation.
 
 ## Manuscript and panel layout
 

@@ -34,9 +34,9 @@ The owner expanded Milestone 0 on October 27 to include AI handoff and restraint
 | Delivery | Windows desktop application, Electron shell, automatic local-service startup, installer and persistent application data | Public web hosting, cloud accounts/sync, macOS/Linux release validation and automatic updates |
 | Design | Modern writing studio, literary serif, Midnight and Paper themes, collapsible panels, Focus Mode, typography controls, optional typewriter scrolling and polished accessible interactions | Themes beyond Midnight and Paper and custom theme authoring |
 | Writing | Bold, italics, underline, strikethrough, limited headings, inline spellcheck, manuscript find and replace with match navigation, human-aware undo and redo, document/scene/selection word counts, scene breaks, optional scene names and bookmarks | Publication layouts and advanced editorial analysis |
-| Writing assistance | Editable reference notes with source links, lightweight passage annotations and out-of-character instructions | Passage revision comparison, richer annotation workflows and selection-based AI alternatives |
+| Writing assistance | Editable reference notes with source links, passage annotations and out-of-character instructions, selection-based AI alternatives, manuscript X-Ray with interactive database references | Full passage revision comparison and automatic entity discovery |
 | Local projects | Create and reopen stories, story library, autosave, recovery, recoverable revisions | Cloud sync and shared libraries |
-| Cooperative contributions | Manual and automatic continuation controls with trigger behavior settled during design, Brief/Balanced/Detailed contribution lengths, streaming, stop/edit/continue, retry, regeneration with previous version retained, invisible authorship | Multiple AI writers and AI rewriting of arbitrary selections |
+| Cooperative contributions | Manual and automatic continuation controls with trigger behavior settled during design, Brief/Balanced/Detailed contribution lengths, streaming, stop/edit/continue, retry, paragraph and selected-text revisions with previous versions retained, invisible authorship | Multiple AI writers |
 | Story setup | Immediate New Story plus an optional configurable path for plot, characters, world, ownership rules and writing preferences; editable later | Elaborate character templates and worldbuilding management suites |
 | AI connections | ChatGPT plan sign-in where supported, LM Studio, configurable OpenAI-compatible API connection | Other provider-specific adapters and Ollama-specific setup |
 | Continuity database | Characters, locations, key events, plot threads, knowledge and beliefs, source references, manual corrections and pinned notes | Relationship visualizations and comprehensive automatic NPC tracking |
@@ -73,7 +73,7 @@ Distinguish human edit transactions from incoming AI text in undo history. Stand
 
 Version one includes lightweight passage-attached annotations and out-of-character instructions, such as a reminder about a character's knowledge. These are local metadata, excluded from manuscript prose and ordinary fiction exports, and available to relevant generation requests as instructions rather than story events. They do not automatically rewrite the selected passage. Preserve their anchors across nearby edits and show when deleted or replaced source text leaves an annotation unanchored, instead of silently attaching it to unrelated prose.
 
-The initial Story Notes panel can be editable notes and source links; richer extracted character, location and event records arrive in the continuity milestone. Preserve recoverable versions now, but defer the passage-by-passage comparison interface and selection-based AI alternatives until after the first collaborative-writing release. Selection-based alternatives should eventually require the writer to choose whether to accept them.
+Story Notes and source-linked reference records are implemented. On October 29 the owner brought selection-based AI editing and manuscript X-Ray into Milestone 3. Selected-text actions reuse paragraph action capabilities, operate only on the chosen range and preserve recoverable prior text; proposals receive explicit acceptance. X-Ray exposes connections to local character, location, lore and other story records through selectable highlights and context actions. It opens the existing record editor as a sheet rather than creating duplicate records. Automatic entity discovery, extracted facts and model-context retrieval remain in the continuity milestone. A full passage-by-passage comparison interface remains deferred.
 
 ## Writing workflow
 
@@ -246,31 +246,36 @@ Acceptance: launch Simple RolePlay from a normal Windows shortcut, start writing
 
 ### Milestone 3 Cooperative writing
 
-- Add optional plot, character, world and writing-preference configuration, accessible before or after starting a story.
-- Continue coherently from opening prose with no configured characters or premise; allow later configuration without restarting the story.
-- Connect the chosen handoff interaction, streaming, stop, retry and regeneration to provider adapters.
-- Integrate and harden the Automatic/Manual controls and AI Writing preferences established in Milestone 0 within the persisted application.
-- Add passage-attached out-of-character instructions without inserting them into prose or implementing selection rewriting.
-- Use the subdued margin indicator and on-demand author details; distinguish stopping the active contribution from pausing future automatic continuation.
-- Allow concurrent human editing without cursor jumps, lost edits or unstable insertion points.
-- Stop generation before editing its active contribution.
-- Preserve previous alternatives and partial output; distinguish retained prose from drafts.
-- Verify stopping mid-sentence, editing partial prose and continuing from those edits through a fresh request; prevent late output from restoring superseded text.
-- Surface original authorship, timestamps and human revisions on demand, including mixed paragraphs, with unobtrusive markers hidden in Focus Mode.
-- Verify human undo/redo during streaming and deliberate contribution removal without interleaving individual generated-token undo steps.
-- Track source revisions and show when a contribution used older context.
+Status: scope reviewed October 29 from M2 completion `9fe2ddaede69218bb4ee8f097438d2b3d3f805a4`. Most core cooperation shipped during M1, with persistence added in M2. The owner explicitly deferred broad interaction verification to final polish and added selected-text AI editing and X-Ray. See [the M3 scope](docs/milestones/MILESTONE_3.md). These additions are planned, not implemented yet.
 
-Acceptance: a writer can start from a blank document and receive a continuation without completing story setup, complete several alternating contributions with any supported provider, add optional configuration later, edit during generation and recover from an interrupted request.
+Already implemented: continuation from opening prose without setup; optional notes/ownership/writing preferences editable later; Automatic/Manual handoff; streaming; Stop versus Pause auto; fresh continuation after interruption; paragraph Redo/Expand/Grammar/Polish/Custom actions with saved alternatives; concurrent editing and active-range interruption; origin/timestamp markers and Focus Mode; separate human undo and a live older-context warning. Existing behavior and evidence are the baseline, not features to rebuild.
+
+Remaining feature work:
+
+- Add persistent passage-attached out-of-character instructions, distinct from personal annotations and story facts, with explicit participation in applicable AI requests.
+- Add AI actions for highlighted text: words, sentences or longer ranges. Reuse the action vocabulary, constrain output to that range, preserve surrounding text/formatting and record recoverable accepted revisions. Keep the paragraph action path available.
+- Add an optional X-Ray viewing state exposing database-connected names, places, lore terms and linked passages. Support compact context actions and direct opening of the corresponding character/location/lore sheet. Resolve known names/aliases and explicit links locally; allow linking or creating a record from selected text. Keep ambiguous matches distinguishable from confirmed links.
+- Extend the reference model with stable entity identities, aliases, occurrence/range links and a lore category as needed for X-Ray. Manual record changes, links and aliases save with the story and survive export/import. Do not equate a highlight with automatic fact extraction or AI context inclusion.
+- Persist generation provenance: source revision, model/connection identity without credentials, applicable request settings and completed/interrupted/failed status. Preserve a meaningful stale-context relationship after reopening.
+- Resolve mixed-paragraph attribution scope. Current origin plus human-edit/revision labels remain the baseline; exact word-by-word actor attribution is not silently added as a prerequisite for selected-text editing or X-Ray.
+
+Feature acceptance: a writer retains the existing start-writing experience, can request and recover an AI edit to precisely selected text, can use X-Ray to inspect/open/edit the correct story record without losing manuscript position, and can retain passage instructions and generation provenance across save/reopen. The broad provider/interaction verification matrix is scheduled for final polish rather than blocking continued feature development. Focused checks for new persistence, range replacement and record-link behavior remain part of implementing those changes.
 
 ### Milestone 4 Database continuity and retrieval
 
+Agreed sequence, October 29: automatic discovery first, then continuity tracking and model-aware context assembly. M3 supplies manual records and X-Ray; M4 discovers new characters, locations, significant lore, events and plot threads from the manuscript. This is planned work, not an existing feature.
+
+- Analyze changed passages after a contribution finishes or a section settles, rather than every keystroke. Use an explicitly configured analysis provider; do not silently send local writing to a remote model.
+- Create provisional records for clear discoveries, retaining source passages and revision information. Distinguish entity recognition from factual assertions about identity, relationships, knowledge or significance. Ambiguous identities, inferred relationships and possible plot threads remain suggestions; plans and character beliefs do not become observed events.
+- Expose discoveries through X-Ray and the existing record sheets for inspection, correction, confirmation, rejection or merging. Keep writing uninterrupted; do not require a form-by-form approval queue after every turn. Keep provisional or disputed material distinguishable from established facts when assembling model context.
+- Track changes in established facts, character knowledge and unresolved threads without overwriting earlier history. Reconsider affected discoveries after source edits or deletion, respecting writer corrections.
 - Add scene summaries, source-linked extracted suggestions and inspectable character knowledge and event records.
-- Add exact search, aliases and structured queries, then local semantic retrieval with a text fallback.
+- Build on M3's manual entity identities, aliases and X-Ray links for exact search and structured retrieval, then add local semantic retrieval with a text fallback. Automatic recognition proposes reviewable candidates rather than silently establishing story facts.
 - Assemble context within model-specific budgets and provide optional retrieval tools.
 - Invalidate and rebuild affected derived records after manuscript edits.
 - Add Context used inspection and writer corrections.
 
-Acceptance: earlier events can inform current writing, retrieved evidence matches the current manuscript revision, and continuity works without relying on provider-owned conversation memory.
+Acceptance: the manuscript can produce inspectable, source-linked discoveries without mandatory bookkeeping; X-Ray lets the writer correct the developing memory; earlier events can inform current writing; retrieved evidence matches the current manuscript revision; and continuity works without relying on provider-owned conversation memory.
 
 ### Milestone 5 Long manuscript validation
 
@@ -285,12 +290,14 @@ Acceptance: earlier events can inform current writing, retrieved evidence matche
 
 Acceptance: the editor remains usable at the target length, retrieval and invalidation checks pass, and remaining model-generation limitations are documented for review.
 
-### Milestone 6 Everyday usability
+### Milestone 6 Everyday usability and final polish
 
 - Finish story library, clear connection settings and simple local startup.
 - Add complete project backup and restore alongside text exports.
 - Verify restart, disconnection, recovery during generation and database migration behavior.
 - Keep normal writing usable without developer tools or an active AI connection.
+- Run the deferred M3 integration matrix against the final feature set: edit earlier prose during streaming; undo/redo and deliberately remove contributions; stop mid-sentence, edit and continue; ensure late output cannot restore superseded text; change notes/ownership during a request and confirm next-request behavior; repeat across supported connections in the packaged app. Check caret, selection and scroll stability throughout. Existing test evidence remains valid but is not a substitute for this final combined pass.
+- Complete the separately tracked desktop development hot-reload, packaged provider and newer-installer upgrade checks. Code signing and automatic-update scope remain release decisions.
 
 Acceptance: the owner can write, close, reopen, change providers, recover work and move a complete project without manual database operations.
 
