@@ -8,7 +8,7 @@ export const paragraphToolsMarkup = `<dialog id="paragraph-tools" aria-labelledb
   <div id="paragraph-custom" hidden><label for="paragraph-instruction">Instruction for this paragraph</label><textarea id="paragraph-instruction" maxlength="1000" rows="2" placeholder="e.g. Keep the dialogue, but make the description more concise."></textarea><button id="paragraph-custom-run" class="primary">Apply instruction</button></div>
   <p id="paragraph-message" role="status" class="small"></p>
   <div id="paragraph-history" hidden><button id="paragraph-previous">Restore previous version</button><details><summary>Version history</summary><label for="paragraph-version">Saved version</label><select id="paragraph-version"></select><pre id="paragraph-version-text"></pre><button id="paragraph-restore">Restore selected version</button></details></div>
-  <p class="small">A finished action replaces this paragraph and keeps its previous version. Stopping leaves it unchanged. AI revisions use plain text; previous versions retain formatting. History lasts for this story session.</p></div>
+  <p class="small">A finished action replaces this paragraph and keeps its previous version. Stopping leaves it unchanged. AI revisions use plain text; previous versions retain formatting. These alternatives save with your story.</p></div>
 </dialog>`;
 
 export function setupParagraphTools(options: {

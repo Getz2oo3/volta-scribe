@@ -26,6 +26,7 @@ export class CredentialStore<T> {
   readonly directory: string;
   private initial: () => T;
   constructor(directory: string, initial: () => T) { this.directory = directory; this.initial = initial; }
+  async settled() { await this.tail.catch(() => {}); }
 
   // Serializes refresh-token rotation across calls AND local server processes.
   transaction<R>(action: (state: T) => Promise<R>): Promise<R> {

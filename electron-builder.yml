@@ -1,0 +1,27 @@
+appId: com.simpleroleplay.studio
+productName: Simple RolePlay
+directories:
+  output: release
+files:
+  - dist/**/*
+  - desktop-dist/**/*
+  - '!desktop-dist/**/*.map'
+  - '!node_modules/**/*'
+extraResources:
+  - from: desktop/assets/icon.ico
+    to: icon.ico
+asar: true
+npmRebuild: false
+win:
+  icon: desktop/assets/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: Simple-RolePlay-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false

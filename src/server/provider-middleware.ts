@@ -12,6 +12,8 @@ import { ChatGPTAuth, newAccountData } from './chatgpt-auth.ts';
 import { CredentialStore } from './credential-store.ts';
 import type { AccountData } from './chatgpt-auth.ts';
 import { ApiConnections, newApiData } from './api-connections.ts';
+import { allowedRequest, developmentAccess } from './access.ts';
+import type { LocalAccess } from './access.ts';
 
 function configuredProvider(): Provider {
   const id = process.env.SRP_PROVIDER ?? 'lm-studio';
@@ -24,7 +26,7 @@ function configuredProvider(): Provider {
   return id === 'lm-studio' ? new LmStudioProvider(options) : new HttpProvider(options);
 }
 
-export function createProviderMiddleware(fixedProvider?: Provider, auth = new ChatGPTAuth(new CredentialStore<AccountData>(resolve('.local/chatgpt'), newAccountData)), apis = new ApiConnections(new CredentialStore(resolve('.local/api-connections'), newApiData))) {
+export function createProviderMiddleware(fixedProvider?: Provider, auth = new ChatGPTAuth(new CredentialStore<AccountData>(resolve('.local/chatgpt'), newAccountData)), apis = new ApiConnections(new CredentialStore(resolve('.local/api-connections'), newApiData)), access: LocalAccess = developmentAccess) {
   const defaultProvider = fixedProvider ?? configuredProvider();
   const localProvider = fixedProvider ?? new LmStudioProvider({ baseUrl: process.env.SRP_LM_STUDIO_URL ?? (defaultProvider.id === 'lm-studio' ? process.env.SRP_BASE_URL : undefined) ?? 'http://127.0.0.1:1234/v1' });
   let busy = false;
@@ -33,11 +35,8 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
     const path = req.url?.split('?')[0];
     if (!path?.startsWith('/api/')) { next(); return; }
     res.setHeader('Cache-Control', 'no-store');
-    const hosts = ['127.0.0.1:5173', 'localhost:5173'];
-    const origin = req.headers.origin;
     // No CORS; custom header plus host/origin checks keeps unrelated sites off this local bridge.
-    if (!hosts.includes(req.headers.host ?? '') || req.headers['x-srp-request'] !== 'studio' ||
-      (origin && !hosts.some(host => origin === `http://${host}`))) {
+    if (!allowedRequest(req, access)) {
       res.writeHead(403).end(); return;
     }
     const controller = new AbortController();

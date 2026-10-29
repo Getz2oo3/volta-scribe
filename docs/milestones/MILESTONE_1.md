@@ -1,6 +1,6 @@
 # Milestone 1 Experience and provider checkpoint
 
-Started October 27, 2026; status updated October 28: **ready for owner checkpoint review and commit**. The writing surface supports verified LM Studio and ChatGPT continuations, plus owner-confirmed remote API generation. This checkpoint validates the editor/provider boundary before building the persisted application; it does not imply production readiness or durable story storage.
+Started October 27, 2026; committed by the owner October 28 at **`2e933009b36ec690be762e23fa2272cdf3fd4efa`**, verified against HEAD before Milestone 2 work. The writing surface supports verified LM Studio and ChatGPT continuations, plus owner-confirmed remote API generation. The notes below describe this checkpoint's behavior; persistence is subsequently implemented in [Milestone 2](MILESTONE_2.md).
 
 Scope clarification: the owner includes AI handoff, narrative initiative and response restraint in **Milestone 0**. The dedicated AI Writing section and separation of background notes from immediate direction are now implemented and tested, ready for owner evaluation. Provider validation stays recorded here; later milestones are not renumbered.
 

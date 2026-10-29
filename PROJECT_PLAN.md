@@ -1,15 +1,16 @@
 # Simple RolePlay Project Plan
 
-Updated: October 27, 2026
+Updated: October 29, 2026
 
 Simple RolePlay is a personal cooperative storytelling editor. One human writer and one AI writer contribute paragraph-form prose to the same editable document. Its default experience is New Story, start writing, and let the AI continue from the prose. Character assignments and worldbuilding are optional configuration that can come later. Either writer may introduce supporting characters through prose. The product serves the owner's preferred writing workflow; competitor feature lists do not define its scope.
 
-This plan records the agreed first version and its implementation checkpoints. The owner approved the visual mockup and authorized starting Milestone 1. A working editor/provider experiment now exists; durable application storage remains Milestone 2. The [Milestone 1 checkpoint](docs/milestones/MILESTONE_1.md) records demonstrated behavior, remaining checks and provisional decisions. The owner normally handles Git commits and pushes through GitHub Desktop. The owner separately authorized the pre-milestone planning/design commit, recorded as `b0f2f0f`; implementation changes remain uncommitted for review.
+This plan records the agreed first version and its implementation checkpoints. Milestone 1's baseline commit is the owner-supplied SHA `2e933009b36ec690be762e23fa2272cdf3fd4efa`. The [Milestone 1 checkpoint](docs/milestones/MILESTONE_1.md) records its provider and editor evidence. The [Milestone 2 checkpoint](docs/milestones/MILESTONE_2.md) captures local story storage, writing tools and the [Windows desktop conversion](docs/milestones/DESKTOP.md). The owner authorized committing and pushing this progress checkpoint on October 29 while away from the PC; this records current progress without declaring all validation complete. The owner otherwise handles checkpoint commits and pushes through GitHub Desktop; the earlier separately authorized planning/design commit is `b0f2f0f`.
 
-The owner expanded Milestone 0 on October 27 to include AI handoff and restraint: when the AI contributes, how much narrative initiative it takes, and how response preferences constrain its presence. This foundation remains open until the response controls are implemented and evaluated. Existing Milestone 1 provider evidence remains valid; the later milestones retain their numbering.
+The owner expanded Milestone 0 on October 27 to include AI handoff and restraint: when the AI contributes, how much narrative initiative it takes, and how response preferences constrain its presence. These implemented controls are included in the committed Milestone 1 checkpoint. Existing provider evidence remains valid; the later milestones retain their numbering.
 
 ## Product principles
 
+- Desktop first. The owner selected a Windows desktop application as the primary delivery path on October 29. Use Electron with the existing web-based editor and local services. A publicly hosted version is deferred; reusable editor, storage and provider boundaries should keep that option practical without making it a current release requirement.
 - Writing comes first. This is an editor, not a game. Do not add RPG statistics, combat, dice, inventory management, quests, progression, or game rules.
 - Simple means a low barrier to writing. New Story opens the editor immediately without requiring a title, premise, character sheet, world description, or setup wizard.
 - Form and function are first-version requirements. Deliver an elegant, cohesive writing environment; visual design is part of the work from the beginning.
@@ -30,6 +31,7 @@ The owner expanded Milestone 0 on October 27 to include AI handoff and restraint
 
 | Area | Included in version one | Deferred |
 | --- | --- | --- |
+| Delivery | Windows desktop application, Electron shell, automatic local-service startup, installer and persistent application data | Public web hosting, cloud accounts/sync, macOS/Linux release validation and automatic updates |
 | Design | Modern writing studio, literary serif, Midnight and Paper themes, collapsible panels, Focus Mode, typography controls, optional typewriter scrolling and polished accessible interactions | Themes beyond Midnight and Paper and custom theme authoring |
 | Writing | Bold, italics, underline, strikethrough, limited headings, inline spellcheck, manuscript find and replace with match navigation, human-aware undo and redo, document/scene/selection word counts, scene breaks, optional scene names and bookmarks | Publication layouts and advanced editorial analysis |
 | Writing assistance | Editable reference notes with source links, lightweight passage annotations and out-of-character instructions | Passage revision comparison, richer annotation workflows and selection-based AI alternatives |
@@ -89,16 +91,17 @@ The normal retained AI contribution becomes part of the manuscript without a sep
 
 ## Application architecture
 
-The initial deployment is a web interface served by a local application on the user's computer. Remote hosting is a later decision.
+The primary deployment is a Windows desktop application built with Electron, as selected by the owner on October 29. Reuse the existing writing surface, TypeScript services, SQLite story data and provider adapters. Browser access remains useful for development, but maintaining a separate browser release is not a version-one requirement. Public hosting is deferred and would require its own account, storage and local-model-access design.
 
 | Component | Responsibilities |
 | --- | --- |
-| Browser editor | Prose editing, formatting, selection, stable contribution positions, generation controls, story notes and context inspection |
+| Shared editor in a desktop window | Prose editing, formatting, selection, stable contribution positions, generation controls, story notes and context inspection |
+| Electron application shell | Window lifecycle, local runtime startup/shutdown, native file dialogs, application-data paths and desktop packaging |
 | Local service | Persistence, document revisions, generation lifecycle, context assembly, retrieval, provider connections and summary scheduling |
 | Local SQLite database | Manuscript structure and revisions, contribution metadata, continuity records, sources, summaries and search metadata |
 | Provider adapters | Authentication, supported settings, model discovery where available, request conversion, streamed text, completion, cancellation and errors |
 
-Provisional implementation choices are TypeScript for the interface and local service, an established structured rich-text editor, and SQLite for local persistence. Select the exact editor and search implementation after validating long-document behavior and streaming edits. C# remains an alternative backend if there is a concrete reason to choose it. C++ is not part of the current plan.
+The implementation uses TypeScript, ProseMirror and SQLite. Electron is the selected desktop path; no C# or C++ rewrite is planned. Separate the local runtime from Vite's development middleware before packaging. Keep privileged filesystem/credential access outside the editor renderer and expose a narrow, validated application boundary. Verify the bundled runtime's SQLite support, provider connections and authentication callback handling rather than assuming the development configuration can be shipped unchanged.
 
 One human editing while one AI contribution streams does not require a full multi-user synchronization service. Preserve stable document identities and revisions so future collaboration remains possible, but defer full multi-human synchronization.
 
@@ -193,7 +196,9 @@ October 28 owner-requested addition: implement paragraph authorship markers and 
 
 ### Milestone 1 Experience design and provider feasibility
 
-Status: ready for owner checkpoint review and commit. The approved visual baseline, editor experiment and live LM Studio streaming/cancellation checks are in place. Automatic/manual handoff, pause/resume, ChatGPT sign-in, protected account storage, model discovery and visible account-backed generation work. On October 28 the owner reported ongoing interaction testing was going well, then confirmed remote API generation with Claude Sonnet 5.5 and supplied screenshots of the model selection and AI prose in the manuscript. Saved named API connections support OpenAI-compatible Chat Completions and Anthropic native Messages, with protected keys, catalog discovery and manual model IDs. A live LM Studio continuation also verified the configurable compatible path. The owner's remote test closes the outstanding remote API feasibility check; it does not certify every service/model or establish the exact transport used from the screenshots alone. Extended IME/accessibility and long-document validation remain explicit later checks. Implementation remains uncommitted pending the owner's checkpoint workflow.
+Checkpoint: committed by the owner on October 28 at `2e933009b36ec690be762e23fa2272cdf3fd4efa`.
+
+Status: committed and accepted as the baseline for Milestone 2. The approved visual baseline, editor experiment and live LM Studio streaming/cancellation checks are in place. Automatic/manual handoff, pause/resume, ChatGPT sign-in, protected account storage, model discovery and visible account-backed generation work. On October 28 the owner reported ongoing interaction testing was going well, then confirmed remote API generation with Claude Sonnet 5.5 and supplied screenshots of the model selection and AI prose in the manuscript. Saved named API connections support OpenAI-compatible Chat Completions and Anthropic native Messages, with protected keys, catalog discovery and manual model IDs. A live LM Studio continuation also verified the configurable compatible path. The owner's remote test closes the outstanding remote API feasibility check; it does not certify every service/model or establish the exact transport used from the screenshots alone. Extended IME/accessibility and long-document validation remain explicit later checks. Further implementation proceeds from the committed checkpoint.
 
 - Define the immediate New Story flow and the optional Configure Story path.
 - Explore the agreed writing-studio direction in Midnight and Paper, with both panels, Focus Mode and restrained inline AI presence; refine typography and interaction states before editor implementation.
@@ -210,6 +215,8 @@ Acceptance: the initial design expresses an elegant writing surface and immediat
 
 ### Milestone 2 Editor and local data foundation
 
+Status: implemented, ready for owner testing, uncommitted. SQLite autosave/reopening/recovery, structured backups, writing tools, section navigation and source-linked references are in place. See [Milestone 2 verification and limitations](docs/milestones/MILESTONE_2.md). Automated and synthetic browser checks pass; broader long-document rendering, IME and accessibility hardening remain later checks.
+
 - Implement create, open, edit, save, reopen and export.
 - Make New Story open an untitled document with focus ready for writing, with no required setup fields.
 - Apply the visual design brief in both themes and assess typography, spacing, hierarchy and interaction states as part of this milestone.
@@ -223,6 +230,19 @@ Acceptance: the initial design expresses an elegant writing surface and immediat
 - Check long-document editing early before committing to an editor implementation.
 
 Acceptance: New Story leads straight to a visually considered, usable writing surface without setup; the application works without AI, recovers saved work, and stores inspectable story notes with source links.
+
+### Desktop delivery checkpoint
+
+Status: implemented October 29 and ready for owner review. The Windows installer, packaged Electron window, independent local runtime, native file dialogs and close/save handshake are working. The owner confirmed ChatGPT desktop generation. See [desktop verification](docs/milestones/DESKTOP.md) for completed checks and remaining release/development validation. Existing milestone numbering and the owner's Git checkpoint workflow remain unchanged.
+
+- Extract persistence and provider services from the Vite development server into an independently startable local runtime.
+- Add the Electron window using the existing Midnight/Paper writing surface. Launch and stop required services automatically; ordinary use must not require a terminal, separately installed Node.js or a browser tab.
+- Store stories and credentials in a stable per-user application-data directory, separate from installed files and the repository. The owner explicitly chose a fresh desktop start on October 29: do not migrate disposable development stories or credentials. Portable story import remains available. Revalidate protected credentials in the packaged application.
+- Flush pending saves on normal close, handle failed saves without silently losing writing, cancel active generation cleanly and prevent competing app instances from corrupting state. Preserve the existing recovery and revision safeguards.
+- Verify LM Studio, ChatGPT sign-in and API connections in the packaged runtime, including cancellation, restart, offline writing and sign-in callbacks through the system browser.
+- Produce a Windows installer and test launching, closing, relaunching and installing a newer build without losing stories. Native open/save dialogs should support backups and exports. Decide signing/distribution requirements before broader distribution; automatic updates can follow later.
+
+Acceptance: launch Simple RolePlay from a normal Windows shortcut, start writing immediately, save/reopen existing stories and use supported AI connections without starting a development server manually. The installer includes the required runtime; local data survives app restarts and replacement of installed application files. Public hosting is not required for this checkpoint.
 
 ### Milestone 3 Cooperative writing
 
@@ -301,4 +321,5 @@ These are research references for implementation, not commitments to a specific 
 - [LM Studio tool use](https://lmstudio.ai/docs/developer/openai-compat/tools)
 - [LM Studio embeddings](https://lmstudio.ai/docs/developer/openai-compat/embeddings)
 - [ProseMirror editor architecture](https://prosemirror.net/docs/guide/)
+- [Electron process model](https://www.electronjs.org/docs/latest/tutorial/process-model)
 - [Yjs collaborative editing](https://docs.yjs.dev/) for possible future multi-human collaboration

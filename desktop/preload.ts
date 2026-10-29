@@ -1,0 +1,18 @@
+import { contextBridge, ipcRenderer } from 'electron';
+contextBridge.exposeInMainWorld('desktop', {
+  openExternal: (url: string) => ipcRenderer.invoke('studio:external', url),
+  saveFile: (name: string, content: string) => ipcRenderer.invoke('studio:save-file', name, content),
+  openBackup: () => ipcRenderer.invoke('studio:open-backup'),
+  onEdit: (handler: (action: 'undo' | 'redo') => boolean) => {
+    ipcRenderer.on('studio:edit', (_event, action) => {
+      if (action !== 'undo' && action !== 'redo') return;
+      if (!handler(action)) ipcRenderer.send('studio:native-edit', action);
+    });
+  },
+  onClose: (handler: () => Promise<{ ok: boolean; error?: string }>) => {
+    ipcRenderer.on('studio:prepare-close', async () => {
+      try { ipcRenderer.send('studio:close-result', await handler()); }
+      catch { ipcRenderer.send('studio:close-result', { ok: false, error: 'Saving did not complete. Return to the editor to retry or export a backup.' }); }
+    });
+  },
+});

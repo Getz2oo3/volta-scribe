@@ -76,7 +76,7 @@ export function setupConnection(changed: (ready: boolean) => void, openSettings:
   get('chatgpt-login').onclick = async () => {
     actionError = '';
     // Open synchronously to avoid popup blockers; auth URL and credentials stay server-side.
-    const popup = window.open('about:blank', '_blank');
+    const popup = window.desktop ? null : window.open('about:blank', '_blank');
     if (popup) popup.opener = null;
     mutation = true; render();
     try {
@@ -84,6 +84,7 @@ export function setupConnection(changed: (ready: boolean) => void, openSettings:
       const url = new URL(result.url);
       if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.pathname !== '/start') throw new Error('The sign-in link was invalid.');
       if (popup) popup.location.href = url.href;
+      if (window.desktop) await window.desktop.openExternal(url.href);
       const link = get<HTMLAnchorElement>('chatgpt-launch'); link.href = url.href; link.hidden = false;
       status.pending = true;
     } catch (error) { popup?.close(); actionError = (error as Error).message; }

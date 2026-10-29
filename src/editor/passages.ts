@@ -18,11 +18,11 @@ export const passageIdentity = new Plugin({
     const human = transactions.some(tr => tr.docChanged && !tr.getMeta('origin') && !isHistoryTransaction(tr));
     const seen = new Set<string>(); const tr = state.tr;
     state.doc.forEach((node, pos) => {
-      if (!node.isTextblock) return;
+      if (!node.isTextblock && node.type.name !== 'horizontal_rule') return;
       let attrs = node.attrs;
       if (!attrs.passageId || seen.has(attrs.passageId)) {
         attrs = { ...attrs, ...newPassage(node.content.size ? attrs.author : 'human'), revised: '', humanEdited: !!node.content.size && attrs.author === 'ai' };
-      } else if (human && old.has(attrs.passageId) && !old.get(attrs.passageId)!.content.eq(node.content)) {
+      } else if (node.isTextblock && human && old.has(attrs.passageId) && !old.get(attrs.passageId)!.content.eq(node.content)) {
         attrs = { ...attrs, humanEdited: true };
       }
       seen.add(attrs.passageId);
@@ -36,7 +36,7 @@ export function passageView(node: Node, open: (id: string, button: HTMLButtonEle
   const dom = document.createElement('div'); dom.className = 'passage';
   const button = document.createElement('button'); button.className = 'passage-action'; button.contentEditable = 'false'; button.type = 'button'; button.textContent = '⋮';
   button.setAttribute('aria-haspopup', 'dialog');
-  const contentDOM = document.createElement(node.type.name === 'heading' ? 'h2' : 'p');
+  const contentDOM = document.createElement(node.type.name === 'heading' ? node.attrs.level === 1 ? 'h1' : 'h2' : 'p');
   const badge = document.createElement('span'); badge.className = 'passage-revised'; badge.contentEditable = 'false';
   dom.append(button, contentDOM, badge);
   let current = node;
@@ -56,7 +56,7 @@ export function passageView(node: Node, open: (id: string, button: HTMLButtonEle
   button.onmousedown = event => event.preventDefault();
   button.onclick = () => open(current.attrs.passageId, button);
   render();
-  return { dom, contentDOM, update(next) { if (next.type !== node.type) return false; current = next; render(); return true; },
+  return { dom, contentDOM, update(next) { if (next.type !== node.type || next.attrs.level !== node.attrs.level) return false; current = next; render(); return true; },
     stopEvent: event => button.contains(event.target as globalThis.Node),
     ignoreMutation: mutation => mutation.type !== 'selection' && !contentDOM.contains(mutation.target),
   };

@@ -7,13 +7,14 @@ import { keymap } from 'prosemirror-keymap';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { Node } from 'prosemirror-model';
 import { passageAttrs, passageIdentity, newPassage } from './passages.ts';
+import type { EditorSnapshot } from '../story.ts';
 
 export const schema = new Schema({
   nodes: {
     doc: { content: 'block+' },
     paragraph: { group: 'block', content: 'inline*', attrs: passageAttrs, parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
-    heading: { group: 'block', content: 'inline*', attrs: { ...passageAttrs, level: { default: 2 } }, parseDOM: [{ tag: 'h2', attrs: { level: 2 } }], toDOM: () => ['h2', 0] },
-    horizontal_rule: { group: 'block', parseDOM: [{ tag: 'hr' }], toDOM: () => ['hr'] },
+    heading: { group: 'block', content: 'inline*', attrs: { ...passageAttrs, level: { default: 2 } }, parseDOM: [{ tag: 'h1', attrs: { level: 1 } }, { tag: 'h2', attrs: { level: 2 } }], toDOM: node => [node.attrs.level === 1 ? 'h1' : 'h2', 0] },
+    horizontal_rule: { group: 'block', attrs: { passageId: { default: null }, name: { default: '' } }, parseDOM: [{ tag: 'hr' }], toDOM: node => ['hr', { 'data-scene-name': node.attrs.name }] },
     hard_break: { inline: true, group: 'inline', selectable: false, parseDOM: [{ tag: 'br' }], toDOM: () => ['br'] },
     text: { group: 'inline' },
   },
@@ -75,7 +76,7 @@ const generation = new Plugin<ActiveContribution | null>({
   },
 });
 
-/** Small editor feasibility harness, not the final persisted document model. */
+/** Structured manuscript with explicit generation ranges and serializable alternatives. */
 export interface PassageSnapshot { id: string; node: Node }
 export interface PassageVersion { label: string; time: number; node: Node }
 export class StudioDocument {
@@ -94,6 +95,17 @@ export class StudioDocument {
 
   get active() { return generationKey.getState(this.state) ?? null; }
   get text() { return this.state.doc.textBetween(0, this.state.doc.content.size, '\n\n', '\n'); }
+
+  serialize(): EditorSnapshot {
+    return { doc: this.state.doc.toJSON(), versions: Array.from(this.versions, ([id, entries]) => ({ id, entries: entries.map(v => ({ label: v.label, time: v.time, node: v.node.toJSON() })) })) };
+  }
+  static load(snapshot: EditorSnapshot, extraPlugins: Plugin[] = []) {
+    const document = new StudioDocument([''], extraPlugins);
+    document.state = EditorState.create({ schema, doc: schema.nodeFromJSON(snapshot.doc), plugins: document.state.plugins });
+    for (const group of snapshot.versions) document.versions.set(group.id, group.entries.map(v => ({ ...v, node: schema.nodeFromJSON(v.node) })));
+    // No pending generation or transport is restored from disk.
+    return document;
+  }
 
   dispatch = (tr: Transaction) => {
     const active = this.active;

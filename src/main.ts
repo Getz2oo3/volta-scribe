@@ -1,6 +1,7 @@
 import { EditorView } from 'prosemirror-view';
 import { keymap } from 'prosemirror-keymap';
-import { toggleMark } from 'prosemirror-commands';
+import { toggleMark, setBlockType } from 'prosemirror-commands';
+import { TextSelection } from 'prosemirror-state';
 import { undo, redo, isHistoryTransaction } from 'prosemirror-history';
 import { StudioDocument, schema, insertLineBreak } from './editor/document.ts';
 import { HandoffPolicy, automaticHandoff } from './editor/handoff.ts';
@@ -16,6 +17,14 @@ import { paragraphToolsMarkup, setupParagraphTools } from './paragraph-tools.ts'
 import { editActions } from './providers/editing.ts';
 import { apiConnectionsMarkup } from './api-connections.ts';
 import { setupThinkingPane } from './thinking-pane.ts';
+import { Autosave, storyRequest } from './autosave.ts';
+import { setupLibrary, libraryMarkup } from './library.ts';
+import { validateStory } from './story.ts';
+import type { SavedStory, StorySnapshot } from './story.ts';
+import { searchPlugin, setupSearch, findMarkup } from './editor/search.ts';
+import { setupReferences, referencesMarkup } from './references.ts';
+import { newPassage } from './editor/passages.ts';
+import { saveDownload } from './desktop.ts';
 import type { PassageEdit } from './providers/editing.ts';
 import '@fontsource/libre-baskerville/latin-400.css';
 import '@fontsource/libre-baskerville/latin-400-italic.css';
@@ -31,22 +40,23 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <div class="themes" aria-label="Appearance"><button data-theme="midnight" aria-pressed="true">Midnight</button><button data-theme="paper" aria-pressed="false">Paper</button></div>
   </header>
   <div class="toolbar">
-    <div><button id="nav-toggle" aria-expanded="false" aria-controls="navigator">☰ <span>Manuscript</span></button><button id="new-story">＋ New story</button></div>
+    <div><button id="nav-toggle" aria-expanded="false" aria-controls="navigator">☰ <span>Manuscript</span></button><button id="new-story">＋ New story</button><button id="open-library">Stories</button></div>
     <div><button id="format-toggle" aria-expanded="false" aria-controls="formatting">Aa <span>Formatting</span></button><button id="focus" aria-pressed="false">Focus</button><button id="notes-toggle" aria-expanded="false" aria-controls="notes">Story notes</button><button id="settings-open" aria-haspopup="dialog">Settings</button></div>
   </div>
   <div class="workspace">
     <aside id="navigator" hidden>
       <div class="panel-heading">Manuscript <button id="nav-close" aria-label="Close manuscript navigator">×</button></div>
-      <span class="eyebrow">This writing session</span>
-      <button class="scene-link" id="scene-link"><span>01</span> Opening scene</button>
-      <div class="panel-foot"><p>Milestone 1 · editor experiment</p><p>Writing lives in this tab for now. Download a copy before closing.</p><button id="export">Download manuscript</button></div>
+      <span class="eyebrow">In this story</span><div id="outline"></div><div id="bookmark-list"></div>
+      <details class="organize"><summary>Organize manuscript</summary><label for="section-name">Section name <span class="small">optional</span></label><input id="section-name" maxlength="120"><button id="add-scene">Insert scene break</button><button id="add-chapter">Insert chapter</button><button id="add-bookmark">Bookmark passage</button></details>
+      <div class="panel-foot"><button id="export">Download manuscript</button></div>
     </aside>
     <main>
       <section id="formatting" hidden aria-label="Writing tools">
-        <div class="format-actions"><button data-mark="strong" aria-label="Bold"><b>B</b></button><button data-mark="em" aria-label="Italic"><i>I</i></button><button data-mark="underline" aria-label="Underline"><u>U</u></button><button data-mark="strike" aria-label="Strikethrough"><s>S</s></button><button id="undo">Undo</button><button id="redo">Redo</button></div>
+        <div class="format-actions"><button data-mark="strong" aria-label="Bold"><b>B</b></button><button data-mark="em" aria-label="Italic"><i>I</i></button><button data-mark="underline" aria-label="Underline"><u>U</u></button><button data-mark="strike" aria-label="Strikethrough"><s>S</s></button><button id="undo">Undo</button><button id="redo">Redo</button><select id="block-style" aria-label="Paragraph style"><option value="paragraph">Paragraph</option><option value="heading">Heading</option><option value="chapter">Chapter heading</option></select><button id="find-open">Find & replace</button><button id="annotate">Annotate passage</button></div>
       </section>
+      ${findMarkup}
       <article class="manuscript">
-        <div class="scene-heading"><span class="eyebrow">The beginning</span><span>Scene 01</span></div>
+        <div class="scene-heading"><span id="current-section" class="eyebrow">The beginning</span><span id="scene-count">0 scene words</span></div>
         <input id="title" aria-label="Story title" placeholder="Untitled story" maxlength="120">
         <div id="editor"></div>
         <details id="thinking-details" hidden><summary>Show thinking details</summary><div id="thinking-scroll" role="region" aria-label="Thinking output" tabindex="0"><span id="thinking-kind" class="small"></span><pre id="thinking-text"></pre></div></details>
@@ -60,6 +70,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <label class="eyebrow" for="story-notes">Keep in mind</label>
       <textarea id="story-notes" rows="10" maxlength="4000" aria-describedby="story-background-hint" placeholder="Background, established facts and future possibilities. All optional."></textarea>
       <p id="story-background-hint" class="small">Background, not a cue to make everything happen now. Direct the next reply in <button id="writing-settings" class="inline-link" aria-haspopup="dialog">AI Writing</button>.</p>
+      <button id="references-open">Characters, places & notes ↗</button>
       <div class="story-summary"><span id="collaboration-summary" class="eyebrow">Roleplay</span><p id="ownership-summary" class="small"></p><button id="story-settings" aria-haspopup="dialog">Edit story settings ↗</button></div>
     </aside>
   </div>
@@ -105,18 +116,24 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <label for="text-size">Text size <output id="text-size-value" for="text-size">20 px</output></label><input id="text-size" type="range" min="16" max="26" value="20">
         <label for="leading">Line spacing <output id="leading-value" for="leading">1.85</output></label><input id="leading" type="range" min="1.5" max="2.2" step="0.05" value="1.85">
         <label for="page-margin">Side margins <output id="page-margin-value" for="page-margin">40 px</output></label><input id="page-margin" type="range" min="24" max="96" step="4" value="40">
+        <label for="prose-font">Story typeface</label><select id="prose-font"><option value="literary">Libre Baskerville</option><option value="georgia">Georgia</option></select>
+        <label for="paragraph-spacing">Paragraph spacing <output id="paragraph-spacing-value">1.05 em</output></label><input id="paragraph-spacing" type="range" min="0.4" max="2" step="0.05" value="1.05">
+        <label class="check-label"><input id="typewriter" type="checkbox"> Typewriter scrolling</label>
         <p class="small">Appearance changes are immediate and don’t change your text. Margins adapt to smaller screens.</p>
       </section>
     </div>
     <div class="settings-footer"><span class="small">Changes apply to the next contribution</span><button id="settings-done" class="primary">Done</button></div>
   </dialog>
-  <footer><span id="word-count">0 words</span><span id="selection-count"></span><span>Prototype · not saved · download to keep</span></footer>${paragraphToolsMarkup}`;
+  <footer><span id="word-count">0 words</span><span id="selection-count"></span><span id="save-status" role="status">Opening local stories…</span><button id="save-retry" hidden>Retry save</button></footer>${paragraphToolsMarkup}${libraryMarkup}${referencesMarkup}`;
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const writingControls = setupWritingControls();
 let current: { id: string; controller: AbortController; phase: string; target?: PassageSnapshot } | null = null;
 let availableModels: Model[] = [];
 let dirty = false;
+let saving: Autosave | undefined;
+let loadingStory = false;
+function markChanged() { if (loadingStory) return; dirty = true; saving?.changed(); }
 let statusTimer: ReturnType<typeof setTimeout>;
 let modelRequest = 0;
 let generationNumber = 0;
@@ -129,7 +146,7 @@ const shortcuts = keymap({
   'Shift-Enter': insertLineBreak,
   'Mod-Enter': () => { void continueWriting(); return true; },
 });
-let manuscript = new StudioDocument([''], [shortcuts]);
+let manuscript = new StudioDocument([''], [shortcuts, searchPlugin]);
 const view = new EditorView(el('editor'), {
   state: manuscript.state,
   dispatchTransaction: tr => manuscript.dispatch(tr),
@@ -150,15 +167,17 @@ function bindDocument() {
       view.state.doc.textContent.trim() !== manuscript.state.doc.textContent.trim()) handoff.humanEdit();
     view.updateState(manuscript.state);
     if (current?.target && !manuscript.unchanged(current.target)) stopWriting('Revision stopped because that paragraph changed. Your edit is retained.');
-    if (changed) dirty = true;
+    if (changed) markChanged();
     clearTimeout(statusTimer);
     statusTimer = setTimeout(() => {
       el('word-count').textContent = `${words(manuscript.text).toLocaleString()} words`;
       const selection = manuscript.state.selection;
       const selected = manuscript.state.doc.textBetween(selection.from, selection.to, ' ');
       el('selection-count').textContent = selected.trim() ? `${words(selected)} selected` : '';
+      updateOutline(); search.refresh();
     }, 80);
     if (current) showActivity();
+    if (tr.selectionSet && tr.getMeta('origin') !== 'generation' && el<HTMLInputElement>('typewriter').checked && document.activeElement === view.dom) requestAnimationFrame(centerCaret);
   };
 }
 bindDocument();
@@ -190,9 +209,9 @@ function updateHandoffControls() {
       ? 'Automatic handoff paused. Continue / Ctrl+Enter still works; Resume auto enables future handoffs.'
       : 'Enter on an empty final paragraph hands off to the AI. Continue / Ctrl+Enter works anytime.';
 }
-el('automatic-mode').onclick = () => { handoff.setMode('automatic'); updateHandoffControls(); };
-el('manual-mode').onclick = () => { handoff.setMode('manual'); updateHandoffControls(); };
-el('pause-auto').onclick = () => { if (handoff.paused) handoff.resume(); else handoff.pause(); updateHandoffControls(); };
+el('automatic-mode').onclick = () => { handoff.setMode('automatic'); updateHandoffControls(); markChanged(); };
+el('manual-mode').onclick = () => { handoff.setMode('manual'); updateHandoffControls(); markChanged(); };
+el('pause-auto').onclick = () => { if (handoff.paused) handoff.resume(); else handoff.pause(); updateHandoffControls(); markChanged(); };
 updateHandoffControls();
 function words(text: string) { return text.trim() ? text.trim().split(/\s+/u).length : 0; }
 function panel(id: 'notes' | 'navigator', open: boolean) {
@@ -249,11 +268,10 @@ for (const [index, tab] of settingsTabs.entries()) {
     e.preventDefault(); selectSettings(settingsTabs[next].dataset.section as SettingsSection); settingsTabs[next].focus();
   };
 }
-el('scene-link').onclick = () => { view.focus(); view.dom.scrollIntoView({ block: 'start' }); };
-el('title').oninput = () => { dirty = true; el('story-name').textContent = el<HTMLInputElement>('title').value.trim() || 'Untitled story'; };
-el('story-notes').oninput = () => { dirty = true; };
+el('title').oninput = () => { markChanged(); el('story-name').textContent = el<HTMLInputElement>('title').value.trim() || 'Untitled story'; };
+el('story-notes').oninput = () => { markChanged(); };
 for (const id of ['writing-style', 'writing-boundaries', 'writing-direction']) {
-  el(id).addEventListener('input', () => { dirty = true; });
+  el(id).addEventListener('input', () => { markChanged(); });
 }
 function updateCollaboration() {
   const roleplay = el<HTMLSelectElement>('collaboration-mode').value === 'roleplay';
@@ -265,19 +283,21 @@ function updateCollaboration() {
   const ai = el<HTMLInputElement>('ai-characters').value.trim();
   el('ownership-summary').textContent = roleplay ? (human || ai ? `You: ${human || 'unassigned'}\nAI: ${ai || 'unassigned'}` : 'Characters can emerge as you write.') : 'Writing the whole cast together.';
 }
-el('collaboration-mode').onchange = () => { dirty = true; updateCollaboration(); };
-el('human-characters').oninput = el('ai-characters').oninput = () => { dirty = true; updateCollaboration(); };
+el('collaboration-mode').onchange = () => { markChanged(); updateCollaboration(); };
+el('human-characters').oninput = el('ai-characters').oninput = () => { markChanged(); updateCollaboration(); };
 updateCollaboration();
 for (const [id, property, unit] of [['text-size', '--prose-size', 'px'], ['leading', '--leading', ''], ['page-margin', '--page-margin', 'px']]) {
   el<HTMLInputElement>(id).oninput = e => {
     const value = (e.target as HTMLInputElement).value;
     document.body.style.setProperty(property, value + unit);
     el<HTMLOutputElement>(`${id}-value`).value = value + (unit ? ` ${unit}` : '');
+    markChanged();
   };
 }
 document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach(button => button.onclick = () => {
   document.body.dataset.theme = button.dataset.theme;
   document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+  markChanged();
 });
 document.querySelectorAll<HTMLButtonElement>('[data-mark]').forEach(button => {
   button.onmousedown = e => e.preventDefault();
@@ -286,31 +306,43 @@ document.querySelectorAll<HTMLButtonElement>('[data-mark]').forEach(button => {
 el('undo').onmousedown = el('redo').onmousedown = e => e.preventDefault();
 el('undo').onclick = () => { undo(manuscript.state, manuscript.dispatch); view.focus(); };
 el('redo').onclick = () => { redo(manuscript.state, manuscript.dispatch); view.focus(); };
-el('new-story').onclick = () => {
-  if (dirty && !confirm('This prototype does not save stories yet. Start a new story and discard this session? Cancel to download a copy first.')) return;
-  stopWriting('A place to begin.');
+el('new-story').onclick = () => { void newStory(); };
+let startingStory = false;
+async function newStory() {
+  if (loadingStory || startingStory) return;
+  startingStory = true;
+  try {
+    stopWriting('A place to begin.');
+    try { await saving?.flush(); } catch { library.open(); return; }
+    resetStory(); markChanged();
+  } finally { startingStory = false; }
+}
+function resetStory() {
+  loadingStory = true; saving?.blank();
   paragraphTools.close(); resetThinking();
   handoff.newStory(); updateHandoffControls();
-  manuscript = new StudioDocument([''], [shortcuts]); bindDocument(); view.updateState(manuscript.state);
+  manuscript = new StudioDocument([''], [shortcuts, searchPlugin]); bindDocument(); view.updateState(manuscript.state);
   el<HTMLInputElement>('title').value = ''; el<HTMLTextAreaElement>('story-notes').value = '';
   el<HTMLSelectElement>('collaboration-mode').value = 'roleplay';
   el<HTMLInputElement>('human-characters').value = ''; el<HTMLInputElement>('ai-characters').value = '';
   updateCollaboration();
   writingControls.newStory();
+  references.load([]); search.close();
   el('story-name').textContent = 'Untitled story'; el('word-count').textContent = '0 words'; el('selection-count').textContent = '';
-  dirty = false; view.focus();
-};
-el('export').onclick = () => {
+  loadingStory = false; dirty = false; updateOutline(); view.focus();
+}
+el('export').onclick = async () => {
   const title = el<HTMLInputElement>('title').value.trim() || 'Untitled story';
-  const blob = new Blob([`${title}\n\n${manuscript.text}`], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob); const link = document.createElement('a');
-  link.href = url; link.download = `${title.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0,80) || 'story'}.txt`; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  try { await saveDownload(`${title}\n\n${manuscript.text}`, `${title.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0,80) || 'story'}.txt`, 'text/plain;charset=utf-8'); }
+  catch { el('activity').textContent = 'The manuscript could not be exported. Please try another destination.'; }
 };
-window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (saving?.dirty || dirty) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('keydown', e => {
   // Escape belongs to the open dialog, not generation or Focus Mode behind it.
-  if (settingsDialog.open || el<HTMLDialogElement>('paragraph-tools').open) return;
+  if (document.querySelector('dialog[open]')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); void saving?.retry().catch(() => {}); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); library.open(); return; }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); search.open(); return; }
   if (e.key === 'Escape') { if (current) stopWriting(); else setFocus(false); }
   if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); setFocus(!document.body.classList.contains('focus-mode')); }
 });
@@ -449,7 +481,7 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
     }
   } finally {
     watchdog.dispose();
-    if (current === run) { current = null; handoff.complete(); manuscript.finish(run.id); el('stop').hidden = true; el('continue').removeAttribute('disabled'); }
+    if (current === run) { current = null; handoff.complete(); manuscript.finish(run.id); el('stop').hidden = true; el('continue').removeAttribute('disabled'); markChanged(); }
   }
 }
 async function reviseParagraph(target: PassageSnapshot, action: PassageEdit['action'], instruction: string) {
@@ -512,4 +544,133 @@ async function reviseParagraph(target: PassageSnapshot, action: PassageEdit['act
     if (!current) { handoff.complete(); updateHandoffControls(); el('stop').hidden = true; el('continue').removeAttribute('disabled'); }
   }
 }
-view.focus();
+const search = setupSearch(() => manuscript, () => view.focus());
+const references = setupReferences({ document: () => manuscript, changed: () => { markChanged(); updateOutline(); }, focus: () => view.focus() });
+el('find-open').onclick = () => search.open();
+el('references-open').onclick = () => references.open();
+el('annotate').onclick = () => references.open('annotation');
+el('add-bookmark').onclick = () => references.open('bookmark');
+el('block-style').onchange = () => {
+  const value = el<HTMLSelectElement>('block-style').value;
+  const node = manuscript.state.selection.$from.parent;
+  setBlockType(value === 'paragraph' ? schema.nodes.paragraph : schema.nodes.heading, { ...node.attrs, level: value === 'chapter' ? 1 : 2 })(manuscript.state, manuscript.dispatch);
+  view.focus();
+};
+function insertSection(chapter: boolean) {
+  const name = el<HTMLInputElement>('section-name').value.trim();
+  const selection = manuscript.state.selection;
+  const pos = selection.$from.depth ? selection.$from.after(1) : selection.from;
+  const section = chapter ? schema.nodes.heading.create({ ...newPassage(), level: 1 }, schema.text(name || 'Untitled chapter')) : schema.nodes.horizontal_rule.create({ passageId: crypto.randomUUID(), name });
+  const blank = schema.nodes.paragraph.create(newPassage());
+  const tr = manuscript.state.tr.insert(pos, [section, blank]);
+  tr.setSelection(TextSelection.create(tr.doc, pos + section.nodeSize + 1)).scrollIntoView(); manuscript.dispatch(tr);
+  el<HTMLInputElement>('section-name').value = ''; view.focus();
+}
+el('add-scene').onclick = () => insertSection(false); el('add-chapter').onclick = () => insertSection(true);
+function jumpTo(pos: number) { manuscript.dispatch(manuscript.state.tr.setSelection(TextSelection.near(manuscript.state.doc.resolve(Math.min(pos + 1, manuscript.state.doc.content.size)))).scrollIntoView()); view.focus(); }
+function updateOutline() {
+  const outline = el('outline'); outline.replaceChildren();
+  const sections: { pos: number; name: string; chapter: boolean }[] = [{ pos: 0, name: 'Opening scene', chapter: false }];
+  manuscript.state.doc.forEach((node, pos) => {
+    if (node.type === schema.nodes.horizontal_rule) sections.push({ pos, name: node.attrs.name || 'Scene break', chapter: false });
+    if (node.type === schema.nodes.heading && node.attrs.level === 1) sections.push({ pos, name: node.textContent || 'Untitled chapter', chapter: true });
+  });
+  for (const section of sections) {
+    const button = document.createElement('button'); button.className = `scene-link${section.chapter ? ' chapter-link' : ''}`; button.textContent = section.name; button.onclick = () => jumpTo(section.pos); outline.append(button);
+  }
+  const selection = manuscript.state.selection;
+  const index = sections.findLastIndex(s => s.pos <= selection.from); const active = sections[Math.max(0, index)];
+  const end = sections[index + 1]?.pos ?? manuscript.state.doc.content.size;
+  el('current-section').textContent = active.name;
+  el('scene-count').textContent = `${words(manuscript.state.doc.textBetween(active.pos, end, ' ', '\n'))} scene words`;
+  el('bookmark-list').replaceChildren();
+  for (const bookmark of references.bookmarks()) {
+    const button = document.createElement('button'); button.className = 'bookmark-link'; button.textContent = `◇ ${bookmark.name}`;
+    button.disabled = !manuscript.passage(bookmark.passageId); button.onclick = () => references.jump(bookmark.passageId); el('bookmark-list').append(button);
+  }
+}
+function centerCaret() {
+  if (!manuscript.state.selection.empty || !el<HTMLInputElement>('typewriter').checked) return;
+  const scroller = el('editor'); const caret = view.coordsAtPos(manuscript.state.selection.from); const area = scroller.getBoundingClientRect();
+  scroller.scrollTop += caret.top - (area.top + area.height * .45);
+}
+function applyAppearance(a: StorySnapshot['appearance']) {
+  document.body.dataset.theme = a.theme;
+  document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.theme === a.theme)));
+  for (const [id, value, property, unit] of [
+    ['text-size', a.size, '--prose-size', 'px'], ['leading', a.leading, '--leading', ''], ['page-margin', a.margin, '--page-margin', 'px'], ['paragraph-spacing', a.paragraph, '--paragraph-spacing', 'em'],
+  ] as const) {
+    el<HTMLInputElement>(id).value = String(value); el<HTMLOutputElement>(`${id}-value`).value = `${value}${unit ? ` ${unit}` : ''}`; document.body.style.setProperty(property, `${value}${unit}`);
+  }
+  el<HTMLSelectElement>('prose-font').value = a.font; document.body.style.setProperty('--prose-font', a.font === 'georgia' ? 'Georgia, serif' : '"Libre Baskerville", Baskerville, Georgia, serif');
+  el<HTMLInputElement>('typewriter').checked = a.typewriter;
+  document.body.classList.toggle('typewriter-mode', a.typewriter);
+}
+function snapshotStory(): StorySnapshot {
+  const settings = writingControls.snapshot();
+  return { format: 1, title: el<HTMLInputElement>('title').value, editor: manuscript.serialize(), notes: el<HTMLTextAreaElement>('story-notes').value,
+    collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value as 'roleplay' | 'co-writing', humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
+    writing: settings.writing, length: el<HTMLSelectElement>('length').value as StorySnapshot['length'], direction: settings.direction,
+    mode: handoff.mode, paused: handoff.paused, references: references.snapshot(), appearance: {
+      theme: document.body.dataset.theme === 'paper' ? 'paper' : 'midnight', size: Number(el<HTMLInputElement>('text-size').value), leading: Number(el<HTMLInputElement>('leading').value), margin: Number(el<HTMLInputElement>('page-margin').value),
+      paragraph: Number(el<HTMLInputElement>('paragraph-spacing').value), font: el<HTMLSelectElement>('prose-font').value as 'literary' | 'georgia', typewriter: el<HTMLInputElement>('typewriter').checked,
+    } };
+}
+function openSavedStory(story: SavedStory) {
+  const s = validateStory(story.snapshot);
+  loadingStory = true;
+  paragraphTools.close(); resetThinking();
+  if (el<HTMLDialogElement>('references').open) el<HTMLDialogElement>('references').close();
+  manuscript = StudioDocument.load(s.editor, [shortcuts, searchPlugin]); bindDocument(); view.updateState(manuscript.state);
+  el<HTMLInputElement>('title').value = s.title; el('story-name').textContent = s.title || 'Untitled story'; el<HTMLTextAreaElement>('story-notes').value = s.notes;
+  el<HTMLSelectElement>('collaboration-mode').value = s.collaboration.mode; el<HTMLInputElement>('human-characters').value = s.collaboration.humanCharacters; el<HTMLInputElement>('ai-characters').value = s.collaboration.aiCharacters; updateCollaboration();
+  writingControls.load(s.length, s.writing, s.direction); references.load(s.references); applyAppearance(s.appearance);
+  handoff.newStory(); handoff.mode = s.mode; handoff.paused = s.paused; updateHandoffControls();
+  saving!.adopt(story); dirty = false; search.close(); loadingStory = false;
+  el('word-count').textContent = `${words(manuscript.text).toLocaleString()} words`; el('selection-count').textContent = ''; el('activity').textContent = 'Story reopened. Ready when you are.';
+  updateOutline(); el('editor').scrollTop = 0; view.focus();
+}
+saving = new Autosave(snapshotStory, (message, failed) => {
+  el('save-status').textContent = message; el('save-status').classList.toggle('save-failed', failed); el('save-retry').hidden = !failed;
+  if (saving && !saving.dirty) dirty = false;
+}, storyRequest, id => { try { localStorage.setItem('srp.last-story.v1', id); } catch { /* Stories remain available in the library. */ } });
+const library = setupLibrary({ current: () => ({ id: saving!.id, revision: saving!.revision }), snapshot: snapshotStory,
+  flush: () => saving!.flush(), open: openSavedStory, beforeSwitch: () => { if (current) stopWriting('Saving this story before switching.'); }, copy: () => saving!.copy(),
+  deleted: id => { if (saving!.id === id) { resetStory(); try { localStorage.removeItem('srp.last-story.v1'); } catch { /* Optional preference. */ } el('activity').textContent = 'Story deleted. Start writing whenever you’re ready.'; } } });
+el('open-library').onclick = () => library.open();
+el('save-retry').onclick = () => void saving!.retry().catch(() => {});
+for (const id of ['prose-font', 'paragraph-spacing', 'typewriter']) el(id).addEventListener('input', () => { applyAppearance(snapshotStory().appearance); markChanged(); });
+for (const id of ['length', 'writing-initiative', 'writing-pacing', 'writing-creativity', 'writing-romance', 'writing-violence', 'writing-reset']) el(id).addEventListener(id === 'writing-reset' ? 'click' : 'change', markChanged);
+document.addEventListener('visibilitychange', () => { if (document.hidden) void saving!.flush().catch(() => {}); });
+async function reopenLastStory() {
+  loadingStory = true; el('app').inert = true;
+  try {
+    let id = ''; try { id = localStorage.getItem('srp.last-story.v1') ?? ''; } catch { /* Optional preference. */ }
+    if (/^[a-f0-9-]{36}$/.test(id)) openSavedStory(await storyRequest(`/${id}`));
+    else saving!.blank();
+  } catch (error) {
+    el('save-status').textContent = 'Could not reopen the last story. Open Stories to retry; a new draft will save separately.';
+    el('activity').textContent = error instanceof Error ? error.message : 'Local storage is unavailable.';
+  } finally { loadingStory = false; el('app').inert = false; updateOutline(); view.focus(); }
+}
+void reopenLastStory();
+if (window.desktop) {
+  window.desktop.onEdit(action => {
+    if (!view.hasFocus()) return false;
+    (action === 'undo' ? undo : redo)(manuscript.state, manuscript.dispatch);
+    return true;
+  });
+  document.addEventListener('click', event => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[target="_blank"]');
+    if (!link) return; event.preventDefault();
+    void window.desktop!.openExternal(link.href).catch(() => { el('activity').textContent = 'That link could not be opened in your browser.'; });
+  });
+  window.desktop.onClose(async () => {
+    if (loadingStory) return { ok: false, error: 'The story is still opening. Try closing again in a moment.' };
+    if (references.hasUnsaved()) return { ok: false, error: 'Save or discard your reference edits before closing.' };
+    el('app').inert = true;
+    try { if (current) stopWriting('Saving before closing…'); await saving!.flush(); return { ok: true }; }
+    catch { return { ok: false, error: 'Saving failed. Your writing is still here. Retry saving or export your open draft from Stories.' }; }
+    finally { el('app').inert = false; }
+  });
+}

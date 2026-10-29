@@ -1,0 +1,13 @@
+export interface DesktopBridge {
+  openExternal(url: string): Promise<void>;
+  saveFile(name: string, content: string): Promise<boolean>;
+  openBackup(): Promise<string | null>;
+  onEdit(handler: (action: 'undo' | 'redo') => boolean): void;
+  onClose(handler: () => Promise<{ ok: boolean; error?: string }>): void;
+}
+declare global { interface Window { desktop?: DesktopBridge } }
+export async function saveDownload(content: string, filename: string, type = 'application/json') {
+  if (window.desktop) return window.desktop.saveFile(filename, content);
+  const url = URL.createObjectURL(new Blob([content], { type })); const link = document.createElement('a');
+  link.href = url; link.download = filename; link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); return true;
+}

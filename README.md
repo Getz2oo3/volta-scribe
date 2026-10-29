@@ -2,9 +2,11 @@
 
 A personal cooperative storytelling editor with local story storage, a continuity database, and replaceable AI connections.
 
+**Desktop first:** Windows/Electron is the primary delivery target. The desktop app packages the existing editor, SQLite storage and AI connections together. Ordinary writing needs no terminal, separately installed Node.js or browser tab. Public web hosting is deferred. See the [desktop checkpoint](docs/milestones/DESKTOP.md) for packaging, storage and verification details.
+
 New Story opens directly into an elegant writing surface. Start with prose and let the AI continue; configuring a plot, characters or world is optional and can happen later. Visual quality and a low barrier to writing are first-version requirements.
 
-The first version is defined in [PROJECT_PLAN.md](PROJECT_PLAN.md). This is a writing tool, not an RPG or game. Milestone 1 now has a working editor/provider experiment; it is not yet a durable writing application. See the [checkpoint and verification notes](docs/milestones/MILESTONE_1.md).
+The first version is defined in [PROJECT_PLAN.md](PROJECT_PLAN.md). This is a writing tool, not an RPG or game. Milestone 1 is committed at `2e933009b36ec690be762e23fa2272cdf3fd4efa`. Milestone 2 adds local story storage and everyday writing tools, ready for owner testing. See the [Milestone 2 checkpoint](docs/milestones/MILESTONE_2.md) for verification and limits.
 
 The [visual design brief](docs/design/VISUAL_DESIGN.md) records the writing-studio direction: literary typography, Midnight and Paper themes, collapsible panels, Focus Mode, and a discreet AI presence within the manuscript. Supplied design references are preserved beside the brief.
 
@@ -14,24 +16,39 @@ Connections include ChatGPT plan sign-in where supported, LM Studio, saved OpenA
 
 ## Development workflow
 
-Work proceeds through the checkpoints in the project plan. The owner reviews changes and handles commits and pushes through GitHub Desktop. Plan changes and implementation remain uncommitted until the owner chooses to commit them.
+Work proceeds through the checkpoints in the project plan. The owner normally reviews changes and handles commits and pushes through GitHub Desktop. On October 29 the owner authorized the agent to commit and push the current Milestone 2 progress and desktop conversion. The checkpoint includes source, build configuration, tests and documentation; installers and personal runtime data remain outside Git.
 
-Keep credentials, runtime story databases, backups, and personal manuscripts out of this source repository. The application's user-data location will be finalized during implementation.
+Keep credentials, runtime story databases, backups, and personal manuscripts out of this source repository. The desktop app uses `%APPDATA%\Simple RolePlay`; desktop development uses `%APPDATA%\Simple RolePlay Development`. The optional browser development server uses ignored `.local` storage. These stores are separate. The owner chose a fresh desktop start; earlier test stories and credentials are not migrated.
 
-## Run the first prototype
+## Run the desktop app
+
+Run `release/Simple-RolePlay-Setup-0.1.0.exe` to install for your Windows account, then open **Simple RolePlay** from the desktop or Start menu. The installer bundles the required runtime. This is an unsigned development build; code signing and automatic updates are not configured yet.
+
+For a local unpacked test, run `release/win-unpacked/Simple RolePlay.exe`. Keep the whole `win-unpacked` folder together. Unpacked and installed builds share the same desktop data directory.
+
+## Develop and build
 
 Requires Node.js 24 or later. From this folder:
 
 ```powershell
 npm.cmd ci
+node node_modules/electron/install.js
 npm.cmd run dev
 ```
 
-Open `http://127.0.0.1:5173`. New Story opens directly into prose. The default connection is LM Studio at `http://127.0.0.1:1234/v1`; enable its local server, open Settings → AI connection, find available models and choose a text model. Continue or Ctrl+Enter requests the next contribution. Escape or Stop writing ends the active request. The writer may edit elsewhere while text arrives; editing the active AI contribution cancels it first.
+The explicit Electron install step ensures its runtime is available even when npm blocks dependency install scripts. This opens an Electron development window with editor hot reload configured. Restart the command after changing desktop or backend code. `npm.cmd run desktop:dist` builds the Windows x64 installer; `npm.cmd run desktop:pack` builds an unpacked desktop folder. `npm.cmd run dev:web` retains the browser workflow at `http://127.0.0.1:5173`. All use the same editor and provider code.
+
+New Story opens directly into prose. The default connection is LM Studio at `http://127.0.0.1:1234/v1`; enable its local server, open Settings → AI connection, find available models and choose a text model. Continue or Ctrl+Enter requests the next contribution. Escape or Stop writing ends the active request. The writer may edit elsewhere while text arrives; editing the active AI contribution cancels it first.
 
 LM Studio uses its native `/api/v1` API internally (verified with LM Studio 0.4.20). Models that advertise reasoning support show a **Thinking** setting. It defaults to **Off · write directly** when supported; selecting On or Model default is optional. This changes only the SRP request, not LM Studio’s global settings. Loading, reading and thinking activity are visible without inserting reasoning text into the manuscript. Active streams can continue past two minutes; two minutes without activity or ten minutes total stops the request and retains partial prose.
 
-**Writing in this prototype is not saved.** Use Manuscript → Download manuscript to keep a plain-text copy of the fiction. Notes and paragraph version history are excluded from manuscript exports and remain transient. Closing the tab or starting a new story discards the session after the browser's confirmation. SQLite, autosave, reopen and persistent revision recovery belong to Milestone 2. This prototype limits generation input to a short scene (16,000 characters); it has no long-story context retrieval yet.
+**Stories save locally as you write.** The footer confirms **Saved on this device** after SQLite acknowledges the save. Reopening returns to the last story; **Stories** opens the library and recovery history. New Story saves the outgoing story before opening an untitled manuscript. Saving normally waits 700 ms after editing, with a two-second maximum debounce during continuous editing. Ctrl+S retries/flushes immediately. Normal desktop close stops generation and flushes pending writing; failed saves or unfinished reference edits keep the window open. An unexpected shutdown can still lose changes marked unsaved. Desktop exports and imports use Windows file dialogs.
+
+**Stories** is the library entry in the top toolbar. Select a story to see its clearly labeled history directly beneath that row; **Open** enters the manuscript. Every row has a **⋯** menu for **Copy to New**, **Export** and **Delete**, plus a subdued delete ×. Delete confirms the story name and moves it to **Recently deleted**, where it can be restored with notes and history intact. Deleting the open story clears the editor; an older tab cannot silently recreate it. Copy to New keeps prose, settings, notes and paragraph alternatives in a separate story with fresh saved history.
+
+**Stories → ⋯ → Export** exports that row's structured manuscript, paragraph alternatives, references, settings and retained snapshots as `.srp.json`. Import selects a separate copy for inspection without changing the open manuscript. **Current open draft** contains copy/export recovery actions for unsaved writing. **Manuscript → Download manuscript** exports prose only as plain text. Keep backups outside the project folder. The latest 100 database snapshots are retained per story; recovery creates a new version. Backups include the newest history that fits the 128 MB import limit and report any omitted older snapshots. Normal save requests are limited to 32 MB. If storage is unavailable, the open-draft export can still download the draft without older database snapshots.
+
+Writing remains usable without AI. Generation still accepts only a short scene (16,000 characters); long-story context retrieval is not implemented. Local story capacity and AI context capacity are separate.
 
 Midnight and Paper, Focus Mode, optional story notes, basic formatting, browser spellcheck, word counts and text spacing controls are available. Automatic handoff is the default: after writing, Enter creates a normal paragraph; pressing Enter again on the empty final paragraph yields one AI turn. Enter elsewhere and Shift+Enter remain writing actions. Typing pauses never trigger generation, and AI output never triggers another AI turn.
 
@@ -39,15 +56,23 @@ Switch to Manual for ordinary Enter behavior everywhere and use Continue / Ctrl+
 
 Settings → Collaboration → **Write together** controls who the AI may write, independently of Automatic/Manual handoff. **Roleplay** is the default for every new story. Optional **I write** and **AI writes** fields accept names or descriptions, such as “the woman at the bar” and “the bartender.” Empty assignments never block writing: the AI is instructed to infer cautiously, use NPCs/environment when ownership is unclear, and leave the human character's response open. Both writers may introduce supporting NPCs.
 
-**Co-writing** allows the AI to write the whole cast. Ownership fields are disabled but retained for switching back to Roleplay. Changes apply to the next contribution; they do not alter a request already running. New Story resets collaboration to Roleplay and clears ownership. These are model instructions, not a guaranteed output filter; compliance depends on the model. Collaboration settings are transient like the current scene and are not included in plain-text manuscript downloads.
+**Co-writing** allows the AI to write the whole cast. Ownership fields are disabled but retained for switching back to Roleplay. Changes apply to the next contribution; they do not alter a request already running. New Story resets collaboration to Roleplay and clears ownership. These are model instructions, not a guaranteed output filter; compliance depends on the model. Collaboration settings save with the story and its structured backup; plain-text downloads contain prose only.
 
 **Settings → AI Writing** controls response length, initiative, pacing and creative freedom independently. Start with **Follow my lead** to keep the AI on the current interaction. **Next contribution** supplies a one-turn instruction; Story Notes supply background and future plans. Voice and content boundaries expand below the main controls. Settings apply to the next request. A completed reply consumes its one-turn instruction; interruption or an output limit keeps it, and newer edits are never cleared by an older reply.
 
-Choice defaults are remembered in this browser. Written style, boundaries and direction stay in the current story session, clear with New Story and are not included in the manuscript download. These preferences guide the model rather than guarantee its behavior.
+Choice defaults are remembered in this browser. Written style, boundaries and direction save with the story, clear with New Story and are included in structured backups. These preferences guide the model rather than guarantee its behavior.
 
 Under **Voice & content boundaries**, Romance & intimacy includes **18+ / NSFW allowed**, and Violence includes **No app limit · 18+**. Selecting these removes the app's non-graphic instructions for that category. The selected model's own rules, character ownership and any written boundaries still apply. Permission does not request escalation. These choices work with every connection and are remembered like the other defaults; existing preferences are preserved.
 
 ## Check the implementation
+
+**Formatting** includes headings, find/replace and passage annotations alongside the usual rich-text controls. Ctrl+F opens full-manuscript literal search; matches can be navigated and replaced individually or together. Replace operations are undoable. Undo's keystroke stack lasts for the open session; paragraph alternatives and story snapshots survive reopening.
+
+**Manuscript → Organize manuscript** inserts named scene breaks or chapter headings after the current paragraph and adds bookmarks. Navigation follows those sections; counts show document, active section and selected words. **Story notes → Characters, places & notes** opens a separate reference window with editable characters, locations, plot threads, pinned notes, bookmarks and annotations. Sources link to stable passage IDs and retain a quote if the original is changed or removed. These references are not yet automatically retrieved by the AI; use **Keep in mind** for immediate model context.
+
+**Settings → Appearance** adds a typeface choice, paragraph spacing and optional typewriter scrolling. Appearance saves per story. Ctrl+O opens Stories, Ctrl+S saves, Ctrl+Shift+F toggles Focus Mode. Browser spellcheck stays enabled and autocorrect is disabled; spelling suggestions depend on the browser's dictionary.
+
+**Story reference** has separate tabs for Characters, Locations, Plot threads, Pinned notes, Bookmarks and Annotations. Each category has search across names, notes and source quotes, an alphabetical index, A–Z/Z–A sorting and a browse/edit layout. New entries inherit the active category. Tab counts and selection highlighting identify the current view; arrow keys navigate category tabs. Unsaved reference edits are protected when changing entries, tabs or closing the window.
 
 Paragraphs have **gold human-origin** and **blue AI-origin** margin markers. Hover over a marker or tab to its button for **Redo, Expand, Correct grammar, Polish wording, or Custom instruction**. You can also place the cursor in a paragraph and use **Paragraph actions** below the editor. A completed action updates only that paragraph, marks it Revised and keeps its previous version. **Restore previous version** and the expandable **Version history** retain both directions of recovery. Human-origin text remains gold after AI assistance. Manual edits remain allowed. Stop, failure, empty/truncated output, or a changed/deleted target leaves the paragraph untouched by the pending AI action. AI revisions use plain text; earlier versions retain their original formatting. Undo/redo works for revisions too. Actions pause automatic handoff, and do not consume a next-contribution direction.
 
@@ -85,7 +110,7 @@ Sign-in stays in a separate tab. If the browser blocks the popup, use **Open sig
 
 Saved connections survive server restarts. Each account/workspace registration has its own label and credentials. **Sign out** stops its current request, attempts remote session revocation and clears its local tokens while retaining its registration for later sign-in. If revocation cannot be confirmed, the UI says so. A revoked/expired session requires sign-in again; temporary service failures preserve credentials.
 
-Credentials live in the ignored `.local/chatgpt` directory. Windows encrypts them with DPAPI for the current Windows user; Unix stores them with owner-only file permissions. The development server denies browser access to `.local`. Tokens never enter browser storage, manuscript exports or application logs. Keep this directory out of backups shared with others; do not copy credentials from Codex or ChatGPT files. Story autosave is still a separate, unfinished milestone.
+ChatGPT credentials live in the app data directory's `chatgpt` folder (`.local/chatgpt` for browser development). Windows encrypts them with DPAPI for the current Windows user; Unix stores them with owner-only file permissions. The development server denies browser access to `.local`. Tokens never enter browser storage, manuscript exports or application logs. Keep this directory out of backups shared with others; do not copy credentials from Codex or ChatGPT files. Story backups do not include credentials. Desktop sign-in opens the system browser and returns through the existing loopback callback.
 
 LM Studio remains selectable without restarting. `SRP_LM_STUDIO_URL` overrides its local endpoint. The older `SRP_PROVIDER=openai-compatible`, `SRP_BASE_URL`, and `SRP_ACCESS_TOKEN` environment configuration still appears as **API · server environment** when configured. Never use a `VITE_` prefix for secrets. ChatGPT uses its own OAuth connection rather than an API key.
 
@@ -96,7 +121,7 @@ LM Studio remains selectable without restarting. `SRP_LM_STUDIO_URL` overrides i
 3. **Save connection** stores it locally and discovers its model catalog. Choose the model you want. This model choice is remembered separately for each connection; saving never starts generation.
 4. If the service has no model catalog, expand **Advanced connection settings**, enter its exact **Model ID**, and save. This bypasses discovery; access is verified by the first writing request.
 
-Saved connection details collapse behind **Edit connection**. A blank key field retains the saved key at the same endpoint; replacing the endpoint or API format requires a new key or explicit clearing. **Remove connection** deletes this app's local copy, not the key at the provider. Keys never return in status responses or enter browser storage. On Windows, API profiles use DPAPI in ignored `.local/api-connections`; the shared store uses owner-only permissions on Unix. Story storage is still unfinished.
+Saved connection details collapse behind **Edit connection**. A blank key field retains the saved key at the same endpoint; replacing the endpoint or API format requires a new key or explicit clearing. **Remove connection** deletes this app's local copy, not the key at the provider. Keys never return in status responses or enter browser storage. On Windows, API profiles use DPAPI in the app data directory's `api-connections` folder (`.local/api-connections` for browser development); the shared store uses owner-only permissions on Unix.
 
 Compatible connections use `/models` and streamed `/chat/completions`. Anthropic uses its native paginated `/models` and streamed `/messages`, with API version `2026-10-21`. Its required output token ceiling defaults to 4,096 and is editable; this is separate from the prose-length preference. Anthropic thinking currently reports activity only. Neither adapter assumes universal sampling settings, tool support, or model access. API billing belongs to the selected service and is separate from ChatGPT plan usage. No automatic switch to another service occurs on errors.
 

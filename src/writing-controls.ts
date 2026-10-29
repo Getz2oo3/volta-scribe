@@ -18,7 +18,7 @@ export const writingMarkup = `
       <p class="small" id="content-limits-hint">18+ options remove the app’s detail limits for that category. Your model’s own rules and any boundaries you write below still apply. Permission doesn’t ask the AI to introduce or escalate a theme.</p>
       <label for="writing-boundaries">Themes or details to avoid <span class="optional">optional</span></label><textarea id="writing-boundaries" rows="2" maxlength="1000" placeholder="e.g. No harm to animals. Avoid sudden time skips."></textarea>
     </details>
-    <div class="writing-preference-footer"><p class="small" id="writing-storage">Choice defaults are remembered in this browser. Style, boundaries and next-turn direction stay in this story session.</p><button id="writing-reset">Reset writing defaults</button></div>
+    <div class="writing-preference-footer"><p class="small" id="writing-storage">Choice defaults are remembered in this browser. Story preferences, style and next-turn direction save with this story.</p><button id="writing-reset">Reset writing defaults</button></div>
     <p class="small">Roleplay character ownership always applies. These guide the model; review its writing as you go.</p>
   </section>`;
 
@@ -76,6 +76,7 @@ export function setupWritingControls() {
     apply('balanced', { ...writingDefaults, style: field('writing-style').value, boundaries: field('writing-boundaries').value }); save();
   };
   return {
+    load: (length: ContributionLength, writing: WritingPreferences, direction: string) => { apply(length, writing); field('writing-direction').value = direction; directionVersion++; },
     snapshot: () => ({ writing: read(), direction: field('writing-direction').value.trim(), version: directionVersion }),
     completed: (snapshot: { direction: string; version: number }) => {
       if (snapshot.version === directionVersion && snapshot.direction === field('writing-direction').value.trim()) { field('writing-direction').value = ''; directionVersion++; }
