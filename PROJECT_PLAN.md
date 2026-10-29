@@ -215,7 +215,7 @@ Acceptance: the initial design expresses an elegant writing surface and immediat
 
 ### Milestone 2 Editor and local data foundation
 
-Status: implemented, ready for owner testing, uncommitted. SQLite autosave/reopening/recovery, structured backups, writing tools, section navigation and source-linked references are in place. See [Milestone 2 verification and limitations](docs/milestones/MILESTONE_2.md). Automated and synthetic browser checks pass; broader long-document rendering, IME and accessibility hardening remain later checks.
+Status: complete and owner-accepted October 29, 2026, following the owner's report that everything appears to function correctly after review. Implementation and desktop conversion are committed at `915c0377adbd450af325ecb8933d74da799a7d05`. SQLite autosave/reopening/recovery, structured backups, writing tools, section navigation and source-linked references are in place. See [Milestone 2 verification and limitations](docs/milestones/MILESTONE_2.md). Remaining desktop release/development checks, broader long-document rendering, IME and accessibility hardening remain separately tracked; acceptance does not imply those checks were performed.
 
 - Implement create, open, edit, save, reopen and export.
 - Make New Story open an untitled document with focus ready for writing, with no required setup fields.
@@ -233,7 +233,7 @@ Acceptance: New Story leads straight to a visually considered, usable writing su
 
 ### Desktop delivery checkpoint
 
-Status: implemented October 29 and ready for owner review. The Windows installer, packaged Electron window, independent local runtime, native file dialogs and close/save handshake are working. The owner confirmed ChatGPT desktop generation. See [desktop verification](docs/milestones/DESKTOP.md) for completed checks and remaining release/development validation. Existing milestone numbering and the owner's Git checkpoint workflow remain unchanged.
+Status: implemented and owner-reviewed October 29. The Windows installer, packaged Electron window, independent local runtime, native file dialogs and close/save handshake are working. The owner confirmed installation and ChatGPT operation on a second machine, then reported successful overall review. See [desktop verification](docs/milestones/DESKTOP.md) for completed checks and remaining release/development validation. Existing milestone numbering and the owner's Git checkpoint workflow remain unchanged.
 
 - Extract persistence and provider services from the Vite development server into an independently startable local runtime.
 - Add the Electron window using the existing Midnight/Paper writing surface. Launch and stop required services automatically; ordinary use must not require a terminal, separately installed Node.js or a browser tab.

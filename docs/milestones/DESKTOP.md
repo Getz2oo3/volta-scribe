@@ -32,6 +32,8 @@ October 29, 2026. Electron is the primary development and delivery path. The sha
 
 ## Remaining release work
 
+Owner review update, October 29: installation and ChatGPT operation succeeded on the owner's work laptop, providing a second-machine check. The owner subsequently reported that everything appears to function correctly after review. This supports M2 acceptance; the specific checks below remain unverified unless separately recorded.
+
 Code signing, automatic updates, a later-version installer upgrade test and a visual development hot-reload check remain. LM Studio and native/compatible API adapters retain their existing live and automated evidence; they were not individually re-run through this packaged UI. The owner confirmed live ChatGPT desktop generation. Broader OS, input-method and long-manuscript coverage remain in the original plan.
 
 Installer SHA-256: `8444F313764C350210B07EE7EF1B03D1A5070F656210B5345C5A676A6D548274`.

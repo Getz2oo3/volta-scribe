@@ -6,7 +6,7 @@ A personal cooperative storytelling editor with local story storage, a continuit
 
 New Story opens directly into an elegant writing surface. Start with prose and let the AI continue; configuring a plot, characters or world is optional and can happen later. Visual quality and a low barrier to writing are first-version requirements.
 
-The first version is defined in [PROJECT_PLAN.md](PROJECT_PLAN.md). This is a writing tool, not an RPG or game. Milestone 1 is committed at `2e933009b36ec690be762e23fa2272cdf3fd4efa`. Milestone 2 adds local story storage and everyday writing tools, ready for owner testing. See the [Milestone 2 checkpoint](docs/milestones/MILESTONE_2.md) for verification and limits.
+The first version is defined in [PROJECT_PLAN.md](PROJECT_PLAN.md). This is a writing tool, not an RPG or game. Milestone 1 is committed at `2e933009b36ec690be762e23fa2272cdf3fd4efa`. Milestone 2's local story storage and everyday writing tools are owner-accepted as complete; its implementation and desktop conversion are committed at `915c0377adbd450af325ecb8933d74da799a7d05`. See the [Milestone 2 checkpoint](docs/milestones/MILESTONE_2.md) for verification and limits.
 
 The [visual design brief](docs/design/VISUAL_DESIGN.md) records the writing-studio direction: literary typography, Midnight and Paper themes, collapsible panels, Focus Mode, and a discreet AI presence within the manuscript. Supplied design references are preserved beside the brief.
 

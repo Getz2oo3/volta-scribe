@@ -4,10 +4,12 @@ Started October 28, 2026 from owner checkpoint `2e933009b36ec690be762e23fa2272cd
 
 ## October 29 checkpoint status
 
+**Owner acceptance:** After reviewing the application, the owner reported, “Everything appears to be functioning correctly after review.” Milestone 2's editor and local data foundation is accepted as complete. The implementation checkpoint is `915c0377adbd450af325ecb8933d74da799a7d05`. The owner also confirmed installation and ChatGPT operation on a second Windows machine. Remaining release/development checks below are follow-up work, not outstanding owner acceptance of M2.
+
 - Implemented: SQLite autosave and recovery, Stories with copy/export/recoverable deletion, category-based searchable references, manuscript organization, find/replace, annotations and typography controls.
 - Desktop conversion: installed Windows application, bundled local runtime, independent per-user storage, protected credentials, native backup dialogs and save-on-close behavior. The owner confirmed ChatGPT plan sign-in and generation in the desktop application.
 - Verification: 93 automated tests, TypeScript and production build passed. Desktop save/reopen, replacement-build persistence, native backup export/import, installation and undo were checked. Detailed evidence and installer checksum are in the desktop checkpoint.
-- Still to validate: the remaining owner writing-tool checks, visual development hot reload, later-version installer upgrade, and packaged LM Studio/API UI checks. Code signing and automatic updates are later release work. Long-story context retrieval and continuity remain later milestones; generation still accepts 16,000 manuscript characters.
+- Separately tracked follow-up validation: visual development hot reload, later-version installer upgrade, and packaged LM Studio/API UI checks. Code signing and automatic updates are later release work. Long-story context retrieval and continuity remain later milestones; generation still accepts 16,000 manuscript characters.
 - Git scope: source, tests, documentation, lockfile, installer configuration and icon assets. Generated installers, dependencies, local credentials, databases and test manuscripts remain ignored.
 
 ## What changed
