@@ -37,3 +37,15 @@ Owner review update, October 29: installation and ChatGPT operation succeeded on
 Code signing, automatic updates, a later-version installer upgrade test and a visual development hot-reload check remain. LM Studio and native/compatible API adapters retain their existing live and automated evidence; they were not individually re-run through this packaged UI. The owner confirmed live ChatGPT desktop generation. Broader OS, input-method and long-manuscript coverage remain in the original plan.
 
 Installer SHA-256: `8444F313764C350210B07EE7EF1B03D1A5070F656210B5345C5A676A6D548274`.
+
+## M3 profile recovery investigation — October 29
+
+The owner reported an empty library and missing connections after installing 0.2.0 and opening its Start-menu shortcut. The shortcut targeted the expected installed executable; the installer recognized the existing per-user installation. A tool-launched check had appeared to retain the old data, but that check did not reproduce the owner's launch context.
+
+Read-only process/file-handle inspection confirmed two different files behind the same reported `%APPDATA%\Simple RolePlay\stories\stories.sqlite` pathname: the Explorer-launched app held a 69,632-byte database, while the diagnostic environment opened an 856,064-byte database with a different Windows file ID. The populated database contained two active stories and 200 retained revisions and passed SQLite integrity checking. This establishes a filesystem-view mismatch; it does not establish that the installer erased the original profile or identify the underlying redirection mechanism.
+
+Recovery preserved the populated SQLite database using SQLite backup, copied the existing encrypted SRP account files and Chromium preferences/local storage without decrypting secrets, and retained the empty Windows profile under a separate backup name. File Explorer copied the recovered profile into the normal Windows app-data location. Opening the installed Start-menu shortcut through Explorer then restored the 732-word open story and the saved Anthropic connection / Claude Sonnet 5.5 selection. Recovery artifacts are local and Git-ignored; they must not be committed or shared.
+
+A second clean close and Explorer-shortcut launch retained the 732-word open story and saved status. The normal app's library showed both recovered stories (732 and 458 words). Saved Anthropic connection/model selection was verified in Settings; no paid generation or fresh ChatGPT authentication was performed during recovery.
+
+Future installed-app persistence and upgrade checks must use the owner's normal Windows shortcut/Explorer launch context. A matching executable path or printed data-directory path alone is insufficient evidence that an automation-launched app is using the same profile. Retain separate development/test profiles. The earlier replacement-build observations above remain observations of their test context, not proof of a successful normal-user installer upgrade.

@@ -80,11 +80,11 @@ test('local bridge validates origin, payload and stream lifecycle without exposi
   const inputs: string[] = [];
   const collaborations: unknown[] = [];
   const edits: unknown[] = [];
-  const writingRequests: { writing: unknown; direction: unknown }[] = [];
+  const writingRequests: { writing: unknown; direction: unknown; passageInstructions: unknown }[] = [];
   const provider: Provider = {
     id: 'fixture', capabilities: { streaming: true, cancellation: true, temperature: false, outputLimit: false },
     async models() { return [{ id: 'fixture', name: 'Fixture model' }]; },
-    async *generate(request) { inputs.push(request.manuscript); collaborations.push(request.collaboration); edits.push(request.edit); writingRequests.push({ writing: request.writing, direction: request.direction }); assert.equal(request.reasoning, 'off'); yield { type: 'status', phase: 'thinking' }; if (request.edit) yield { type: 'thinking', kind: 'summary', text: 'x'.repeat(20000) }; yield { type: 'text', text: 'A reply.' }; yield { type: 'complete', reason: 'stop' }; },
+    async *generate(request) { inputs.push(request.manuscript); collaborations.push(request.collaboration); edits.push(request.edit); writingRequests.push({ writing: request.writing, direction: request.direction, passageInstructions: request.passageInstructions }); assert.equal(request.reasoning, 'off'); yield { type: 'status', phase: 'thinking' }; if (request.edit) yield { type: 'thinking', kind: 'summary', text: 'x'.repeat(20000) }; yield { type: 'text', text: 'A reply.' }; yield { type: 'complete', reason: 'stop' }; },
   };
   const middleware = createProviderMiddleware(provider);
   const server = createServer((req, res) => { void middleware(req, res, () => { res.writeHead(404).end(); }); });
@@ -161,5 +161,13 @@ test('local bridge validates origin, payload and stream lifecycle without exposi
     const events = (await response.text()).split('\n\n').filter(Boolean).map(line => JSON.parse(line.slice(6)));
     assert.equal(events.find(e => e.type === 'thinking').text.length, 16000);
     assert.equal(events.find(e => e.type === 'text').text, 'A reply.');
+  });
+  await t.test('selection scope and enabled passage instructions reach the provider with explicit size limits', async () => {
+    const valid = { model: 'fixture', manuscript: 'She walk home.', notes: '', length: 'brief', reasoning: 'off', edit: { action: 'grammar', text: 'walk', scope: 'selection' } };
+    const count = inputs.length;
+    for (const passageInstructions of [5, 'x'.repeat(8001)]) assert.equal((await localRequest(`${base}/api/continue`, { method: 'POST', headers, body: JSON.stringify({ ...valid, passageInstructions }) })).status, 400);
+    assert.equal(inputs.length, count);
+    const response = await localRequest(`${base}/api/continue`, { method: 'POST', headers, body: JSON.stringify({ ...valid, passageInstructions: 'Keep her name unknown.' }) });
+    assert.equal(response.status, 200); assert.equal((edits.at(-1) as any).scope, 'selection'); assert.equal(writingRequests.at(-1)!.passageInstructions, 'Keep her name unknown.');
   });
 });

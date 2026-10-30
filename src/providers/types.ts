@@ -17,6 +17,7 @@ export interface ContinuationRequest {
   collaboration?: Collaboration;
   writing?: WritingPreferences;
   direction?: string;
+  passageInstructions?: string;
   edit?: PassageEdit;
   signal: AbortSignal;
 }
@@ -55,6 +56,7 @@ export function instructions(request: ContinuationRequest): string {
     writingInstructions(request.writing),
     !edit && boundedText(request.direction, 1000, 'Next-contribution direction') ? `DIRECTION FOR THIS CONTRIBUTION ONLY (subject to character ownership and content boundaries):\n${request.direction}` : '',
     collaborationInstructions(request.collaboration),
+    request.passageInstructions ? `WRITER'S ENABLED OUT-OF-CHARACTER INSTRUCTIONS (subject to character ownership and content boundaries):\n${boundedText(request.passageInstructions, 8000, 'Passage instructions')}` : '',
     edit ? editInstructions(edit) : '',
   ].filter(Boolean).join('\n');
 }

@@ -26,6 +26,13 @@ import { setupReferences, referencesMarkup } from './references.ts';
 import { newPassage } from './editor/passages.ts';
 import { saveDownload } from './desktop.ts';
 import type { PassageEdit } from './providers/editing.ts';
+import type { TextAnchor } from './editor/ranges.ts';
+import { selectionToolsMarkup, setupSelectionTools } from './selection-tools.ts';
+import { xrayPlugin } from './editor/xray.ts';
+import { xrayMarkup, setupXray } from './xray-controls.ts';
+import { applicableInstructions } from './passage-instructions.ts';
+import { pinNoteMarkup, recentNotesMarkup, setupPinnedNotes } from './pinned-notes.ts';
+import type { GenerationRecord } from './story.ts';
 import '@fontsource/libre-baskerville/latin-400.css';
 import '@fontsource/libre-baskerville/latin-400-italic.css';
 import '@fontsource/libre-baskerville/latin-700.css';
@@ -61,7 +68,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <div id="editor"></div>
         <details id="thinking-details" hidden><summary>Show thinking details</summary><div id="thinking-scroll" role="region" aria-label="Thinking output" tabindex="0"><span id="thinking-kind" class="small"></span><pre id="thinking-text"></pre></div></details>
         <div class="writing-controls"><span id="activity" role="status">A place to begin.</span><div><button id="stop" hidden>Stop writing</button><button id="continue" class="primary">Continue <span aria-hidden="true">↗</span></button></div></div>
-        <div class="handoff-controls"><div class="mode-switch" role="group" aria-label="Continuation behavior"><button id="automatic-mode" aria-pressed="true">Automatic</button><button id="manual-mode" aria-pressed="false">Manual</button></div><button id="pause-auto">Pause auto</button><button id="selected-paragraph" aria-haspopup="dialog">Paragraph actions</button><button id="ai-controls" aria-haspopup="dialog">AI Writing</button></div>
+        <div class="handoff-controls"><div class="mode-switch" role="group" aria-label="Continuation behavior"><button id="automatic-mode" aria-pressed="true">Automatic</button><button id="manual-mode" aria-pressed="false">Manual</button></div><button id="pause-auto">Pause auto</button><button id="selected-paragraph" aria-haspopup="dialog">Paragraph Actions</button><button id="ai-controls" aria-haspopup="dialog">AI Writing</button></div>
         <p class="handoff-hint" id="handoff-hint">Enter on an empty final paragraph hands off to the AI. Continue / Ctrl+Enter works anytime.</p>
       </article>
     </main>
@@ -71,6 +78,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <textarea id="story-notes" rows="10" maxlength="4000" aria-describedby="story-background-hint" placeholder="Background, established facts and future possibilities. All optional."></textarea>
       <p id="story-background-hint" class="small">Background, not a cue to make everything happen now. Direct the next reply in <button id="writing-settings" class="inline-link" aria-haspopup="dialog">AI Writing</button>.</p>
       <button id="references-open">Characters, places & notes ↗</button>
+      ${recentNotesMarkup}
       <div class="story-summary"><span id="collaboration-summary" class="eyebrow">Roleplay</span><p id="ownership-summary" class="small"></p><button id="story-settings" aria-haspopup="dialog">Edit story settings ↗</button></div>
     </aside>
   </div>
@@ -124,11 +132,13 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     </div>
     <div class="settings-footer"><span class="small">Changes apply to the next contribution</span><button id="settings-done" class="primary">Done</button></div>
   </dialog>
-  <footer><span id="word-count">0 words</span><span id="selection-count"></span><span id="save-status" role="status">Opening local stories…</span><button id="save-retry" hidden>Retry save</button></footer>${paragraphToolsMarkup}${libraryMarkup}${referencesMarkup}`;
+  <footer><span id="word-count">0 words</span><span id="selection-count"></span><span id="save-status" role="status">Opening local stories…</span><button id="save-retry" hidden>Retry save</button></footer>${paragraphToolsMarkup}${libraryMarkup}${referencesMarkup}${selectionToolsMarkup}${xrayMarkup}${pinNoteMarkup}
+  <dialog id="generation-history" class="studio-dialog"><header><h2>AI Contribution History</h2><button id="generation-history-close" aria-label="Close history">×</button></header><div class="dialog-body"><p class="small">Local request records. Source revision is the editor revision at request time. Retained output includes interrupted attempts; it is not necessarily the current manuscript.</p><div id="generation-history-list"></div></div></dialog>`;
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const writingControls = setupWritingControls();
-let current: { id: string; controller: AbortController; phase: string; target?: PassageSnapshot } | null = null;
+let current: { id: string; controller: AbortController; phase: string; target?: PassageSnapshot; rangeId?: string; record?: GenerationRecord } | null = null;
+let generations: GenerationRecord[] = [];
 let availableModels: Model[] = [];
 let dirty = false;
 let saving: Autosave | undefined;
@@ -143,13 +153,16 @@ const shortcuts = keymap({
   'Mod-z': undo, 'Mod-y': redo, 'Shift-Mod-z': redo,
   'Mod-b': toggleMark(schema.marks.strong), 'Mod-i': toggleMark(schema.marks.em),
   'Mod-u': toggleMark(schema.marks.underline),
+  'Shift-Mod-e': () => { openSelectedTools(); return true; },
+  'Shift-Mod-x': () => { setFocus(false); selectionTools.close(); xray.open(); return true; },
   'Shift-Enter': insertLineBreak,
   'Mod-Enter': () => { void continueWriting(); return true; },
 });
-let manuscript = new StudioDocument([''], [shortcuts, searchPlugin]);
+let manuscript = new StudioDocument([''], [shortcuts, searchPlugin, xrayPlugin]);
 const view = new EditorView(el('editor'), {
   state: manuscript.state,
   dispatchTransaction: tr => manuscript.dispatch(tr),
+  handleClick: (_view, _pos, event) => xray.click(event.target),
   nodeViews: { paragraph: node => passageView(node, (id, button) => paragraphTools.open(id, button)), heading: node => passageView(node, (id, button) => paragraphTools.open(id, button)) },
   handleKeyDown(editor, event) {
     if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey ||
@@ -166,7 +179,9 @@ function bindDocument() {
     if (changed && !['generation', 'revision'].includes(tr.getMeta('origin')) && !isHistoryTransaction(tr) &&
       view.state.doc.textContent.trim() !== manuscript.state.doc.textContent.trim()) handoff.humanEdit();
     view.updateState(manuscript.state);
+    if (current?.record && changed && !['generation', 'metadata'].includes(tr.getMeta('origin'))) current.record.sourceChanged = true;
     if (current?.target && !manuscript.unchanged(current.target)) stopWriting('Revision stopped because that paragraph changed. Your edit is retained.');
+    if (current?.rangeId && !manuscript.range(current.rangeId)) stopWriting('Revision stopped because the selected text changed. Your edit is retained.');
     if (changed) markChanged();
     clearTimeout(statusTimer);
     statusTimer = setTimeout(() => {
@@ -174,14 +189,43 @@ function bindDocument() {
       const selection = manuscript.state.selection;
       const selected = manuscript.state.doc.textBetween(selection.from, selection.to, ' ');
       el('selection-count').textContent = selected.trim() ? `${words(selected)} selected` : '';
-      updateOutline(); search.refresh();
+      updateOutline(); search.refresh(); selectionTools.refresh(); xray.refresh();
+      el('selection-open').textContent = selected.trim() ? 'Revise Selection ↗' : 'Selected Text';
+      updateSelectionQuick();
     }, 80);
     if (current) showActivity();
     if (tr.selectionSet && tr.getMeta('origin') !== 'generation' && el<HTMLInputElement>('typewriter').checked && document.activeElement === view.dom) requestAnimationFrame(centerCaret);
   };
 }
 bindDocument();
+const selectionButton = document.createElement('button'); selectionButton.id = 'selection-open'; selectionButton.textContent = 'Selected Text'; selectionButton.title = 'Selected Text actions · Ctrl+Shift+E'; selectionButton.onmousedown = e => e.preventDefault(); el('selected-paragraph').before(selectionButton);
+const selectionTools = setupSelectionTools({ document: () => manuscript, busy: () => !!current, run: reviseParagraph, changed: markChanged, focus: () => view.focus(), pinNote: openPinNote });
+function openPinNote(range?: TextAnchor) {
+  if (!pinnedNotes.open(range)) { el('activity').textContent = 'Highlight words or sentences to pin a note to them.'; return; }
+  setFocus(false); selectionTools.close(); el('xray-tools').hidden = true; selectionQuick.hidden = true;
+}
+function openSelectedTools() { setFocus(false); el('xray-tools').hidden = true; selectionTools.open(); }
+selectionButton.onclick = openSelectedTools;
+const selectionQuick = document.createElement('div'); selectionQuick.className = 'selection-quick'; selectionQuick.hidden = true; selectionQuick.setAttribute('aria-label', 'Selection actions');
+for (const [label, action] of [['AI Edit', openSelectedTools], ['Pin Note', () => openPinNote()], ['Link Reference', () => { setFocus(false); selectionTools.close(); xray.open(); }], ['Writing Directions', () => references.open('instruction')]] as const) {
+  const button = document.createElement('button'); button.textContent = label; button.onmousedown = e => e.preventDefault(); button.onclick = () => { action(); selectionQuick.hidden = true; }; selectionQuick.append(button);
+}
+document.body.append(selectionQuick);
+function updateSelectionQuick() {
+  const selected = manuscript.state.selection;
+  selectionQuick.hidden = selected.empty || !view.hasFocus() || !manuscript.state.doc.textBetween(selected.from, selected.to).trim() || !el('selection-tools').hidden || !el('xray-tools').hidden || !!document.querySelector('dialog[open]');
+  if (selectionQuick.hidden) return;
+  const rect = view.coordsAtPos(selected.from), area = el('editor').getBoundingClientRect();
+  if (rect.top < area.top || rect.top > area.bottom) { selectionQuick.hidden = true; return; }
+  selectionQuick.style.top = `${Math.max(area.top, Math.min(area.bottom - selectionQuick.offsetHeight, rect.top - selectionQuick.offsetHeight - 6))}px`;
+  selectionQuick.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - selectionQuick.offsetWidth - 8))}px`;
+}
+el('editor').addEventListener('scroll', () => { selectionQuick.hidden = true; });
+document.addEventListener('pointerdown', event => { if (!(event.target instanceof Node) || !selectionQuick.contains(event.target)) selectionQuick.hidden = true; });
 const paragraphTools = setupParagraphTools({ document: () => manuscript, busy: () => !!current,
+  inspectGeneration: id => showGenerationHistory(id),
+  writingDirections: id => references.open('instruction', id),
+  inspectSelections: () => { openSelectedTools(); el<HTMLDetailsElement>('selection-history').parentElement!.setAttribute('open', ''); },
   run: reviseParagraph, restored: () => { handoff.pause(); updateHandoffControls(); el('activity').textContent = 'Previous version restored. Other versions are still available.'; },
 });
 el('selected-paragraph').onclick = () => {
@@ -319,15 +363,15 @@ async function newStory() {
 }
 function resetStory() {
   loadingStory = true; saving?.blank();
-  paragraphTools.close(); resetThinking();
+  paragraphTools.close(); selectionTools.close(); pinnedNotes.reset(); resetThinking();
   handoff.newStory(); updateHandoffControls();
-  manuscript = new StudioDocument([''], [shortcuts, searchPlugin]); bindDocument(); view.updateState(manuscript.state);
+  manuscript = new StudioDocument([''], [shortcuts, searchPlugin, xrayPlugin]); bindDocument(); view.updateState(manuscript.state); generations = [];
   el<HTMLInputElement>('title').value = ''; el<HTMLTextAreaElement>('story-notes').value = '';
   el<HTMLSelectElement>('collaboration-mode').value = 'roleplay';
   el<HTMLInputElement>('human-characters').value = ''; el<HTMLInputElement>('ai-characters').value = '';
   updateCollaboration();
   writingControls.newStory();
-  references.load([]); search.close();
+  references.load([]); pinnedNotes.refresh(); search.close(); xray.reset();
   el('story-name').textContent = 'Untitled story'; el('word-count').textContent = '0 words'; el('selection-count').textContent = '';
   loadingStory = false; dirty = false; updateOutline(); view.focus();
 }
@@ -406,6 +450,7 @@ el('model').onchange = () => {
 
 function stopWriting(message = 'Stopped. Partial prose is yours to keep.', clearAnchor = true) {
   const run = current;
+  if (run?.record && run.record.status === 'running') { run.record.status = 'interrupted'; markChanged(); }
   if (run?.target && message === 'Stopped. Partial prose is yours to keep.') message = 'Revision stopped. The paragraph is unchanged.';
   current = null;
   handoff.stop(); updateHandoffControls();
@@ -427,12 +472,14 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
   try { connection.requireReady(); } catch (error) { el('activity').textContent = (error as Error).message; return; }
   if (!model) { openSettings('connection'); el('activity').textContent = 'Choose your writing partner in Settings → AI connection.'; el('connect').focus(); return; }
   if (text.length > 16_000) { el('activity').textContent = 'This first prototype sends short scenes only (16,000 characters). Long-story context is a later milestone.'; return; }
-  const run = { id: `turn-${++generationNumber}`, controller: new AbortController(), phase: 'Connecting to model' };
+  let passageInstructions: string;
+  try { passageInstructions = applicableInstructions(references.snapshot(), manuscript); } catch (error) { el('activity').textContent = (error as Error).message; return; }
+  const run = { id: `turn-${++generationNumber}`, controller: new AbortController(), phase: 'Connecting to model', record: startRecord('Continue', passageInstructions) };
   const writingSnapshot = writingControls.snapshot();
   resetThinking();
   current = run;
   handoff.start();
-  manuscript.begin(run.id);
+  manuscript.begin(run.id, run.record.id);
   showActivity(); el('stop').hidden = false; el('continue').setAttribute('disabled', '');
   // Server owns the normal deadlines; this slightly longer watchdog catches a lost bridge.
   const watchdog = streamWatchdog(reason => {
@@ -444,11 +491,12 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
     const response = await fetch('/api/continue', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-SRP-Request': 'studio', ...connection.headers() }, signal: run.controller.signal,
       body: JSON.stringify({ manuscript: text, model, notes: el<HTMLTextAreaElement>('story-notes').value, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
-        writing: writingSnapshot.writing, direction: writingSnapshot.direction,
+        writing: writingSnapshot.writing, direction: writingSnapshot.direction, passageInstructions,
         collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
       }),
     });
     if (!response.ok) { const data = await response.json(); throw new Error(data.error); }
+    run.record.provider = response.headers.get('X-SRP-Provider-Id') ?? run.record.provider;
     if (!response.body) throw new Error('No stream arrived.');
     for await (const raw of readSSE(response.body, run.controller.signal)) {
       if (current !== run) break;
@@ -460,14 +508,16 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
       }
       if (event.type === 'thinking') addThinking(event);
       if (event.type === 'text') {
+        run.record.output += event.text;
         hasProse ||= !!event.text.trim();
         run.phase = 'AI writing'; manuscript.append(run.id, event.text); showActivity();
       }
       if (event.type === 'error') throw new Error(event.message);
-      if (event.type === 'interrupted') throw new Error('The provider stopped before completion. Partial prose is retained.');
+      if (event.type === 'interrupted') { run.record.status = 'interrupted'; throw new Error('The provider stopped before completion. Partial prose is retained.'); }
       if (event.type === 'complete') {
         if (!hasProse) throw new Error('The model finished without story text. Try another thinking setting or model.');
         completed = true;
+        run.record.status = event.reason === 'stop' ? 'completed' : 'interrupted';
         if (event.reason === 'stop') writingControls.completed(writingSnapshot);
         const changed = manuscript.active?.sourceChanged;
         el('activity').textContent = event.reason === 'length' ? 'Output limit reached. Partial prose is retained.' : changed ? 'Your turn · that contribution used an earlier revision' : 'Your turn.';
@@ -476,6 +526,7 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
     if (current === run && !completed) throw new Error('Connection ended early. Partial prose is retained.');
   } catch (error) {
     if (current === run && !run.controller.signal.aborted) {
+      if (run.record.status === 'running') run.record.status = 'failed';
       handoff.pause(); updateHandoffControls();
       el('activity').textContent = error instanceof Error ? error.message : 'Generation failed. Partial prose is retained.';
     }
@@ -484,20 +535,28 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
     if (current === run) { current = null; handoff.complete(); manuscript.finish(run.id); el('stop').hidden = true; el('continue').removeAttribute('disabled'); markChanged(); }
   }
 }
-async function reviseParagraph(target: PassageSnapshot, action: PassageEdit['action'], instruction: string) {
+async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: PassageEdit['action'], instruction: string) {
   if (current) return;
-  if (!manuscript.unchanged(target)) { el('activity').textContent = 'That paragraph changed. Reopen its actions.'; return; }
+  const selected = !('node' in target);
+  const unchanged = () => 'node' in target ? manuscript.unchanged(target) : !!manuscript.range(target.id);
+  if (!unchanged()) { el('activity').textContent = 'That passage changed. Reopen its actions.'; return; }
   const model = el<HTMLSelectElement>('model').value;
   try { connection.requireReady(); } catch (error) { el('activity').textContent = (error as Error).message; return; }
   if (!model) { openSettings('connection'); el('activity').textContent = 'Choose a model before revising.'; return; }
   if (manuscript.text.length > 16000) { el('activity').textContent = 'This prototype supports revisions within scenes up to 16,000 characters.'; return; }
-  const source = manuscript; const found = source.passage(target.id)!;
-  const edit: PassageEdit = { action, instruction, text: target.node.textBetween(0, target.node.content.size, '', '\n'),
-    before: source.state.doc.textBetween(0, found.pos, '\n\n', '\n'),
-    after: source.state.doc.textBetween(found.pos + found.node.nodeSize, source.state.doc.content.size, '\n\n', '\n'),
+  const source = manuscript; const found = 'node' in target ? source.passage(target.id)! : undefined;
+  const range = selected ? source.range(target.id)! : undefined;
+  const edit: PassageEdit = { action, instruction, text: 'node' in target ? target.node.textBetween(0, target.node.content.size, '', '\n') : range!.quote,
+    before: source.state.doc.textBetween(0, range?.from ?? found!.pos, '\n\n', '\n'),
+    after: source.state.doc.textBetween(range?.to ?? found!.pos + found!.node.nodeSize, source.state.doc.content.size, '\n\n', '\n'),
+    ...(selected ? { scope: 'selection' as const } : {}),
   };
-  const run = { id: `revision-${++generationNumber}`, controller: new AbortController(), phase: `${editActions[action].label} · preparing revision`, target };
+  const run = { id: `revision-${++generationNumber}`, controller: new AbortController(), phase: `${editActions[action].label} · preparing revision`, ...('node' in target ? { target } : { rangeId: target.id }) };
   const settings = writingControls.snapshot();
+  let passageInstructions: string;
+  try { passageInstructions = applicableInstructions(references.snapshot(), source, range ?? { from: found!.pos, to: found!.pos + found!.node.nodeSize }); } catch (error) { el('activity').textContent = (error as Error).message; return; }
+  const record = startRecord(`${selected ? 'Selection' : 'Paragraph'} · ${editActions[action].label}`, passageInstructions, edit);
+  Object.assign(run, { record });
   current = run; resetThinking(); handoff.start(); handoff.pause(); updateHandoffControls();
   el('stop').hidden = false; el('continue').setAttribute('disabled', ''); showActivity();
   const watchdog = streamWatchdog(() => { if (current === run) stopWriting('Revision timed out. The paragraph is unchanged.'); }, 125000, 605000);
@@ -505,11 +564,12 @@ async function reviseParagraph(target: PassageSnapshot, action: PassageEdit['act
   try {
     const response = await fetch('/api/continue', { method: 'POST', signal: run.controller.signal,
       headers: { 'Content-Type': 'application/json', 'X-SRP-Request': 'studio', ...connection.headers() },
-      body: JSON.stringify({ model, manuscript: source.text, edit, notes: el<HTMLTextAreaElement>('story-notes').value,
+      body: JSON.stringify({ model, manuscript: source.text, edit, passageInstructions, notes: el<HTMLTextAreaElement>('story-notes').value,
         length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value, writing: settings.writing,
         collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value } }),
     });
     if (!response.ok) throw new Error((await response.json()).error);
+    record.provider = response.headers.get('X-SRP-Provider-Id') ?? record.provider;
     if (!response.body) throw new Error('No revision stream arrived.');
     for await (const raw of readSSE(response.body, run.controller.signal)) {
       if (current !== run) return;
@@ -518,25 +578,31 @@ async function reviseParagraph(target: PassageSnapshot, action: PassageEdit['act
       if (event.type === 'status') { run.phase = `${editActions[action].label} · ${event.phase}`; showActivity(); }
       if (event.type === 'text') {
         result += event.text;
+        record.output = result;
+        markChanged();
         if (result.length > 16000) throw new Error('The revision exceeded the paragraph size limit.');
         run.phase = `${editActions[action].label} · writing revision`; showActivity();
       }
       if (event.type === 'error') throw new Error(event.message);
-      if (event.type === 'interrupted') throw new Error('The provider interrupted the revision.');
+      if (event.type === 'interrupted') { record.status = 'interrupted'; markChanged(); throw new Error('The provider interrupted the revision.'); }
       if (event.type === 'complete') {
-        if (event.reason !== 'stop') throw new Error('The revision reached an output limit.');
+        if (event.reason !== 'stop') { record.status = 'interrupted'; markChanged(); throw new Error('The revision reached an output limit.'); }
         if (!result.trim()) throw new Error('The model returned no revised prose.');
         complete = true;
       }
     }
     if (current !== run) return;
     if (!complete) throw new Error('The revision stream ended early.');
-    if (manuscript !== source || !source.unchanged(target)) throw new Error('The target paragraph changed.');
+    record.status = 'completed'; markChanged();
+    if (manuscript !== source || !unchanged()) throw new Error('The target passage changed.');
     // Release the request before applying its edit, so the change detector cannot cancel its own commit.
     current = null;
-    const changed = source.revise(target, result, editActions[action].label);
-    el('activity').textContent = changed ? 'Paragraph revised · use its margin button to restore an earlier version.' : 'No wording changes returned. The paragraph is unchanged.';
+    if ('node' in target) {
+      const changed = source.revise(target, result, editActions[action].label, record.id);
+      el('activity').textContent = changed ? 'Paragraph revised · use its margin button to restore an earlier version.' : 'No wording changes returned. The paragraph is unchanged.';
+    } else { selectionTools.preview(target.id, result, editActions[action].label, record.id); el('activity').textContent = 'Your selected-text alternative is ready to review.'; }
   } catch (error) {
+    if (record.status === 'running') { record.status = run.controller.signal.aborted ? 'interrupted' : 'failed'; markChanged(); }
     if (current === run && !run.controller.signal.aborted) el('activity').textContent = `${error instanceof Error ? error.message : 'Revision failed.'} The paragraph is unchanged.`;
   } finally {
     watchdog.dispose();
@@ -545,7 +611,36 @@ async function reviseParagraph(target: PassageSnapshot, action: PassageEdit['act
   }
 }
 const search = setupSearch(() => manuscript, () => view.focus());
-const references = setupReferences({ document: () => manuscript, changed: () => { markChanged(); updateOutline(); }, focus: () => view.focus() });
+const references = setupReferences({ document: () => manuscript, changed: () => { markChanged(); updateOutline(); xray.refresh(); pinnedNotes.refresh(); }, focus: () => view.focus() });
+const xray = setupXray({ document: () => manuscript, records: () => references.snapshot(), openRecord: id => { void references.openRecord(id); }, create: (kind, name) => { void references.create(kind, name); }, changed: markChanged, focus: () => view.focus() });
+const pinnedNotes = setupPinnedNotes({ document: () => manuscript, records: () => references.snapshot(), save: note => references.addNote(note), openRecord: id => { void references.openRecord(id); }, openAll: () => { void references.openCategory('note'); }, focus: () => view.focus() });
+const xrayButton = document.createElement('button'); xrayButton.id = 'xray-toggle'; xrayButton.textContent = 'X-Ray'; xrayButton.setAttribute('aria-pressed', 'false'); xrayButton.onclick = () => xray.toggle(); el('focus').before(xrayButton);
+const linkButton = document.createElement('button'); linkButton.textContent = 'Link selection'; linkButton.onmousedown = e => e.preventDefault(); linkButton.onclick = () => xray.open(); el('annotate').after(linkButton);
+const instructionButton = document.createElement('button'); instructionButton.textContent = 'Writing Directions'; instructionButton.onclick = () => references.open('instruction'); linkButton.after(instructionButton);
+const historyButton = document.createElement('button'); historyButton.textContent = 'AI History'; historyButton.onclick = () => showGenerationHistory();
+function showGenerationHistory(id?: string) {
+  el('generation-history-list').replaceChildren();
+  for (const record of [...generations].reverse()) {
+    const details = document.createElement('details'), summary = document.createElement('summary'), pre = document.createElement('pre'), settings = document.createElement('details'), settingsTitle = document.createElement('summary'), settingsText = document.createElement('pre');
+    summary.textContent = `${record.action} · ${record.status} · ${new Date(record.time).toLocaleString()}`;
+    if (id === record.id) details.open = true;
+    const meta = document.createElement('p'); meta.className = 'small'; meta.textContent = `${record.provider} / ${record.model} · source revision ${record.sourceRevision}${record.sourceChanged ? ' · manuscript changed during request' : ''}`;
+    pre.textContent = record.output || 'No prose returned.'; settingsTitle.textContent = 'Request settings'; settingsText.textContent = record.settings; settings.append(settingsTitle, settingsText); details.append(summary, meta, pre, settings); el('generation-history-list').append(details);
+  }
+  if (!generations.length) el('generation-history-list').textContent = 'No AI requests for this story yet.';
+  el<HTMLDialogElement>('generation-history').showModal();
+  if (id) requestAnimationFrame(() => el('generation-history-list').querySelector('details[open]')?.scrollIntoView({ block: 'start' }));
+} el('ai-controls').after(historyButton);
+el('generation-history-close').onclick = () => el<HTMLDialogElement>('generation-history').close();
+function startRecord(action: string, passageInstructions: string, edit?: PassageEdit): GenerationRecord {
+  const settings = writingControls.snapshot();
+  const record: GenerationRecord = { id: crypto.randomUUID(), time: Date.now(), sourceRevision: manuscript.revision, provider: connection.identity().provider,
+    model: el<HTMLSelectElement>('model').value, action, status: 'running', output: '', sourceChanged: false,
+    settings: JSON.stringify({ writing: settings.writing, direction: edit ? undefined : settings.direction, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
+      collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
+      passageInstructions, edit: edit ? { action: edit.action, scope: edit.scope, instruction: edit.instruction } : undefined }, null, 2) };
+  generations.push(record); markChanged(); return record;
+}
 el('find-open').onclick = () => search.open();
 el('references-open').onclick = () => references.open();
 el('annotate').onclick = () => references.open('annotation');
@@ -608,10 +703,11 @@ function applyAppearance(a: StorySnapshot['appearance']) {
 }
 function snapshotStory(): StorySnapshot {
   const settings = writingControls.snapshot();
-  return { format: 1, title: el<HTMLInputElement>('title').value, editor: manuscript.serialize(), notes: el<HTMLTextAreaElement>('story-notes').value,
+  const records = references.snapshot();
+  return { format: 1, title: el<HTMLInputElement>('title').value, editor: manuscript.serialize(records.flatMap(r => r.anchorId ? [r.anchorId] : [])), notes: el<HTMLTextAreaElement>('story-notes').value,
     collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value as 'roleplay' | 'co-writing', humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
     writing: settings.writing, length: el<HTMLSelectElement>('length').value as StorySnapshot['length'], direction: settings.direction,
-    mode: handoff.mode, paused: handoff.paused, references: references.snapshot(), appearance: {
+    mode: handoff.mode, paused: handoff.paused, references: records, generations: structuredClone(generations), appearance: {
       theme: document.body.dataset.theme === 'paper' ? 'paper' : 'midnight', size: Number(el<HTMLInputElement>('text-size').value), leading: Number(el<HTMLInputElement>('leading').value), margin: Number(el<HTMLInputElement>('page-margin').value),
       paragraph: Number(el<HTMLInputElement>('paragraph-spacing').value), font: el<HTMLSelectElement>('prose-font').value as 'literary' | 'georgia', typewriter: el<HTMLInputElement>('typewriter').checked,
     } };
@@ -619,12 +715,13 @@ function snapshotStory(): StorySnapshot {
 function openSavedStory(story: SavedStory) {
   const s = validateStory(story.snapshot);
   loadingStory = true;
-  paragraphTools.close(); resetThinking();
+  paragraphTools.close(); selectionTools.close(); pinnedNotes.reset(); resetThinking();
   if (el<HTMLDialogElement>('references').open) el<HTMLDialogElement>('references').close();
-  manuscript = StudioDocument.load(s.editor, [shortcuts, searchPlugin]); bindDocument(); view.updateState(manuscript.state);
+  manuscript = StudioDocument.load(s.editor, [shortcuts, searchPlugin, xrayPlugin]); bindDocument(); view.updateState(manuscript.state);
+  generations = (s.generations ?? []).map(g => ({ ...g, status: g.status === 'running' ? 'interrupted' : g.status }));
   el<HTMLInputElement>('title').value = s.title; el('story-name').textContent = s.title || 'Untitled story'; el<HTMLTextAreaElement>('story-notes').value = s.notes;
   el<HTMLSelectElement>('collaboration-mode').value = s.collaboration.mode; el<HTMLInputElement>('human-characters').value = s.collaboration.humanCharacters; el<HTMLInputElement>('ai-characters').value = s.collaboration.aiCharacters; updateCollaboration();
-  writingControls.load(s.length, s.writing, s.direction); references.load(s.references); applyAppearance(s.appearance);
+  writingControls.load(s.length, s.writing, s.direction); references.load(s.references); pinnedNotes.refresh(); applyAppearance(s.appearance); xray.reset();
   handoff.newStory(); handoff.mode = s.mode; handoff.paused = s.paused; updateHandoffControls();
   saving!.adopt(story); dirty = false; search.close(); loadingStory = false;
   el('word-count').textContent = `${words(manuscript.text).toLocaleString()} words`; el('selection-count').textContent = ''; el('activity').textContent = 'Story reopened. Ready when you are.';
@@ -668,6 +765,7 @@ if (window.desktop) {
   window.desktop.onClose(async () => {
     if (loadingStory) return { ok: false, error: 'The story is still opening. Try closing again in a moment.' };
     if (references.hasUnsaved()) return { ok: false, error: 'Save or discard your reference edits before closing.' };
+    if (pinnedNotes.hasUnsaved()) return { ok: false, error: 'Pin or discard your note before closing.' };
     el('app').inert = true;
     try { if (current) stopWriting('Saving before closing…'); await saving!.flush(); return { ok: true }; }
     catch { return { ok: false, error: 'Saving failed. Your writing is still here. Retry saving or export your open draft from Stories.' }; }

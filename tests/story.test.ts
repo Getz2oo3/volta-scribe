@@ -13,6 +13,31 @@ import { TextSelection } from 'prosemirror-state';
 import { undo } from 'prosemirror-history';
 import { findMatches, replaceMatches, searchKey, searchPlugin } from '../src/editor/search.ts';
 import { referenceIndex, indexLetter } from '../src/reference-index.ts';
+import { createPinnedNote, referenceQuote } from '../src/notes.ts';
+
+test('pinned note metadata and exact anchors survive SQLite restart, copies and backups', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'srp-note-')); const file = join(dir, 'stories.sqlite');
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const s = sample(), doc = StudioDocument.load(s.editor);
+  const anchor = doc.anchor(3, 8)!;
+  const note = createPinnedNote(doc, anchor.id, 'A detail to revisit.', 'The quiet café', 1000);
+  doc.dispatch(doc.state.tr.insertText('Changed', 3, 8));
+  s.references = [note]; s.editor = doc.serialize([anchor.id]);
+  let store = new StoryStore(file); const saved = store.create(s); store.close(); store = new StoryStore(file);
+  try {
+    const read = store.get(saved.id).snapshot;
+    assert.deepEqual(read.references[0], validateStory(s).references[0]);
+    assert.equal(StudioDocument.load(read.editor).range(anchor.id), undefined);
+    assert.equal(referenceQuote(StudioDocument.load(read.editor), read.references[0]), 'quiet');
+    const copy = store.create(read); assert.deepEqual(copy.snapshot, read);
+    const imported = store.import(JSON.parse(JSON.stringify(store.export(saved.id))));
+    assert.deepEqual(imported.snapshot, read);
+    assert.throws(() => validateStory({ ...s, editor: doc.serialize() }), /anchor/);
+    assert.throws(() => validateStory({ ...s, references: [{ ...note, createdAt: -1 }] }));
+    const legacy = { ...note }; delete legacy.anchorId; delete legacy.createdAt; delete legacy.updatedAt;
+    assert.equal(validateStory({ ...s, references: [legacy] }).references[0].createdAt, undefined);
+  } finally { store.close(); }
+});
 
 export function sample(): StorySnapshot {
   return { format: 1, title: 'The café', editor: new StudioDocument(['A quiet café.', 'Rain outside.']).serialize(), notes: 'A quiet evening.',
@@ -73,11 +98,11 @@ test('deletion is recoverable, rejects stale tabs, preserves history and isolate
     const s = sample(); s.references.push({ id: 'place', kind: 'location', name: 'Café', text: 'Quiet', passageId: s.editor.doc.content[0].attrs.passageId, quote: 'A quiet café.' });
     const first = store.create(s); const second = store.save(first.id, first.revision, { ...s, notes: 'Changed' });
     assert.throws(() => store.delete(first.id, first.revision), /changed/);
-    const copy = store.copy(second.id, second.revision); assert.notEqual(copy.id, second.id); assert.match(copy.snapshot.title, /copy/); assert.deepEqual(copy.snapshot.references, s.references);
+    const copy = store.copy(second.id, second.revision); assert.notEqual(copy.id, second.id); assert.match(copy.snapshot.title, /copy/); assert.deepEqual(copy.snapshot.references, validateStory(s).references);
     store.delete(second.id, second.revision); assert.equal(store.list().length, 1); assert.equal(store.deleted().length, 1);
     assert.throws(() => store.get(second.id), /deleted/); assert.throws(() => store.history(second.id), /deleted/);
     assert.throws(() => store.save(second.id, second.revision, s), /deleted/);
-    const restored = store.undelete(second.id, second.revision); assert.equal(restored.revision, 3); assert.equal(restored.snapshot.notes, 'Changed'); assert.deepEqual(restored.snapshot.references, s.references);
+    const restored = store.undelete(second.id, second.revision); assert.equal(restored.revision, 3); assert.equal(restored.snapshot.notes, 'Changed'); assert.deepEqual(restored.snapshot.references, validateStory(s).references);
     assert.equal(store.history(restored.id).length, 3); assert.equal(store.deleted().length, 0);
     assert.throws(() => store.save(second.id, second.revision, s), /another tab/);
     assert.equal(store.get(copy.id).snapshot.notes, 'Changed');
@@ -89,11 +114,11 @@ test('version 1 story database migrates without losing manuscripts or revision h
   t.after(() => rm(dir, { recursive: true, force: true }));
   const initial = new StoryStore(file); const story = initial.create(sample()); initial.close();
   // Recreate the exact prior stories table shape while retaining all original rows and child tables.
-  const old = new DatabaseSync(file); old.exec('ALTER TABLE stories DROP COLUMN deleted_at; PRAGMA user_version=1;'); old.close();
+  const old = new DatabaseSync(file); old.exec('DROP TABLE entity_aliases; DROP TABLE text_ranges; DROP TABLE occurrence_links; DROP TABLE generation_records; ALTER TABLE stories DROP COLUMN deleted_at; PRAGMA user_version=1;'); old.close();
   const migrated = new StoryStore(file);
   try { assert.deepEqual(migrated.get(story.id), story); assert.equal(migrated.history(story.id).length, 1); migrated.delete(story.id, story.revision); assert.equal(migrated.deleted().length, 1); }
   finally { migrated.close(); }
-  const check = new DatabaseSync(file); assert.equal((check.prepare('PRAGMA user_version').get() as any).user_version, 2); check.close();
+  const check = new DatabaseSync(file); assert.equal((check.prepare('PRAGMA user_version').get() as any).user_version, 3); check.close();
 });
 
 test('reference index searches notes and source quotes, filters categories and sorts names naturally', () => {
@@ -103,6 +128,29 @@ test('reference index searches notes and source quotes, filters categories and s
   assert.equal(referenceIndex(records, 'location', '', 'az').length, 0);
   assert.deepEqual(referenceIndex(records, 'character', '', 'az', 'E').map(r => r.name), ['Élara']);
   assert.equal(indexLetter(' Élara'), 'E');
+});
+
+test('M3 range revisions, aliases, occurrence evidence and generation provenance survive restart and backup import', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'srp-m3-')); const file = join(dir, 'stories.sqlite');
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const s = sample(), doc = StudioDocument.load(s.editor);
+  const selection = doc.anchor(3, 8)!; doc.reviseRange(selection.id, 'peaceful', 'Polish', 'generation-1');
+  const occurrence = doc.anchor(3, 11)!; doc.occurrences.push({ anchorId: occurrence.id, entityId: 'lore-1' });
+  s.editor = doc.serialize(); s.references = [{ id: 'lore-1', kind: 'lore', name: 'Peace', aliases: ['peaceful'], text: 'A world rule.', passageId: '', quote: '' }];
+  s.generations = [{ id: 'generation-1', time: 1, sourceRevision: selection.revision, provider: 'fixture', model: 'fixture-model', action: 'Polish', status: 'interrupted', output: 'peaceful', settings: '{"length":"brief"}', sourceChanged: true }];
+  let store = new StoryStore(file); const saved = store.create(s); store.close(); store = new StoryStore(file);
+  try {
+    const read = store.get(saved.id); assert.deepEqual(read.snapshot, validateStory(s));
+    const copy = store.import(store.export(saved.id)); assert.deepEqual(copy.snapshot, read.snapshot);
+    const restored = StudioDocument.load(copy.snapshot.editor); assert.equal(restored.rangeRevisions[0].generationId, 'generation-1');
+    assert.ok(restored.restoreRange(restored.rangeRevisions[0].id)); assert.equal(restored.text, 'A quiet café.\n\nRain outside.');
+    const db = new DatabaseSync(file);
+    for (const table of ['entity_aliases', 'occurrence_links', 'generation_records']) assert.equal((db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as any).n, 2);
+    db.close();
+    const corrupt = structuredClone(copy.snapshot); corrupt.editor.occurrences!.push(corrupt.editor.occurrences![0]);
+    assert.throws(() => validateStory(corrupt), /duplicate occurrence/);
+    corrupt.editor.occurrences!.pop(); corrupt.generations!.push(corrupt.generations![0]); assert.throws(() => validateStory(corrupt), /Duplicate generation/);
+  } finally { store.close(); }
 });
 test('find/replace spans formatting, covers all paragraphs, preserves other prose and remains undoable', () => {
   const doc = new StudioDocument(['A café. A CAFÉ.', 'A café again.'], [searchPlugin]);

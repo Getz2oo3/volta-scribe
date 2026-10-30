@@ -1,6 +1,27 @@
 # Milestone 3 — Cooperative writing and manuscript interaction
 
-Scope revised October 29, 2026 after owner acceptance of M2 at `9fe2ddaede69218bb4ee8f097438d2b3d3f805a4`. This is a planning update; the new features below are not implemented yet.
+Scope approved in `e83065c3c4a17442c9a82e58b20c7c30b89256be`, following owner acceptance of M2 at `9fe2ddaede69218bb4ee8f097438d2b3d3f805a4`. Implemented October 29, 2026 in the working tree, version 0.2.4; awaiting owner review and checkpoint commit.
+
+## Implementation checkpoint
+
+October 30 readiness review: the agreed M3 feature scope is implemented in 0.2.4 and ready for the owner's checkpoint commit. No remaining M3 feature blocker was identified. The newly reported control naming/toggle, annotation source placement, X-Ray grouping, character-sheet ownership and heading-hierarchy refinements are recorded under M6 in the project plan. Broad provider/interaction and installer-upgrade verification remains deferred as agreed. This is feature-scope completion, not a claim that final polish or every integration check is complete.
+
+Pinned notes (0.2.4): highlight prose and choose Pin Note from the contextual toolbar or Selected Text panel. The compact theme-aware dialog shows the original selection, note text, and an editable title suggested locally from its opening words. Story Notes shows the five most recently saved notes with truncated previews and timestamps; selecting a card opens that record in Pinned Notes. View All opens the category. Notes retain independent exact-range anchors, original quotes, and creation/update timestamps through SQLite, copies and backup import/export. Unrelated edits move links; overlapping edits mark the source changed and disable jumping until relinked. Legacy notes retain their existing paragraph links and display no invented date. Personal notes remain outside AI context. Unsaved note drafts have discard/close protection.
+
+Note verification: 108 tests pass, including duplicate-quote anchoring, source changes, cross-paragraph evidence, independent AI-revision anchors, titles/recent ordering, and SQLite restart/copy/backup retention. The actual studio was checked against isolated local data: both Pin Note entry points, editable title, sidebar → record → source navigation, reopening, six notes capped at five previews, Midnight/Paper and the 600×500 minimum window. The Paper composer fits without horizontal overflow and keeps its actions visible while the body scrolls. No live AI requests or installed-profile changes were needed.
+
+UI refinement (0.2.3): paragraph controls follow the owner's supplied layout: compact sans-serif typography, a two-column revision grid, full-width Custom Instruction, and a Writing Directions navigation row with a gold icon and right chevron between dividers. History & Details stays collapsed with a right-aligned disclosure chevron; explanatory revision copy lives inside it. Named collaboration tools use consistent capitalization, including AI History. Isolated previews of the actual components were checked in Midnight/Paper and at the 600×500 minimum window size, including keyboard expansion of history. The compact dialog scrolls internally without horizontal overflow. Direction/source-link navigation was checked in 0.2.2 and remains unchanged. The visual brief preserves the owner's reference and requires this integration check for each new feature.
+
+- Selected words/sentences expose an on-selection action bar. **AI edit**, **Selected text**, or **Ctrl+Shift+E** opens Redo/Expand/Grammar/Polish/Custom controls. Alternatives require Accept/Discard. The nonmodal panel leaves the manuscript editable; overlapping prose or formatting edits invalidate the request, while unrelated edits map the target. Accepted revisions and formatted originals survive restart/export/import; history restores only an unchanged target range. Inactive alternatives remain readable when a conflict prevents automatic restoration.
+- **X-Ray** toggles local name/alias decorations. Dotted matches are suggestions, gold indicates shared-name ambiguity, and solid underlines indicate confirmed occurrence links. Click a highlight, choose **Link reference** on a selection, or use **Ctrl+Shift+X** to inspect/link/open a sheet. Creating a sheet from a selection also links that occurrence. Existing references remain the single record source. Find mentions includes both confirmed and suggested occurrences; changed/deleted links appear in the unresolved list. Focus hides X-Ray and floating inspectors without discarding the mode.
+- References now include aliases and **Lore**. **Writing directions** (formerly AI instructions) is a separate category with explicit activation and whole-story/linked-passage scope. Margin controls open a direction linked to the clicked paragraph independently of cursor position; formatting and selection controls retain access. Continuation includes enabled instructions whose source is present; revisions include whole-story instructions and instructions attached to the edited passage(s). Changed/missing source quotes disable passage applicability. Private annotations and ordinary reference records remain outside requests. Active instructions are limited to 8,000 characters with an actionable error rather than silent truncation.
+- **AI history** records provider adapter/model, editor source revision, request preferences, completion status, stale-source flag and retained output. Paragraphs/revision ranges link to their generation ID; paragraph menus expose request details. Interrupted revision output remains in history without entering the manuscript. Reopening an in-flight record shows it as interrupted. Source revision is an editor revision identifier, not a promise that an exact historical source snapshot is retained indefinitely.
+- Human/AI paragraph merges display mixed origins. Selection revisions retain paragraph origin and a revision label; exact per-word authorship remains outside scope.
+- SQLite schema 3 adds indexed aliases, text-range evidence, occurrence links and generation records. Existing schema 1/2 databases migrate transactionally. Portable format 1 remains backward compatible with older backups; validation bounds and checks new fields.
+
+Focused evidence: **108 tests pass**, TypeScript/production build passes, and the Windows 0.2.4 installer builds successfully. Coverage includes range replacement/restoration and formatting/conflicts; X-Ray whole-phrase/alias/ambiguity/Unicode resolution; instruction applicability and request validation; mixed-origin merges; SQLite restart, migration and backups. Local browser checks confirmed saved-record discovery, explicit occurrence linking, sheet navigation, precise selected-text capture, Focus hiding/restoration and Midnight/Paper layouts without model calls. Packaging exposed unnecessary Vite reloads from generated release files; development watchers now ignore release/build/data output directories. The full live-provider matrix and packaged installer upgrade run remain final-polish checks.
+
+Use `npm.cmd run dev` for the desktop development build. The packaged checkpoint is `release/Simple-RolePlay-Setup-0.2.4.exe`. Packaging does not update an existing installation automatically.
 
 ## Existing foundation
 
@@ -30,13 +51,13 @@ Highlights are derived editor decorations, not manuscript marks. X-Ray does not 
 
 Persist entity IDs, aliases, manual occurrence links and source revision/quote information. Rebuild derived matches from current text; edits/deletions invalidate affected links or expose them as unresolved. Database schema migration and backup validation must include the added records. X-Ray browsing does not itself make reference records part of an AI prompt; M4 will use the shared records and links for retrieval.
 
-## Other remaining M3 work
+## Additional M3 scope — completed
 
-- Persistent passage-attached out-of-character instructions with explicit scope/activation, separate from personal notes and fictional facts.
-- Durable generation records linking contributions to source revision, provider/model and relevant settings, without credentials; record completed/interrupted/failed status and retained partial output. Today's older-context warning is transient.
-- Explicit mixed-authorship scope decision. Paragraph origin plus human-edit/revision labels already exist. Selection edit history can identify the changed range without requiring a full word-by-word authorship system. Cross-origin paragraph merges still need an honest representation.
+- Writing Directions provide persistent passage-attached or whole-story guidance with explicit scope/activation, separate from personal notes and fictional facts.
+- Durable generation records link contributions to source revision, provider/model and relevant settings, without credentials, and retain completed/interrupted/failed status, partial output and the stale-source flag.
+- Mixed-authorship scope is resolved: cross-origin paragraph merges display mixed origins; paragraph origin, human-edit/revision labels and selected-text history remain available. Full word-by-word authorship is outside this milestone.
 
-## Implementation order
+## Implementation sequence followed
 
 1. Establish stable range anchors and recoverable selected-text actions on top of current paragraph history.
 2. Extend manual references with aliases, lore records and occurrence links; add X-Ray and record-sheet navigation using those anchors.

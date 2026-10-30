@@ -108,8 +108,8 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
         let input: any;
         try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(400, { error: 'Invalid request.' }); return; }
         if (!input || typeof input !== 'object') { json(400, { error: 'Invalid request.' }); return; }
-        let collaboration, writing, direction, edit;
-        try { collaboration = readCollaboration(input.collaboration); writing = readWriting(input.writing); direction = boundedText(input.direction, 1000, 'Next-contribution direction'); edit = readEdit(input.edit); }
+        let collaboration, writing, direction, edit, passageInstructions;
+        try { collaboration = readCollaboration(input.collaboration); writing = readWriting(input.writing); direction = boundedText(input.direction, 1000, 'Next-contribution direction'); edit = readEdit(input.edit); passageInstructions = boundedText(input.passageInstructions, 8000, 'Passage instructions'); }
         catch (error) { json(400, { error: error instanceof Error ? error.message : 'Invalid collaboration settings.' }); return; }
         if (input.reasoning !== undefined && input.reasoning !== 'default' && !reasoningOptions.includes(input.reasoning)) {
           json(400, { error: 'Invalid thinking setting.' }); return;
@@ -121,10 +121,10 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
         if (busy) { json(409, { error: 'A contribution is already running.' }); return; }
         busy = true; ownsGeneration = true;
         active = { controller, profile: typeof profile === 'string' ? profile : '' };
-        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' });
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no', 'X-SRP-Provider-Id': provider.id });
         res.flushHeaders();
         let thinkingLeft = 16000;
-        for await (const event of provider.generate({ ...input, collaboration, writing, direction, edit, length: input.length as ContributionLength, signal: controller.signal })) {
+        for await (const event of provider.generate({ ...input, collaboration, writing, direction, edit, passageInstructions, length: input.length as ContributionLength, signal: controller.signal })) {
           if (timeoutMessage) throw new ProviderError('timeout', timeoutMessage);
           watchdog.touch();
           if (event.type === 'thinking') {

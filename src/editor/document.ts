@@ -1,4 +1,4 @@
-import { Schema } from 'prosemirror-model';
+import { Schema, Slice, Fragment } from 'prosemirror-model';
 import { EditorState, Plugin, PluginKey } from 'prosemirror-state';
 import type { Command, Transaction } from 'prosemirror-state';
 import { history, closeHistory } from 'prosemirror-history';
@@ -8,6 +8,8 @@ import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { Node } from 'prosemirror-model';
 import { passageAttrs, passageIdentity, newPassage } from './passages.ts';
 import type { EditorSnapshot } from '../story.ts';
+import { mapAnchor } from './ranges.ts';
+import type { TextAnchor, RangeRevision, Occurrence } from './ranges.ts';
 
 export const schema = new Schema({
   nodes: {
@@ -84,6 +86,10 @@ export class StudioDocument {
   onChange: (transaction: Transaction) => void = () => {};
   onInterrupt: (id: string) => void = () => {};
   readonly versions = new Map<string, PassageVersion[]>();
+  revision = 0;
+  anchors: TextAnchor[] = [];
+  rangeRevisions: RangeRevision[] = [];
+  occurrences: Occurrence[] = [];
 
   constructor(paragraphs: string[] = [''], extraPlugins: Plugin[] = []) {
     this.state = EditorState.create({
@@ -96,13 +102,18 @@ export class StudioDocument {
   get active() { return generationKey.getState(this.state) ?? null; }
   get text() { return this.state.doc.textBetween(0, this.state.doc.content.size, '\n\n', '\n'); }
 
-  serialize(): EditorSnapshot {
-    return { doc: this.state.doc.toJSON(), versions: Array.from(this.versions, ([id, entries]) => ({ id, entries: entries.map(v => ({ label: v.label, time: v.time, node: v.node.toJSON() })) })) };
+  serialize(referenceAnchors: Iterable<string> = []): EditorSnapshot {
+    const retained = new Set([...this.rangeRevisions.map(r => r.anchorId), ...this.occurrences.map(o => o.anchorId), ...referenceAnchors]);
+    return { doc: this.state.doc.toJSON(), revision: this.revision, anchors: structuredClone(this.anchors.filter(a => retained.has(a.id))), rangeRevisions: structuredClone(this.rangeRevisions), occurrences: structuredClone(this.occurrences), versions: Array.from(this.versions, ([id, entries]) => ({ id, entries: entries.map(v => ({ label: v.label, time: v.time, node: v.node.toJSON() })) })) };
   }
   static load(snapshot: EditorSnapshot, extraPlugins: Plugin[] = []) {
     const document = new StudioDocument([''], extraPlugins);
     document.state = EditorState.create({ schema, doc: schema.nodeFromJSON(snapshot.doc), plugins: document.state.plugins });
     for (const group of snapshot.versions) document.versions.set(group.id, group.entries.map(v => ({ ...v, node: schema.nodeFromJSON(v.node) })));
+    document.revision = snapshot.revision ?? 0;
+    document.anchors = structuredClone(snapshot.anchors ?? []);
+    document.rangeRevisions = structuredClone(snapshot.rangeRevisions ?? []);
+    document.occurrences = structuredClone(snapshot.occurrences ?? []);
     // No pending generation or transport is restored from disk.
     return document;
   }
@@ -114,16 +125,21 @@ export class StudioDocument {
       this.onInterrupt(active.id);
       tr.setMeta(generationKey, { type: 'end' });
     }
-    this.state = this.state.applyTransaction(tr).state;
+    const result = this.state.applyTransaction(tr);
+    for (const transaction of result.transactions) if (transaction.docChanged) {
+      this.anchors = this.anchors.map(a => mapAnchor(a, transaction));
+      this.revision++;
+    }
+    this.state = result.state;
     this.onChange(tr);
   };
 
-  begin(id: string): void {
+  begin(id: string, generationId = ''): void {
     if (this.active) throw new Error('A contribution is already active.');
     const doc = this.state.doc;
     const trailingBlank = doc.lastChild?.type === schema.nodes.paragraph && !doc.lastChild.content.size;
     const from = trailingBlank ? doc.content.size - doc.lastChild!.nodeSize : doc.content.size;
-    const nodes = [schema.nodes.paragraph.create(newPassage('ai'))];
+    const nodes = [schema.nodes.paragraph.create({ ...newPassage('ai'), generationId })];
     if (!trailingBlank) nodes.push(schema.nodes.paragraph.create(newPassage()));
     const tr = closeHistory(this.state.tr.insert(from, nodes));
     tr.setMeta('origin', origin).setMeta('addToHistory', false);
@@ -147,7 +163,7 @@ export class StudioDocument {
     const node = this.state.doc.nodeAt(from);
     const parts = node?.textContent.split(/\n\s*\n/);
     if (node && parts && parts.length > 1) {
-      const nodes = parts.map((text, i) => schema.nodes.paragraph.create(i ? newPassage('ai') : node.attrs, text ? schema.text(text) : undefined));
+      const nodes = parts.map((text, i) => schema.nodes.paragraph.create(i ? { ...newPassage('ai'), generationId: node.attrs.generationId } : node.attrs, text ? schema.text(text) : undefined));
       this.dispatch(this.state.tr.replaceWith(from, to, nodes).setMeta('origin', origin).setMeta('addToHistory', false).setMeta(generationKey, { type: 'end' }));
       return;
     }
@@ -159,6 +175,59 @@ export class StudioDocument {
     this.state.doc.forEach((node, pos) => { if (node.attrs.passageId === id) found = { node, pos }; });
     return found;
   }
+  anchor(from = this.state.selection.from, to = this.state.selection.to): TextAnchor | undefined {
+    const quote = this.state.doc.textBetween(from, to, '\n\n', '\n');
+    if (from >= to || !quote.trim()) return;
+    const anchor = { id: crypto.randomUUID(), from, to, quote, revision: this.revision, valid: true };
+    this.anchors.push(anchor); return anchor;
+  }
+  range(id: string) { return this.anchors.find(a => a.id === id && a.valid); }
+  /** Preview acceptance is an atomic, undoable edit; unselected content is never rebuilt. */
+  reviseRange(id: string, text: string, label: string, generationId = ''): boolean {
+    const anchor = this.range(id); if (!anchor || this.active || !text.trim()) return false;
+    const { from, to } = anchor; const before = this.state.doc.slice(from, to);
+    const original = this.state.doc.textBetween(from, to, '\n\n', '\n');
+    const replacement = (original.match(/^\s*/)?.[0] ?? '') + text.trim() + (original.match(/\s*$/)?.[0] ?? '');
+    if (replacement === original) return false;
+    const tr = closeHistory(this.state.tr).setMeta('origin', 'revision');
+    if (this.state.doc.resolve(from).sameParent(this.state.doc.resolve(to)) && !/[\r\n]/.test(original + replacement)) {
+      let prefix = 0, suffix = 0;
+      while (prefix < original.length && prefix < replacement.length && original[prefix] === replacement[prefix]) prefix++;
+      while (suffix < original.length - prefix && suffix < replacement.length - prefix && original[original.length - 1 - suffix] === replacement[replacement.length - 1 - suffix]) suffix++;
+      const middle = replacement.slice(prefix, replacement.length - suffix);
+      const marks = this.state.doc.resolve(from + prefix).marks();
+      tr.replaceWith(from + prefix, to - suffix, middle ? schema.text(middle, marks) : Fragment.empty);
+    } else {
+      const marks = this.state.doc.resolve(from).marks();
+      const author = this.state.doc.resolve(from).parent.attrs.author ?? 'human';
+      const blocks = replacement.split(/\n\s*\n/).map(part => schema.nodes.paragraph.create(newPassage(author), part.split('\n').flatMap((line, i) => [...(i ? [schema.nodes.hard_break.create()] : []), ...(line ? [schema.text(line, marks)] : [])])));
+      tr.replaceRange(from, to, new Slice(Fragment.from(blocks), 1, 1));
+    }
+    const end = tr.mapping.map(to, 1);
+    if (before.eq(tr.doc.slice(from, end))) return false;
+    tr.doc.nodesBetween(from, end, (node, pos) => { if (node.isTextblock) tr.setNodeMarkup(pos, undefined, { ...node.attrs, revised: `Selection · ${label}`, generationId }); });
+    this.dispatch(tr);
+    const after = this.state.doc.slice(from, end);
+    const updated = this.anchors.find(a => a.id === id)!;
+    Object.assign(updated, { from, to: end, valid: true, quote: this.state.doc.textBetween(from, end, '\n\n', '\n') });
+    this.rangeRevisions.push({ id: crypto.randomUUID(), anchorId: id, label, time: Date.now(), before: before.toJSON(), after: after.toJSON(), restored: false, generationId });
+    this.dispatch(closeHistory(this.state.tr).setMeta('addToHistory', false));
+    return true;
+  }
+  restoreRange(id: string): boolean {
+    const version = this.rangeRevisions.find(v => v.id === id); if (!version || this.active) return false;
+    const anchor = this.range(version.anchorId); if (!anchor) return false;
+    const expected = Slice.fromJSON(schema, version.restored ? version.before : version.after);
+    const content = (slice: Slice) => JSON.stringify(slice.toJSON(), (key, value) => key === 'attrs' && value?.passageId ? { level: value.level } : value);
+    if (content(this.state.doc.slice(anchor.from, anchor.to)) !== content(expected)) return false;
+    const replacement = Slice.fromJSON(schema, version.restored ? version.after : version.before);
+    const tr = closeHistory(this.state.tr.replace(anchor.from, anchor.to, replacement)).setMeta('origin', 'revision');
+    const from = anchor.from, to = tr.mapping.map(anchor.to, 1);
+    this.dispatch(tr);
+    Object.assign(this.anchors.find(a => a.id === anchor.id)!, { from, to, valid: true, quote: this.state.doc.textBetween(from, to, '\n\n', '\n') });
+    version.restored = !version.restored;
+    this.dispatch(closeHistory(this.state.tr).setMeta('addToHistory', false)); return true;
+  }
   snapshot(id: string): PassageSnapshot | undefined {
     const found = this.passage(id); return found ? { id, node: found.node } : undefined;
   }
@@ -168,12 +237,12 @@ export class StudioDocument {
     if (!versions.at(-1)?.node.eq(node)) versions.push({ node, label, time: Date.now() });
     this.versions.set(id, versions);
   }
-  revise(snapshot: PassageSnapshot, text: string, action: string): boolean {
+  revise(snapshot: PassageSnapshot, text: string, action: string, generationId = ''): boolean {
     if (this.active || !this.unchanged(snapshot) || !text.trim()) return false;
     const found = this.passage(snapshot.id)!;
     // An action replaces one passage. Keep line breaks inside it so its identity/history stays intact.
     const content = text.trim().split('\n').flatMap((line, i) => [...(i ? [schema.nodes.hard_break.create()] : []), ...(line ? [schema.text(line)] : [])]);
-    const node = found.node.type.create({ ...found.node.attrs, revised: action, humanEdited: false }, content);
+    const node = found.node.type.create({ ...found.node.attrs, revised: action, humanEdited: false, generationId }, content);
     if (node.content.eq(found.node.content)) return false;
     this.remember(snapshot.id, found.node, found.node.attrs.humanEdited && found.node.attrs.revised ? 'Your edits' : found.node.attrs.revised || 'Original');
     this.dispatch(closeHistory(this.state.tr.replaceWith(found.pos, found.pos + found.node.nodeSize, node)).setMeta('origin', 'revision'));

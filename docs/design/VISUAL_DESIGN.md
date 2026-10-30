@@ -1,6 +1,6 @@
 # Simple RolePlay Visual Design
 
-Updated: October 27, 2026
+Updated: October 29, 2026
 
 A beautiful, modern writing studio with another intelligence sitting beside the writer. Contemporary, sophisticated, comfortable and slightly atmospheric. The manuscript commands 80 to 90 percent of the writer's attention; interface controls support the prose.
 
@@ -8,7 +8,21 @@ This brief records the owner's direction and supplied references for version one
 
 The approved exploration is preserved in [writing-studio-mockup.html](writing-studio-mockup.html). It is a conversation-preview HTML fragment with simulated AI output and transient prose edits, not a working application or durable editor. It includes the corrected blank continuation paragraph. Its visual hierarchy, themes and restrained controls are the implementation baseline; its editing code is disposable.
 
+## Integrating new features
+
+Usability, visual hierarchy and the studio's look and feel are requirements for every addition, not a final-polish task. Give each feature an intentional place in the existing interaction: related actions belong together, paragraph tools belong in the margin controls, and history or less-used options should reveal themselves when needed. Do not grow permanent toolbars or panels by appending an undifferentiated row of buttons.
+
+Use the existing theme colors, typography, borders, spacing, hover/pressed states and keyboard focus treatment. A useful action must be recognizable and readable; restraint must not make it look like incidental text. Distinguish an immediate revision from guidance for future writing. Use Title Case for named tools and feature navigation (Writing Directions, AI Writing, AI History, Paragraph Actions, Selected Text); keep explanatory prose and field labels in sentence case.
+
+Visually inspect changed controls in Midnight and Paper and at a constrained window size before delivery. Check wrapping, overflow, focus and progressive disclosure alongside behavior. Passing code checks alone does not establish that an addition fits the writing studio.
+
 ## Visual character
+
+### Paragraph controls reference
+
+The owner's October 29 reference below defines the paragraph panel: compact sans-serif heading and excerpt, two-column revision buttons with a full-width Custom Instruction action, a Writing Directions navigation row between dividers (gold icon, title/subtitle, right chevron), and a quieter History & Details disclosure with its chevron aligned right. Preserve theme tokens, keyboard focus and an internally scrolling body at smaller window sizes. This replaces the earlier boxed Writing Directions card.
+
+![Owner-supplied paragraph controls layout](references/paragraph-actions-layout.png)
 
 Use the owner's phrase "quietly luxurious" as a direction for restraint, quality and comfort. Avoid decorative futurism, faux-medieval parchment, quill imagery, chat bubbles, large avatars, flashing effects and dashboard-style visual density. The AI's personality should be expressed through its writing. Its session name and identity may be available without a permanent portrait.
 
@@ -191,5 +205,7 @@ The design is ready for implementation when:
 - Long-manuscript testing checks typing, selection, scrolling and streaming together, not just initial load time.
 
 ## Remaining design choices
+
+Selected-text Pin Note uses a compact dialog with the quoted selection, a note field and an editable locally suggested title. Personal notes remain distinct from Writing Directions. The Story Notes sidebar shows up to five recent notes as quiet, clickable title/excerpt/timestamp rows; View All opens Pinned Notes. Avoid duplicating the full reference editor in the sidebar. Retain both themes, keyboard access, bounded scrolling and a visible save action at the minimum window size.
 
 Refine the prototype's serif/sans-serif pair, color values, text sizes, reading-column dimensions, shortcut bindings, panel widths and transitions through visual review. Decide whether the default theme should follow the system preference. Refine the automatic trigger, contribution-history placement, typewriter scroll position and mixed-authorship details with the owner. Automatic with a Manual override is the selected initial direction. Preserve the agreed visual character while evaluating the remaining details.

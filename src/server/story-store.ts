@@ -13,7 +13,7 @@ export class StoryStore {
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000;');
     const version = (this.db.prepare('PRAGMA user_version').get() as any).user_version;
-    if (version > 2) { this.db.close(); throw new Error('This story database needs a newer version of Simple RolePlay.'); }
+    if (version > 3) { this.db.close(); throw new Error('This story database needs a newer version of Simple RolePlay.'); }
     if (version < 1) this.transaction(() => this.db.exec(`
       CREATE TABLE stories(id TEXT PRIMARY KEY, title TEXT NOT NULL, revision INTEGER NOT NULL, updated INTEGER NOT NULL, words INTEGER NOT NULL, payload TEXT NOT NULL);
       CREATE TABLE revisions(story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE, revision INTEGER NOT NULL, updated INTEGER NOT NULL, label TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(story_id,revision));
@@ -22,6 +22,29 @@ export class StoryStore {
       PRAGMA user_version=1;
     `));
     if (version < 2) this.transaction(() => this.db.exec('ALTER TABLE stories ADD COLUMN deleted_at INTEGER; PRAGMA user_version=2;'));
+    if (version < 3) this.transaction(() => {
+      this.db.exec(`CREATE TABLE entity_aliases(story_id TEXT NOT NULL,entity_id TEXT NOT NULL,alias TEXT NOT NULL,FOREIGN KEY(story_id,entity_id) REFERENCES story_entities(story_id,id) ON DELETE CASCADE);
+        CREATE INDEX aliases_by_name ON entity_aliases(story_id,alias COLLATE NOCASE);
+        CREATE TABLE text_ranges(story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE,id TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(story_id,id));
+        CREATE TABLE occurrence_links(story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE,anchor_id TEXT NOT NULL,entity_id TEXT,PRIMARY KEY(story_id,anchor_id));
+        CREATE TABLE generation_records(story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE,id TEXT NOT NULL,source_revision INTEGER NOT NULL,status TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(story_id,id));
+        PRAGMA user_version=3;`);
+      for (const row of this.db.prepare('SELECT id,revision,payload FROM stories').all() as any[]) this.writeIndexes(row.id, row.revision, validateStory(JSON.parse(row.payload)));
+    });
+  }
+  private writeIndexes(id: string, revision: number, snapshot: StorySnapshot) {
+    this.db.prepare('DELETE FROM story_entities WHERE story_id=?').run(id);
+    for (const r of snapshot.references) {
+      this.db.prepare('INSERT INTO story_entities VALUES(?,?,?,?,?)').run(id, r.id, r.kind, r.name, r.text);
+      if (r.passageId) this.db.prepare('INSERT INTO source_references VALUES(?,?,?,?,?)').run(id, r.id, r.passageId, r.quote, revision);
+      for (const alias of r.aliases ?? []) this.db.prepare('INSERT INTO entity_aliases VALUES(?,?,?)').run(id, r.id, alias);
+    }
+    this.db.prepare('DELETE FROM text_ranges WHERE story_id=?').run(id);
+    for (const a of snapshot.editor.anchors ?? []) this.db.prepare('INSERT INTO text_ranges VALUES(?,?,?)').run(id, a.id, JSON.stringify(a));
+    this.db.prepare('DELETE FROM occurrence_links WHERE story_id=?').run(id);
+    for (const o of snapshot.editor.occurrences ?? []) this.db.prepare('INSERT INTO occurrence_links VALUES(?,?,?)').run(id, o.anchorId, o.entityId);
+    this.db.prepare('DELETE FROM generation_records WHERE story_id=?').run(id);
+    for (const g of snapshot.generations ?? []) this.db.prepare('INSERT INTO generation_records VALUES(?,?,?,?,?)').run(id, g.id, g.sourceRevision, g.status, JSON.stringify(g));
   }
   private transaction<T>(run: () => T): T { this.db.exec('BEGIN IMMEDIATE'); try { const result = run(); this.db.exec('COMMIT'); return result; } catch (error) { this.db.exec('ROLLBACK'); throw error; } }
   list(): StorySummary[] { return this.db.prepare('SELECT id,title,revision,updated,words FROM stories WHERE deleted_at IS NULL ORDER BY updated DESC').all() as unknown as StorySummary[]; }
@@ -52,11 +75,7 @@ export class StoryStore {
       this.db.prepare('INSERT INTO stories(id,title,revision,updated,words,payload) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,revision=excluded.revision,updated=excluded.updated,words=excluded.words,payload=excluded.payload').run(id, snapshot.title, revision, updated, words, payload);
       this.db.prepare('INSERT INTO revisions VALUES(?,?,?,?,?)').run(id, revision, updated, label, payload);
       this.db.prepare('DELETE FROM revisions WHERE story_id=? AND revision NOT IN (SELECT revision FROM revisions WHERE story_id=? ORDER BY revision DESC LIMIT 100)').run(id, id);
-      this.db.prepare('DELETE FROM story_entities WHERE story_id=?').run(id);
-      for (const r of snapshot.references) {
-        this.db.prepare('INSERT INTO story_entities VALUES(?,?,?,?,?)').run(id, r.id, r.kind, r.name, r.text);
-        if (r.passageId) this.db.prepare('INSERT INTO source_references VALUES(?,?,?,?,?)').run(id, r.id, r.passageId, r.quote, revision);
-      }
+      this.writeIndexes(id, revision, snapshot);
       return { id, revision, updated, snapshot };
     });
   }
@@ -118,10 +137,7 @@ export class StoryStore {
       entries.forEach((r: any, i: number) => insert.run(id, i + 1, r.updated, r.label, JSON.stringify(r.snapshot)));
       insert.run(id, revision, now, 'Imported backup', JSON.stringify(snapshot));
       this.db.prepare('DELETE FROM revisions WHERE story_id=? AND revision NOT IN (SELECT revision FROM revisions WHERE story_id=? ORDER BY revision DESC LIMIT 100)').run(id, id);
-      for (const r of snapshot.references) {
-        this.db.prepare('INSERT INTO story_entities VALUES(?,?,?,?,?)').run(id, r.id, r.kind, r.name, r.text);
-        if (r.passageId) this.db.prepare('INSERT INTO source_references VALUES(?,?,?,?,?)').run(id, r.id, r.passageId, r.quote, revision);
-      }
+      this.writeIndexes(id, revision, snapshot);
       return { id, revision, updated: now, snapshot };
     });
   }
