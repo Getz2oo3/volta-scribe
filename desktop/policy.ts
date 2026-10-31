@@ -4,7 +4,7 @@ export function trustedPage(url: string) { try { const u = new URL(url); return 
 export function externalLink(url: string) {
   try {
     const u = new URL(url); if (u.username || u.password) return false;
-    return (u.protocol === 'https:' && ['chatgpt.com', 'auth.openai.com'].includes(u.hostname)) ||
+    return url === 'https://web3forms.com/privacy' || (u.protocol === 'https:' && ['chatgpt.com', 'auth.openai.com'].includes(u.hostname)) ||
       (u.protocol === 'http:' && u.hostname === '127.0.0.1' && !!u.port && u.pathname === '/start' && /^[a-zA-Z0-9_-]{20,100}$/.test(u.searchParams.get('ticket') ?? ''));
   } catch { return false; }
 }

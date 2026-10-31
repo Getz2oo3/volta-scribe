@@ -28,6 +28,12 @@ export class AnthropicProvider extends HttpProvider {
     }
     throw new ProviderError('invalid_response', 'The model catalog could not finish loading. You can enter a model ID instead.');
   }
+  async countTokens(model:string,system:string,manuscript:string,signal:AbortSignal):Promise<number> {
+    const response=await this.request('messages/count_tokens',signal,{model,system,messages:[{role:'user',content:manuscript}]});
+    const result=await response.json();
+    if(!Number.isSafeInteger(result.input_tokens)||result.input_tokens<0)throw new ProviderError('invalid_response','Token counting returned an invalid result.');
+    return result.input_tokens;
+  }
   override async *generate(input: ContinuationRequest): AsyncGenerator<GenerationEvent> {
     if (!input.model.trim() || !input.manuscript.trim()) throw new ProviderError('invalid_request', 'Choose a model and write some prose first.');
     let finish: 'stop' | 'length' | undefined;

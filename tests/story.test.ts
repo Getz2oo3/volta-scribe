@@ -21,11 +21,13 @@ test('discovery states, source evidence and scan receipts survive SQLite and por
   applyDiscoveries(doc, s.references, anchor.id, [{ kind:'location', name:'café', text:'A quiet café is described.', quote:'A quiet café.', mention:'café' }], 'lm-studio', 'fixture');
   assert.equal(s.references.length, 1); s.references[0].discovery!.status = 'dismissed';
   s.editor = doc.serialize(s.references.flatMap(r => [r.anchorId!, r.discovery!.sourceAnchorId]));
-  s.discoveryScans = [{ key:'passage:0', hash:await discoveryHash('A quiet café.') }];
+  s.discoveryScans = [{ key:'passage:0', hash:await discoveryHash('A quiet café.'), rejected:2 }];
   const store = new StoryStore(':memory:');
   try {
     const saved = store.create(s), imported = store.import(JSON.parse(JSON.stringify(store.export(saved.id))));
     assert.deepEqual(imported.snapshot, saved.snapshot);
+    assert.equal(imported.snapshot.discoveryScans?.[0].rejected,2);
+    assert.throws(()=>validateStory({...s,discoveryScans:[{...s.discoveryScans![0],rejected:25}]}),/discarded-item/);
     assert.equal(imported.snapshot.references[0].discovery!.status, 'dismissed');
     const restored = StudioDocument.load(imported.snapshot.editor); assert.equal(discoveryStale(imported.snapshot.references[0], restored), false);
     restored.dispatch(restored.state.tr.insertText('noisy', 3, 8)); assert.equal(discoveryStale(imported.snapshot.references[0], restored), true);

@@ -56,6 +56,12 @@ test('analysis preserves the local model default reasoning instead of forcing pr
   await Array.fromAsync(provider.generate({...input(),task:'discovery'}));assert.equal(payloads[0].reasoning,undefined);
 });
 
+test('configured reserve caps native output and reaching it is an incomplete contribution',async()=>{
+  const {provider,payloads}=fixture([{type:'message.delta',content:'Partial prose.'},{type:'chat.end',result:{output:[{type:'message',content:'Partial prose.'}],stats:{total_output_tokens:1024}}}]);
+  const events=await Array.fromAsync(provider.generate({...input(),outputTokens:1024}));
+  assert.equal(payloads[0].max_output_tokens,1024);assert.deepEqual(events.at(-1),{type:'complete',reason:'length'});
+});
+
 test('public local-model thinking stays separate from manuscript text', async () => {
   const { provider, payloads } = fixture([
     { type: 'model_load.progress', progress: 0.5 }, { type: 'prompt_processing.start' },

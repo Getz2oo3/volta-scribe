@@ -1,9 +1,9 @@
 {
   "name": "simple-roleplay",
-  "version": "0.4.0",
+  "version": "0.4.5",
   "private": true,
   "description": "A local cooperative storytelling studio",
-  "author": "Simple RolePlay",
+  "author": "HyperDoughnut Labs",
   "main": "desktop-dist/main.cjs",
   "type": "module",
   "engines": {
@@ -19,12 +19,14 @@
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
+    "test:help": "npm run desktop:build && node scripts/check-help.ts",
     "probe": "node scripts/probe-provider.ts",
     "benchmark": "node scripts/benchmark-editor.ts"
   },
   "dependencies": {
     "@fontsource/libre-baskerville": "5.3.0",
     "@fontsource/manrope": "5.3.0",
+    "@lmstudio/sdk": "2.1.0",
     "jose": "6.2.13",
     "prosemirror-commands": "1.7.2",
     "prosemirror-history": "1.5.1",

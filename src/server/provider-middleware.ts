@@ -98,6 +98,16 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
       const id = provider.id;
       if (path === '/api/models' && req.method === 'GET') {
         json(200, { provider: id, models: await provider.models(controller.signal) });
+      } else if (path === '/api/count-tokens' && req.method === 'POST') {
+        if(!provider.countTokens){json(200,{supported:false});return;}
+        if(!req.headers['content-type']?.startsWith('application/json')){json(415,{error:'Expected JSON.'});return;}
+        const chunks:Buffer[]=[];let bytes=0;
+        for await(const chunk of req){bytes+=chunk.length;if(bytes>2_000_000){json(413,{error:'Token-count request is too large.'});return;}chunks.push(Buffer.from(chunk));}
+        let input:any;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{json(400,{error:'Invalid token-count request.'});return;}
+        if(typeof input?.model!=='string'||!input.model.trim()||input.model.length>200||typeof input.system!=='string'||input.system.length>400000||typeof input.manuscript!=='string'||input.manuscript.length>240000){json(400,{error:'Invalid token-count input.'});return;}
+        try {const tokens=await provider.countTokens(input.model,input.system,input.manuscript,AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]));
+          if(!Number.isSafeInteger(tokens)||tokens<1)throw new Error('Invalid count');json(200,{supported:true,tokens});
+        }catch{if(!res.destroyed)json(200,{supported:false,reason:'Token counting unavailable; conservative budgeting remains available.'});}
       } else if (path === '/api/discover' && req.method === 'POST') {
         if (busy || analysis) { json(409, { error: 'Writing or discovery is already running.' }); return; }
         if (!req.headers['content-type']?.startsWith('application/json')) { json(415, { error: 'Expected JSON.' }); return; }
@@ -107,12 +117,13 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
         try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(400, { error: 'Invalid discovery request.' }); return; }
         if (!input || typeof input.model !== 'string' || !input.model.trim() || input.model.length > 200 || typeof input.text !== 'string' || !input.text.trim() || input.text.length > 6000) { json(400, { error: 'Choose an analysis model and an excerpt of up to 6,000 characters.' }); return; }
         if (busy || analysis) { json(409, { error: 'Writing or discovery is already running.' }); return; }
+        if(input.outputTokens!==undefined&&(!Number.isInteger(input.outputTokens)||input.outputTokens<1024||input.outputTokens>131072)){json(400,{error:'Invalid analysis output reserve.'});return;}
         analysis = controller;
+        let output = '', completed = false;
         try {
-          let output = '', completed = false;
-          for await (const event of provider.generate({ task: 'discovery', model: input.model, manuscript: input.text, length: 'detailed', signal: controller.signal })) {
+          for await (const event of provider.generate({ task: 'discovery', model: input.model, manuscript: input.text, outputTokens:input.outputTokens, length: 'detailed', signal: controller.signal })) {
             watchdog.touch(); controller.signal.throwIfAborted();
-            if (event.type === 'text') { output += event.text; if (output.length > 100000) { controller.abort(); throw new Error('oversized'); } }
+            if (event.type === 'text') { output += event.text; if (output.length > 100000) { controller.abort(); throw new ProviderError('oversized_discovery','Discovery response exceeded the size limit.'); } }
             if (event.type === 'complete') completed = event.reason === 'stop';
           }
           controller.signal.throwIfAborted();
@@ -120,6 +131,10 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
           let analysis;
           try { analysis = parseAnalysis(output,input.text); } catch (error) { throw new ProviderError('invalid_discovery', (error as Error).message); }
           json(200, analysis);
+        } catch(error) {
+          if(error instanceof ProviderError && ['invalid_discovery','incomplete_discovery','oversized_discovery','empty_output'].includes(error.code)) {
+            json(502,{error:error.message,code:error.code,preview:output.slice(0,900)+(output.length>900?'\n…\n'+output.slice(-250):'')});
+          } else throw error;
         } finally { if (analysis === controller) analysis = undefined; }
       } else if (path === '/api/continue' && req.method === 'POST') {
         if (busy) { json(409, { error: 'A contribution is already running.' }); return; }
@@ -133,6 +148,7 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
         let input: any;
         try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(400, { error: 'Invalid request.' }); return; }
         if (!input || typeof input !== 'object') { json(400, { error: 'Invalid request.' }); return; }
+        if(input.outputTokens!==undefined&&(!Number.isInteger(input.outputTokens)||input.outputTokens<1024||input.outputTokens>131072)){json(400,{error:'Invalid output reserve.'});return;}
         if (input.contextTruncated !== undefined && typeof input.contextTruncated !== 'boolean') { json(400, { error: 'Invalid context indicator.' }); return; }
         try { input.memoryContext = boundedText(input.memoryContext,120000,'Story context'); } catch { json(400,{error:'Invalid story context.'}); return; }
         let collaboration, writing, direction, edit, passageInstructions;
@@ -167,7 +183,7 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
       const message = timeoutMessage || (error instanceof ProviderError ? error.message : controller.signal.aborted ? 'The request stopped. Partial prose is retained.' : 'The connection could not complete the request.');
       if (!res.destroyed) {
         if (res.headersSent) res.end(`data: ${JSON.stringify({ type: 'error', message })}\n\n`);
-        else json(error instanceof ProviderError && error.code === 'invalid_configuration' ? 400 : 502, { error: message });
+        else json(error instanceof ProviderError && error.code === 'invalid_configuration' ? 400 : 502, { error: message, code: error instanceof ProviderError ? error.code : 'connection_error' });
       }
     } finally {
       watchdog.dispose();

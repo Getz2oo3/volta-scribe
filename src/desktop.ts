@@ -1,4 +1,8 @@
+import type { AppInfo } from './bug-report.ts';
 export interface DesktopBridge {
+  appInfo(): Promise<AppInfo>;
+  copyVersionInfo(): Promise<void>;
+  onHelp(handler: (action: 'about' | 'report') => void): void;
   openExternal(url: string): Promise<void>;
   saveFile(name: string, content: string): Promise<boolean>;
   openBackup(): Promise<string | null>;

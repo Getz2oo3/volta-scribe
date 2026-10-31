@@ -1,9 +1,18 @@
 import type { StudioDocument } from './editor/document.ts';
 import type { StoryReference } from './story.ts';
-import { discoveryChunks, discoveryHash, discoveryStale, parseDiscoveries, visibleReference, discoveryInstructions } from './discovery.ts';
+import { discoveryChunks, discoveryHash, discoveryStale, parseDiscoveries, visibleReference, discoveryInstructions, recordDiscoveryScan, retryDiscardedScans } from './discovery.ts';
 import type { DiscoveryCandidate, DiscoveryScan } from './discovery.ts';
 import { parseMemory } from './continuity.ts';
-import type { MemoryCandidate } from './continuity.ts';
+import type { MemoryCandidate, MemoryRecord } from './continuity.ts';
+import { memoryStale } from './continuity.ts';
+import { recordDiscoveryFailure, retryableDiscovery } from './discovery.ts';
+
+export function discoveryReviewItems(doc:StudioDocument,refs:StoryReference[],memory:MemoryRecord[]) {
+  return [
+    ...refs.filter(r=>visibleReference(r)&&r.discovery&&(r.discovery.status==='suggested'||discoveryStale(r,doc))).map(r=>({id:r.id,title:r.name,category:({character:'Character',location:'Location',lore:'Lore',plot:'Plot thread'} as Record<string,string>)[r.kind]??r.kind,destination:'reference' as const,time:r.updatedAt??r.discovery!.time,stale:discoveryStale(r,doc)})),
+    ...memory.filter(m=>m.status!=='dismissed'&&(m.status==='suggested'||memoryStale(m,doc))).map(m=>({id:m.id,title:m.title,category:`Story Memory · ${m.kind}`,destination:'memory' as const,time:m.time,stale:memoryStale(m,doc)}))
+  ].sort((a,b)=>b.time-a.time||a.title.localeCompare(b.title));
+}
 
 export interface AnalysisBinding { model: string; label: string; headers: Record<string, string>; capacity?:number; reserve?:number }
 export const discoveryMarkup = `<section id="settings-discovery" role="tabpanel" aria-labelledby="tab-discovery" hidden>
@@ -15,8 +24,11 @@ export const discoveryMarkup = `<section id="settings-discovery" role="tabpanel"
  <p class="small">Runs after 12 seconds of quiet writing, one excerpt at a time. Writing takes priority. Reopening or switching stories pauses detection until you enable it again.</p>
  <div class="dialog-actions"><button id="discovery-scan">Scan New / Changed Text</button><button id="discovery-stop">Stop Scan</button></div>
  <p id="discovery-status" class="small" role="status">Discovery is off.</p>
+ <p id="discovery-coverage" class="small">Coverage updates after writing settles.</p>
+ <details id="discovery-review" class="discovery-review" hidden><summary id="discovery-review-title">Saved Suggestions</summary><p class="small">These entries were saved in your story. Review is optional and does not unlock or restart detection.</p><div id="discovery-review-list"></div><p id="discovery-review-more" class="small" hidden></p></details>
+ <details id="discovery-skipped" class="discovery-review" hidden><summary>Skipped Excerpts & Suggestions</summary><p class="small">Invalid suggestions never become story facts. An unreadable response is retried once, then that excerpt is skipped while other excerpts continue. Review is optional.</p><p id="discovery-skipped-status" class="small"></p><div id="discovery-skipped-list"></div><button id="discovery-retry">Retry Skipped Excerpts</button></details>
  <p class="small">Discovery also proposes events, knowledge, secrets and excerpt summaries. Review them in Story Memory or character sheets. Suggestions remain provisional when used as context.</p>
- <button id="memory-open">Review Story Memory ↗</button><div id="context-settings"></div>
+ <div class="dialog-actions"><button id="discovery-references-open">Reference Sheets ↗</button><button id="memory-open">Story Memory ↗</button></div><div id="context-settings"></div>
 </section>`;
 
 export function readAnalysisBinding(value: unknown): AnalysisBinding | undefined {
@@ -33,7 +45,7 @@ export function readAnalysisBinding(value: unknown): AnalysisBinding | undefined
   return { model: v.model, label: v.label, headers, ...(v.capacity?{capacity:v.capacity}:{}),...(v.reserve?{reserve:v.reserve}:{}) };
 }
 
-export function setupDiscovery(options: { document: () => StudioDocument; busy: () => boolean; binding: () => AnalysisBinding; records: () => StoryReference[];
+export function setupDiscovery(options: { document: () => StudioDocument; busy: () => boolean; binding: () => AnalysisBinding; records: () => StoryReference[]; memoryRecords:()=>MemoryRecord[]; openReference:(id:string)=>void; openMemory:(id:string)=>void; openReferences:()=>void;
   apply: (anchor: string, candidates: DiscoveryCandidate[], provider: string, model: string) => number; memoryApply: (anchor:string, candidates:MemoryCandidate[], provider:string, model:string)=>number; memoryUses:(anchor:string)=>boolean; memoryBusy:()=>boolean; memoryCount:()=>number; changed: () => void; settings: () => void; refresh: () => void }) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   let binding: AnalysisBinding | undefined;
@@ -41,15 +53,31 @@ export function setupDiscovery(options: { document: () => StudioDocument; busy: 
   let scans: DiscoveryScan[] = [], automatic = false, requested = false, running = false, epoch = 0, controller: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let message = 'Discovery is off.', failed = false;
+  let lastIssues:{title:string;reason:string}[]=[];
+  let coverage:{checked:number;failed:number;pending:number}|undefined;
+  const attempts=new Map<string,number>();
   function render() {
     get('discovery-binding').textContent = binding?.label ?? 'Choose a connection for discovery.';
     get<HTMLInputElement>('discovery-auto').checked = automatic;
     get<HTMLButtonElement>('discovery-scan').disabled = !binding || running;
     get<HTMLButtonElement>('discovery-stop').disabled = !running && !automatic && !requested;
     get('discovery-status').textContent = message;
+    const discarded=scans.filter(s=>s.rejected||s.failure).length;
+    get('discovery-coverage').textContent=coverage?`${coverage.checked} excerpts checked · ${coverage.failed} failed · ${coverage.pending} awaiting analysis. Checked excerpts may contain discarded suggestions.`:'Coverage updates after writing settles.';
+    get('discovery-skipped').hidden=!discarded&&!lastIssues.length;
+    get('discovery-skipped-status').textContent=`${discarded} excerpts have skipped suggestions or failed responses. Retry is optional and uses the selected analysis connection. Showing up to 20 failed excerpts and the latest item diagnostics.`;
+    get<HTMLButtonElement>('discovery-retry').disabled=!binding||running||!discarded;
+    get('discovery-skipped-list').replaceChildren();for(const issue of lastIssues){const p=document.createElement('p');p.className='small';p.textContent=`${issue.title} — ${issue.reason}`;get('discovery-skipped-list').append(p);}
+    for(const scan of scans.filter(s=>s.failure).slice(-20)){const details=document.createElement('details'),summary=document.createElement('summary'),pre=document.createElement('pre');summary.textContent=`Skipped excerpt · ${scan.failure!.message}`;pre.className='context-prose';pre.textContent=`${scan.failure!.code}\n${scan.failure!.preview??'No text returned.'}`;details.append(summary,pre);get('discovery-skipped-list').append(details);}
+    const review=discoveryReviewItems(options.document(),options.records(),options.memoryRecords());
+    get('discovery-review').hidden=!review.length;get('discovery-review-title').textContent=`Saved Suggestions · ${review.length}`;
+    get('discovery-review-list').replaceChildren();
+    for(const item of review.slice(0,20)){const button=document.createElement('button'),title=document.createElement('strong'),label=document.createElement('span');button.className='discovery-review-entry';title.textContent=item.title;label.textContent=`${item.category}${item.stale?' · Source changed':''} ↗`;button.append(title,label);button.onclick=()=>item.destination==='reference'?options.openReference(item.id):options.openMemory(item.id);get('discovery-review-list').append(button);}
+    get('discovery-review-more').hidden=review.length<=20;get('discovery-review-more').textContent=`Showing the latest 20 of ${review.length}. Browse all entries in Reference Sheets or Story Memory below.`;
     const suggested = options.records().filter(r => visibleReference(r) && r.discovery && (r.discovery.status === 'suggested' || discoveryStale(r, options.document()))).length + options.memoryCount();
-    get('discovery-summary').dataset.destination = failed || !suggested ? 'settings' : 'review';
-    get('discovery-summary').textContent = failed ? 'Discovery paused · check settings ↗' : suggested ? `${suggested} discoveries to review ↗` : running ? 'Discovering story details…' : automatic ? 'Story Discovery · automatic ↗' : 'Story Discovery ↗';
+    const failures=scans.filter(s=>s.failure).length;
+    get('discovery-summary').dataset.destination = failed || failures || !suggested ? 'settings' : 'review';
+    get('discovery-summary').textContent = failed ? 'Discovery paused · check settings ↗' : failures ? `${failures} excerpts skipped · ${automatic?'automatic on':'review'} ↗` : suggested ? `${suggested} discoveries to review ↗` : running ? 'Discovering story details…' : automatic ? 'Story Discovery · automatic ↗' : 'Story Discovery ↗';
   }
   function cancel() { epoch++; controller?.abort(); controller = undefined; clearTimeout(timer); running = false; }
   function schedule(delay = 12000) { clearTimeout(timer); if (automatic || requested) timer = setTimeout(() => { void run(); }, delay); }
@@ -58,40 +86,51 @@ export function setupDiscovery(options: { document: () => StudioDocument; busy: 
     if (options.busy() || options.memoryBusy() || document.hidden) { schedule(); return; }
     const doc = options.document(), generation = epoch, selected = structuredClone(binding);
     running = true; message = 'Checking changed passages…'; render();
-    let sourceId = '';
+    let sourceId = '', pendingKey='', pendingHash='';
+    let responseFailure:{code:string;message:string;preview?:string}|undefined;
     try {
       const remaining=(selected.capacity??32768)-(selected.reserve??8192)-new TextEncoder().encode(discoveryInstructions).length-512;
       if(remaining<768)throw new Error('The analysis model budget cannot fit the extraction instructions. Choose a larger capacity in Writing Context, then bind the analysis model again.');
       const chunks = discoveryChunks(doc,Math.floor(remaining/3)), keys = new Set(chunks.map(c => c.key));
       scans = scans.filter(s => keys.has(s.key));
       let next: typeof chunks[number] | undefined, hash = '';
+      coverage={checked:0,failed:0,pending:0};
       for (const chunk of chunks) {
         const currentHash = await discoveryHash(JSON.stringify(doc.state.doc.slice(chunk.from, chunk.to).toJSON()));
         if (generation !== epoch || options.document() !== doc) return;
-        if (!scans.some(s => s.key === chunk.key && s.hash === currentHash)) { next = chunk; hash = currentHash; break; }
+        const receipt=scans.find(s=>s.key===chunk.key&&s.hash===currentHash);
+        if(receipt) { if(receipt.failure)coverage.failed++;else coverage.checked++; }
+        else {coverage.pending++;if(!next){next=chunk;hash=currentHash;}}
       }
-      if (!next) { requested = false; message = automatic ? 'Up to date · watching for changes.' : 'Scan complete. Enable Automatic to watch future writing.'; return; }
+      if (!next) { requested = false;const discarded=scans.filter(s=>s.rejected||s.failure).length;message = `${automatic?'Scan complete · automatic detection is watching for changes.':'Scan complete. Enable Automatic to watch future writing.'}${discarded?` ${discarded} ${discarded===1?'excerpt had':'excerpts had'} skipped suggestions or failed responses; details below. Review and retry are optional.`:''}`; return; }
+      pendingKey=next.key;pendingHash=hash;
       const anchor = doc.anchor(next.from, next.to)!; sourceId = anchor.id;
       controller = new AbortController(); message = `Analyzing with ${selected.label}…`; render();
-      const response = await fetch('/api/discover', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-SRP-Request':'studio', ...selected.headers }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]), body: JSON.stringify({ model: selected.model, text: next.text }) });
+      const response = await fetch('/api/discover', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-SRP-Request':'studio', ...selected.headers }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]), body: JSON.stringify({ model: selected.model, text: next.text, outputTokens:selected.reserve??8192 }) });
       if (response.status === 409) { message = 'Waiting for writing to finish…'; schedule(); return; }
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Discovery could not finish.');
+      if (!response.ok) { responseFailure={code:typeof result.code==='string'?result.code.slice(0,80):'connection_error',message:String(result.error||'Discovery could not finish.').slice(0,400),...(typeof result.preview==='string'?{preview:result.preview.slice(0,1200)}:{})};throw new Error(responseFailure.message); }
       if (generation !== epoch || options.document() !== doc || !doc.range(sourceId)) return;
       if (options.busy() || options.memoryBusy()) { message = 'Waiting for writing or reference edits to finish…'; schedule(); return; }
       const candidates = parseDiscoveries(JSON.stringify(result), next.text);
       const memories = parseMemory(JSON.stringify(result), next.text);
       const added = options.apply(sourceId, candidates, selected.headers['X-SRP-Provider'], selected.model) + options.memoryApply(sourceId,memories,selected.headers['X-SRP-Provider'],selected.model);
-      if(Number.isInteger(result.rejected)&&result.rejected>0) {
-        automatic=requested=false;failed=true;options.changed();options.refresh();
-        message=`${added} evidence-linked suggestions saved; ${result.rejected} invalid or untraceable items discarded. Detection paused. Review the saved suggestions, or retry with another analysis model.`;return;
-      }
-      scans = [...scans.filter(s => s.key !== next!.key), { key: next.key, hash }].slice(-20000);
+      const rejected=Number.isInteger(result.rejected)&&result.rejected>0?result.rejected:0;
+      scans = recordDiscoveryScan(scans,next.key,hash,rejected);
+      attempts.delete(`${next.key}:${hash}`);coverage.checked++;coverage.pending--;
+      if(rejected){lastIssues=(Array.isArray(result.issues)?result.issues:[]).slice(0,24).filter((i:any)=>typeof i?.title==='string'&&typeof i.reason==='string').map((i:any)=>({title:i.title.slice(0,120),reason:i.reason.slice(0,300)}));}
+      else if(!scans.some(s=>s.rejected))lastIssues=[];
       options.changed(); options.refresh();
-      message = added ? `${added} new suggestions · review in X-Ray or reference sheets.` : 'Excerpt checked · no new references.';
+      message = rejected?`Saved ${added} new ${added===1?'suggestion':'suggestions'}; discarded ${rejected} invalid or untraceable ${rejected===1?'item':'items'}. ${automatic?'Automatic detection remains on.':'The scan will continue.'} This unchanged excerpt will not be retried automatically.`:added ? `${added} new ${added===1?'suggestion':'suggestions'} saved. Open Saved Suggestions below to review.` : 'Excerpt checked · no new suggestions.';
       schedule(1500);
     } catch (error) {
       if (generation !== epoch) return;
+      if(responseFailure && retryableDiscovery(responseFailure.code) && pendingKey && doc.range(sourceId)) {
+        const id=`${pendingKey}:${pendingHash}`, tries=(attempts.get(id)??0)+1;attempts.set(id,tries);
+        if(tries<2){message='Unreadable analysis response · retrying this excerpt once.';schedule(3000);}
+        else {scans=recordDiscoveryFailure(scans,pendingKey,pendingHash,responseFailure);attempts.delete(id);if(coverage){coverage.failed++;coverage.pending--;}options.changed();message='This excerpt could not be analyzed after two attempts. Other excerpts will continue; details are saved below.';schedule(1500);}
+        return;
+      }
       automatic = requested = false;
       failed = true;
       message = `${error instanceof Error ? error.message : 'Discovery could not finish.'} Detection paused; your writing is unchanged.`;
@@ -103,21 +142,23 @@ export function setupDiscovery(options: { document: () => StudioDocument; busy: 
   get('discovery-bind').onclick = () => {
     try {
       const next = readAnalysisBinding(options.binding()); if (!next) throw new Error('Select a connected writing model first.');
-      cancel(); automatic = requested = false; failed = false; binding = next;
+      cancel(); attempts.clear();coverage=undefined;automatic = requested = false; failed = false; binding = next;
       try { localStorage.setItem('srp.discovery.model.v1', JSON.stringify(binding)); } catch { /* Usable for this session. */ }
       message = 'Analysis model selected. Enable Automatic or scan this story when ready.';
     } catch (error) { message = (error as Error).message; }
     render();
   };
   get('discovery-connection').onclick = options.settings;
+  get('discovery-references-open').onclick=options.openReferences;
   get('discovery-auto').onchange = () => {
     cancel(); automatic = get<HTMLInputElement>('discovery-auto').checked && !!binding; requested = false; failed = false;
     message = automatic ? 'Automatic detection enabled for this story.' : binding ? 'Automatic detection paused.' : 'Choose an analysis model first.'; render(); schedule();
   };
   get('discovery-scan').onclick = () => { if (!binding) return; failed = false; requested = true; message = 'Scanning new and changed passages…'; render(); schedule(0); };
+  get('discovery-retry').onclick=()=>{if(!binding||running)return;scans=retryDiscardedScans(scans);attempts.clear();coverage=undefined;lastIssues=[];options.changed();failed=false;requested=true;message='Retrying skipped excerpts…';render();schedule(0);};
   get('discovery-stop').onclick = () => { cancel(); automatic = requested = false; message = 'Discovery stopped. Saved suggestions remain available.'; render(); };
   render();
-  return { refresh: render, snapshot: () => structuredClone(scans), load(value: DiscoveryScan[] = []) { cancel(); scans = structuredClone(value); automatic = requested = failed = false; message = 'Discovery is off. Enable it for this story when ready.'; render(); },
-    edited() { cancel(); if (automatic || requested) { message = 'Waiting for writing to settle…'; schedule(); } render(); },
+  return { refresh: render, snapshot: () => structuredClone(scans), load(value: DiscoveryScan[] = []) { cancel(); scans = structuredClone(value);attempts.clear();coverage=undefined;lastIssues=[];automatic = requested = failed = false;get<HTMLDetailsElement>('discovery-review').open=false;message = 'Discovery is off. Enable it for this story when ready.'; render(); },
+    edited() { cancel(); coverage=undefined;if (automatic || requested) { message = 'Waiting for writing to settle…'; schedule(); } render(); },
     writing() { cancel(); if (automatic || requested) message = 'Discovery is waiting for writing to finish…'; render(); schedule(); }, stop() { cancel(); automatic = requested = false; render(); } };
 }

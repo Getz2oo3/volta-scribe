@@ -89,8 +89,10 @@ test('partial extraction preserves only independently validated suggestions and 
   const m={kind:'secret',title:'Hidden key',text:'Megan hid the key.',quote:source,certainty:'established',characters:['Megan','Fran'],knowledge:[{character:'Fran',state:'does not know',quote:'Fran did not know about the key.'}]};
   const result=parseAnalysis(JSON.stringify({candidates:[c,{...c,quote:'Megan found the key.'}],memory:[m,{...m,knowledge:[...m.knowledge,{...m.knowledge[0],state:'knows'}]}]}),source);
   assert.equal(result.candidates.length,1);assert.equal(result.memory.length,1);assert.equal(result.rejected,2);
+  assert.equal(result.issues.length,2);assert.equal(result.issues[0].title,'Megan');assert.match(result.issues[0].reason,/exact, unambiguous/);assert.doesNotMatch(result.issues[0].reason,/No records were added/);assert.match(result.issues[1].reason,/one knowledge state/);
   assert.throws(()=>parseAnalysis('{"candidates": []',source),/valid discovery JSON/);
-  assert.throws(()=>parseAnalysis(JSON.stringify({candidates:[{...c,mention:'unknown'}]}),source),/No suggestions/);
+  const rejected=parseAnalysis(JSON.stringify({candidates:[{...c,mention:'unknown'}]}),source);
+  assert.deepEqual(rejected.candidates,[]);assert.deepEqual(rejected.memory,[]);assert.equal(rejected.rejected,1);assert.equal(rejected.issues.length,1);
 });
 
 test('future evidence does not supersede earlier knowledge; invalid update chains are rejected',()=>{

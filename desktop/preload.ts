@@ -1,5 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron';
 contextBridge.exposeInMainWorld('desktop', {
+  appInfo: () => ipcRenderer.invoke('studio:app-info'),
+  copyVersionInfo: () => ipcRenderer.invoke('studio:copy-version'),
+  onHelp: (handler: (action: 'about' | 'report') => void) => {
+    ipcRenderer.on('studio:help', (_event, action) => { if (action === 'about' || action === 'report') handler(action); });
+  },
   openExternal: (url: string) => ipcRenderer.invoke('studio:external', url),
   saveFile: (name: string, content: string) => ipcRenderer.invoke('studio:save-file', name, content),
   openBackup: () => ipcRenderer.invoke('studio:open-backup'),

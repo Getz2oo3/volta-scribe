@@ -1,10 +1,23 @@
-import { app, BrowserWindow, protocol, net, ipcMain, dialog, shell, utilityProcess, Menu } from 'electron';
+import { app, BrowserWindow, protocol, net, ipcMain, dialog, shell, utilityProcess, Menu, clipboard } from 'electron';
 import type { IpcMainInvokeEvent, IpcMainEvent, UtilityProcess, MenuItemConstructorOptions } from 'electron';
 import { join, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
+import { release, platform, arch } from 'node:os';
+import { versionInformation } from '../src/bug-report.ts';
+import { DiagnosticEvents, diagnosticArea } from '../src/diagnostics.ts';
+import type { AppInfo } from '../src/bug-report.ts';
 import { trustedPage, externalLink, assetPath, studioOrigin } from './policy.ts';
+
+declare const __SRP_BUILD__: { id: string; date: string };
+const diagnosticEvents = new DiagnosticEvents();
+let serviceRunning = false;
+const appInfo = (): AppInfo => ({ version: app.getVersion(), build: __SRP_BUILD__.id, builtAt: __SRP_BUILD__.date, os: `${platform()} ${release()} (${arch()})`, runtime: {
+  electron: process.versions.electron, chromium: process.versions.chrome, node: process.versions.node, packaged: app.isPackaged,
+  uptime_seconds: Math.round(process.uptime()), main_memory_mb: Math.round(process.memoryUsage().rss / 1048576),
+  local_service: serviceRunning ? 'running' : 'stopped', events: diagnosticEvents.snapshot(),
+} });
 
 app.setName('Simple RolePlay');
 const development = !app.isPackaged && process.env.SRP_DESKTOP_DEV === '1';
@@ -23,6 +36,7 @@ async function bootService() {
     const timer = setTimeout(() => reject(new Error('The local service took too long to start.')), 15000);
     service.once('message', message => { clearTimeout(timer); message.ready ? resolve(message.ready) : reject(new Error(message.error || 'Local service failed.')); });
     service.on('exit', () => {
+      serviceRunning = false; if (!stopping) diagnosticEvents.record('service-unavailable');
       clearTimeout(timer); reject(new Error('Local service exited before startup.'));
       if (!stopping && window && !window.isDestroyed()) void dialog.showMessageBox(window, { type: 'error', title: 'Local service stopped', message: 'Your open writing is still in the window.', detail: 'Export a backup of the open draft before closing. Restart Simple RolePlay to reconnect local storage.', buttons: ['Return to writing'] });
     });
@@ -40,6 +54,7 @@ function requestClose() {
 async function run() {
   await app.whenReady(); await mkdir(dataRoot, { recursive: true });
   const backend = await bootService();
+  serviceRunning = true;
   protocol.handle('srp', async request => {
     if (!trustedPage(request.url)) return new Response('Not found', { status: 404 });
     const url = new URL(request.url);
@@ -48,8 +63,9 @@ async function run() {
         const headers = new Headers(request.headers); headers.delete('host'); headers.set('X-SRP-Desktop-Token', token); headers.set('Origin', studioOrigin);
         const body = ['GET', 'HEAD'].includes(request.method) ? undefined : Buffer.from(await request.arrayBuffer());
         const response = await fetch(backend + url.pathname + url.search, { method: request.method, headers, body, signal: request.signal, redirect: 'error' });
+        if (response.status >= 400) diagnosticEvents.record('http-failure', diagnosticArea(url.pathname), response.status);
         return new Response(response.body, { status: response.status, headers: response.headers });
-      } catch { return Response.json({ error: 'The local service is unavailable. Your open draft can still be exported.' }, { status: 503 }); }
+      } catch { if (!request.signal.aborted) diagnosticEvents.record('service-unavailable', diagnosticArea(url.pathname)); return Response.json({ error: 'The local service is unavailable. Your open draft can still be exported.' }, { status: 503 }); }
     }
     if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
     try {
@@ -57,7 +73,7 @@ async function run() {
       if (development) response = await net.fetch(`http://127.0.0.1:5174${url.pathname}${url.search}`);
       else response = await net.fetch(pathToFileURL(assetPath(join(__dirname, '../dist'), url.pathname)).href);
       const headers = new Headers(response.headers);
-      headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'${development ? " 'unsafe-inline'" : ''}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'${development ? ' ws://127.0.0.1:5174' : ''}; object-src 'none'; base-uri 'none'; frame-src 'none'`);
+      headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'${development ? " 'unsafe-inline'" : ''}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.web3forms.com${development ? ' ws://127.0.0.1:5174' : ''}; object-src 'none'; base-uri 'none'; frame-src 'none'`);
       return new Response(response.body, { status: response.status, headers });
     } catch { return new Response('Not found', { status: 404 }); }
   });
@@ -95,6 +111,8 @@ async function run() {
     else void closeFailed(typeof result?.error === 'string' ? result.error.slice(0, 500) : 'Finish or discard the open reference edits before closing.');
   });
   ipcMain.handle('studio:external', async (event, url) => { requireSender(event); if (typeof url !== 'string' || !externalLink(url)) throw new Error('Unsupported external link.'); await shell.openExternal(url); });
+  ipcMain.handle('studio:app-info', event => { requireSender(event); return appInfo(); });
+  ipcMain.handle('studio:copy-version', async event => { requireSender(event); await clipboard.writeText(versionInformation(appInfo())); });
   ipcMain.handle('studio:save-file', async (event, name, content) => {
     requireSender(event); if (typeof name !== 'string' || typeof content !== 'string' || content.length > 140 * 1024 * 1024) throw new Error('Invalid export.');
     const result = await dialog.showSaveDialog(window!, { defaultPath: basename(name), filters: [{ name: name.endsWith('.txt') ? 'Text manuscript' : 'Story backup', extensions: name.endsWith('.txt') ? ['txt'] : ['json'] }] });
@@ -110,6 +128,10 @@ async function run() {
     { label: 'File', submenu: [{ label: 'Close', accelerator: 'Alt+F4', click: () => window?.close() }] },
     { label: 'Edit', submenu: [{ label: 'Undo', accelerator: 'CommandOrControl+Z', click: () => edit('undo') }, { label: 'Redo', accelerator: 'CommandOrControl+Y', click: () => edit('redo') }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
     { label: 'View', submenu: [{ role: 'togglefullscreen' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, ...(!app.isPackaged ? [{ role: 'reload' as const }, { role: 'toggleDevTools' as const }] : [])] },
+    { label: 'Help', submenu: [
+      { label: 'About Simple RolePlay', click: () => window?.webContents.send('studio:help', 'about') },
+      { label: 'Submit Bug Report…', click: () => window?.webContents.send('studio:help', 'report') },
+    ] },
   ]));
   await window.loadURL(`${studioOrigin}/`); window.show();
 }

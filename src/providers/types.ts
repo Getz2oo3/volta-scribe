@@ -14,6 +14,7 @@ export interface ContinuationRequest {
   manuscript: string;
   contextTruncated?: boolean;
   memoryContext?: string;
+  outputTokens?: number;
   notes?: string;
   length: ContributionLength;
   reasoning?: ReasoningOption | 'default';
@@ -37,6 +38,7 @@ export interface Provider {
   readonly id: string;
   readonly capabilities: { streaming: true; cancellation: true; temperature: boolean; outputLimit: boolean };
   models(signal: AbortSignal): Promise<Model[]>;
+  countTokens?(model:string,system:string,manuscript:string,signal:AbortSignal):Promise<number>;
   generate(request: ContinuationRequest): AsyncIterable<GenerationEvent>;
 }
 export class ProviderError extends Error {

@@ -6,12 +6,27 @@ import { readSSE } from './sse.ts';
 
 /** LM Studio's native API exposes per-model reasoning controls and progress events. */
 export class LmStudioProvider extends HttpProvider {
+  private tokenOptions:Omit<HttpOptions,'id'>;
   constructor(options: Omit<HttpOptions, 'id'>) {
     const url = new URL(options.baseUrl);
     // Accept the existing /v1 configuration, a server root, or the native API base.
     const path = url.pathname.replace(/\/$/, '');
     url.pathname = path.endsWith('/api/v1') ? path : `${path.replace(/\/v1$/, '')}/api/v1`;
     super({ ...options, id: 'lm-studio', baseUrl: url.href });
+    this.tokenOptions=options;
+  }
+  async countTokens(model:string,system:string,manuscript:string,signal:AbortSignal):Promise<number> {
+    const { LMStudioClient, Chat } = await import('@lmstudio/sdk');
+    const url=new URL(this.tokenOptions.baseUrl);url.protocol=url.protocol==='https:'?'wss:':'ws:';url.pathname=url.pathname.replace(/\/(?:api\/v1|v1)\/?$/,'');
+    const token=await this.tokenOptions.token?.();signal.throwIfAborted();
+    await using client=new LMStudioClient({baseUrl:url.href.replace(/\/$/,''),apiToken:token||undefined,logger:{debug(){},info(){},warn(){},error(){}}});
+    // A dynamic handle only addresses an already loaded model. Counting must not load
+    // another model or silently change the user's selected instance/configuration.
+    const handle=client.llm.createDynamicHandle(model);
+    const count=async()=>handle.countTokens(await handle.applyPromptTemplate(Chat.from([{role:'system',content:system},{role:'user',content:manuscript}])));
+    let abort:()=>void=()=>{};
+    try {return await Promise.race([count(),new Promise<never>((_,reject)=>{abort=()=>reject(signal.reason);signal.addEventListener('abort',abort,{once:true});if(signal.aborted)abort();})]);}
+    finally {signal.removeEventListener('abort',abort);}
   }
 
   override async models(signal: AbortSignal): Promise<Model[]> {
@@ -40,7 +55,7 @@ export class LmStudioProvider extends HttpProvider {
       }
       const response = await this.request('chat', input.signal, {
         model: input.model, input: input.manuscript, system_prompt: instructions(input),
-        stream: true, store: false, ...(choice === 'default' ? {} : { reasoning: choice }),
+        stream: true, store: false, ...(input.outputTokens?{max_output_tokens:input.outputTokens}:{}), ...(choice === 'default' ? {} : { reasoning: choice }),
       });
       if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
         await response.body?.cancel();
@@ -68,7 +83,7 @@ export class LmStudioProvider extends HttpProvider {
           if (event.result.output.some((part: any) => part.type === 'tool_call')) throw new ProviderError('unsupported_output', 'The model requested a tool instead of story prose. No tools are enabled.');
           if (!hasProse) throw new ProviderError('empty_output', 'The model finished without story text. Try turning thinking off, or choose another model.');
           // chat.end repeats the full response; never append it a second time.
-          yield { type: 'complete', reason: 'stop' }; return;
+          yield { type: 'complete', reason: input.outputTokens && event.result.stats?.total_output_tokens>=input.outputTokens ? 'length' : 'stop' }; return;
         }
       }
       if (input.signal.aborted) { yield { type: 'interrupted' }; return; }

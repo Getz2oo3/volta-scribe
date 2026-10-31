@@ -25,6 +25,8 @@ import { searchPlugin, setupSearch, findMarkup } from './editor/search.ts';
 import { setupReferences, referencesMarkup } from './references.ts';
 import { newPassage } from './editor/passages.ts';
 import { saveDownload } from './desktop.ts';
+import { setupHelp } from './help.ts';
+import { rendererDiagnostics } from './diagnostics.ts';
 import type { PassageEdit } from './providers/editing.ts';
 import type { TextAnchor } from './editor/ranges.ts';
 import { selectionToolsMarkup, setupSelectionTools } from './selection-tools.ts';
@@ -36,6 +38,9 @@ import { discoveryMarkup, setupDiscovery } from './discovery-controls.ts';
 import { discoveryStale, visibleReference } from './discovery.ts';
 import { assembleContext } from './retrieval.ts';
 import type { ContextReport } from './retrieval.ts';
+import { ReplayGuard } from './replay-guard.ts';
+import { fitMeasuredContext } from './context-budget.ts';
+import { instructions } from './providers/types.ts';
 import { memoryMarkup, setupMemory } from './continuity-controls.ts';
 import { memoryStale } from './continuity.ts';
 import { contextMarkup, setupContextControls } from './context-controls.ts';
@@ -426,6 +431,21 @@ const connection = setupConnection(ready => {
   updateThinking();
   if (ready) void loadModels();
 }, () => openSettings('connection'), modelPreferences);
+setupHelp(() => ({
+  provider: (el<HTMLSelectElement>('provider').value === 'api'
+    ? el<HTMLSelectElement>('api-preset').selectedOptions[0]?.textContent
+    : el<HTMLSelectElement>('provider').selectedOptions[0]?.textContent) ?? 'Not selected',
+  model: (el<HTMLSelectElement>('model').value || 'Not selected').slice(0, 300),
+}), () => ({
+  storage: !saving ? 'initializing' : saving.error ? 'save-error' : saving.dirty ? 'unsaved-changes' : 'ready',
+  connection_ready: connection.ready(), model_selected: !!el<HTMLSelectElement>('model').value,
+  catalog_loading: catalogLoading, available_models: availableModels.length, writing_active: !!current,
+  automatic_handoff: handoff.mode === 'automatic', handoff_paused: handoff.paused,
+  automatic_discovery: el<HTMLInputElement>('discovery-auto').checked,
+  document_characters: manuscript.text.length, document_blocks: manuscript.state.doc.childCount,
+  theme: document.body.dataset.theme === 'paper' ? 'paper' : 'midnight', focus_mode: document.body.classList.contains('focus-mode'),
+  viewport_width: innerWidth, viewport_height: innerHeight, pixel_ratio: devicePixelRatio,
+}));
 async function loadModels() {
   const request = ++modelRequest;
   catalogController?.abort();
@@ -446,7 +466,7 @@ async function loadModels() {
     if (previous && availableModels.some(model => model.id === previous)) select.value = previous;
     updateThinking();
     el('connection-status').textContent = select.value ? 'Ready to write · model choice remembered on this browser.' : previous ? 'Your saved model is unavailable on this connection. Choose another model.' : data.models.length ? 'Choose a model once; this browser will remember it for this connection.' : 'No models are available on this connection.';
-  } catch (error) { if (request === modelRequest) el('connection-status').textContent = error instanceof Error ? error.message : 'Could not connect.'; }
+  } catch (error) { if (request === modelRequest) { if (!controller.signal.aborted) rendererDiagnostics.record('model-list-failed', 'connection'); el('connection-status').textContent = error instanceof Error ? error.message : 'Could not connect.'; } }
   finally { if (request === modelRequest) { catalogLoading = false; el('connect').removeAttribute('disabled'); } }
 }
 el('connect').onclick = () => { void loadModels(); };
@@ -494,8 +514,8 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
   if (!model) { openSettings('connection'); el('activity').textContent = 'Choose your writing partner in Settings → AI connection.'; el('connect').focus(); return; }
   let passageInstructions: string;
   try { passageInstructions = applicableInstructions(references.snapshot(), manuscript); } catch (error) { el('activity').textContent = (error as Error).message; return; }
-  let context:ReturnType<typeof buildWritingContext>;
-  try { context=buildWritingContext(model,passageInstructions); } catch(error){el('activity').textContent=(error as Error).message;return;}
+  let context:Awaited<ReturnType<typeof buildWritingContext>>;
+  try { context=await buildWritingContext(model,passageInstructions); } catch(error){el('activity').textContent=(error as Error).message;return;}
   const run = { id: `turn-${++generationNumber}`, controller: new AbortController(), phase: 'Connecting to model', context: context.report, record: startRecord('Continue', passageInstructions, undefined, context.report) };
   const writingSnapshot = writingControls.snapshot();
   resetThinking();
@@ -509,10 +529,11 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
   }, 125_000, 605_000);
   let completed = false;
   let hasProse = false;
+  const replay=new ReplayGuard(text);
   try {
     const response = await fetch('/api/continue', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-SRP-Request': 'studio', ...connection.headers() }, signal: run.controller.signal,
-      body: JSON.stringify({ manuscript: context.manuscript, memoryContext:context.memoryContext, contextTruncated: true, model, notes: el<HTMLTextAreaElement>('story-notes').value, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
+      body: JSON.stringify({ manuscript: context.manuscript, memoryContext:context.memoryContext, outputTokens:context.report.reserve, contextTruncated: true, model, notes: el<HTMLTextAreaElement>('story-notes').value, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
         writing: writingSnapshot.writing, direction: writingSnapshot.direction, passageInstructions,
         collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
       }),
@@ -531,12 +552,14 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
       if (event.type === 'thinking') addThinking(event);
       if (event.type === 'text') {
         run.record.output += event.text;
+        if(replay.push(event.text)){stopWriting('Stopped: the model repeated a long passage from your manuscript. Partial prose is retained; received output is in AI History.');markChanged();break;}
         hasProse ||= !!event.text.trim();
         run.phase = 'AI writing'; manuscript.append(run.id, event.text); showActivity();
       }
       if (event.type === 'error') throw new Error(event.message);
       if (event.type === 'interrupted') { run.record.status = 'interrupted'; throw new Error('The provider stopped before completion. Partial prose is retained.'); }
       if (event.type === 'complete') {
+        if(replay.push('',true)){stopWriting('Stopped: the model repeated a long passage from your manuscript. Partial prose is retained; received output is in AI History.');markChanged();break;}
         if (!hasProse) throw new Error('The model finished without story text. Try another thinking setting or model.');
         completed = true;
         run.record.status = event.reason === 'stop' ? 'completed' : 'interrupted';
@@ -548,6 +571,7 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
     if (current === run && !completed) throw new Error('Connection ended early. Partial prose is retained.');
   } catch (error) {
     if (current === run && !run.controller.signal.aborted) {
+      rendererDiagnostics.record('continuation-failed', 'writing');
       if (run.record.status === 'running') run.record.status = 'failed';
       handoff.pause(); updateHandoffControls();
       el('activity').textContent = error instanceof Error ? error.message : 'Generation failed. Partial prose is retained.';
@@ -576,8 +600,8 @@ async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: Pas
   const settings = writingControls.snapshot();
   let passageInstructions: string;
   try { passageInstructions = applicableInstructions(references.snapshot(), source, range ?? { from: found!.pos, to: found!.pos + found!.node.nodeSize }); } catch (error) { el('activity').textContent = (error as Error).message; return; }
-  let context:ReturnType<typeof buildWritingContext>;
-  try { context=buildWritingContext(model,passageInstructions,edit,range??{from:found!.pos+1,to:found!.pos+found!.node.nodeSize-1}); } catch(error){el('activity').textContent=(error as Error).message;return;}
+  let context:Awaited<ReturnType<typeof buildWritingContext>>;
+  try { context=await buildWritingContext(model,passageInstructions,edit,range??{from:found!.pos+1,to:found!.pos+found!.node.nodeSize-1}); } catch(error){el('activity').textContent=(error as Error).message;return;}
   Object.assign(edit,context.edit);
   const run = { id: `revision-${++generationNumber}`, controller: new AbortController(), phase: `${editActions[action].label} · preparing revision`, context: context.report, ...('node' in target ? { target } : { rangeId: target.id }) };
   const record = startRecord(`${selected ? 'Selection' : 'Paragraph'} · ${editActions[action].label}`, passageInstructions, edit, context.report);
@@ -589,7 +613,7 @@ async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: Pas
   try {
     const response = await fetch('/api/continue', { method: 'POST', signal: run.controller.signal,
       headers: { 'Content-Type': 'application/json', 'X-SRP-Request': 'studio', ...connection.headers() },
-      body: JSON.stringify({ model, manuscript: edit.text, memoryContext:context.memoryContext, contextTruncated: true, edit, passageInstructions, notes: el<HTMLTextAreaElement>('story-notes').value,
+      body: JSON.stringify({ model, manuscript: edit.text, memoryContext:context.memoryContext, outputTokens:context.report.reserve, contextTruncated: true, edit, passageInstructions, notes: el<HTMLTextAreaElement>('story-notes').value,
         length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value, writing: settings.writing,
         collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value } }),
     });
@@ -628,6 +652,7 @@ async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: Pas
     } else { selectionTools.preview(target.id, result, editActions[action].label, record.id); el('activity').textContent = 'Your selected-text alternative is ready to review.'; }
   } catch (error) {
     if (record.status === 'running') { record.status = run.controller.signal.aborted ? 'interrupted' : 'failed'; markChanged(); }
+    if (!run.controller.signal.aborted) rendererDiagnostics.record('revision-failed', 'writing');
     if (current === run && !run.controller.signal.aborted) el('activity').textContent = `${error instanceof Error ? error.message : 'Revision failed.'} The paragraph is unchanged.`;
   } finally {
     watchdog.dispose();
@@ -642,7 +667,9 @@ const pinnedNotes = setupPinnedNotes({ document: () => manuscript, records: () =
 memory=setupMemory({document:()=>manuscript,references:()=>references.snapshot(),changed:()=>{markChanged();discovery?.refresh();},focus:()=>view.focus(),canOpen:()=>{if(references.hasUnsaved()){el('reference-status').textContent='Save or discard your reference changes before opening Story Memory.';return false;}return true;}});
 contextControls=setupContextControls({identity:()=>JSON.stringify({...connection.identity(),model:el<HTMLSelectElement>('model').value}),model:()=>availableModels.find(m=>m.id===el<HTMLSelectElement>('model').value),openMemory:id=>{void memory.open(undefined,id);},openReference:id=>{void references.openRecord(id);}});
 el('memory-open').onclick=()=>{void memory.open();};
+el('reference-memory-open').onclick=()=>{void memory.open();};
 discovery = setupDiscovery({ document: () => manuscript, records: () => references.snapshot(), busy: () => !!current || references.hasUnsaved(),
+  memoryRecords:()=>memory.snapshot(),openReference:id=>{void references.openRecord(id);},openMemory:id=>{void memory.open(undefined,id);},openReferences:()=>references.open(),
   memoryApply:(anchor,candidates,provider,model)=>memory.apply(anchor,candidates,provider,model),memoryUses:id=>memory.uses(id),memoryBusy:()=>memory.hasUnsaved(),
   memoryCount:()=>memory.snapshot().filter(m=>m.status!=='dismissed'&&(m.status==='suggested'||memoryStale(m,manuscript))).length,
   apply: (anchor, candidates, provider, model) => references.discover(anchor, candidates, provider, model), changed: markChanged, refresh: () => xray.refresh(), settings: () => selectSettings('connection'),
@@ -667,16 +694,31 @@ function showGenerationHistory(id?: string) {
   if (id) requestAnimationFrame(() => el('generation-history-list').querySelector('details[open]')?.scrollIntoView({ block: 'start' }));
 } el('ai-controls').after(historyButton);
 el('generation-history-close').onclick = () => el<HTMLDialogElement>('generation-history').close();
-function buildWritingContext(model:string,passageInstructions:string,edit?:PassageEdit,target?:{from:number;to:number}) {
-  const settings=writingControls.snapshot();
-  return assembleContext(manuscript,references.snapshot(),memory.snapshot(),{model,manuscript:'',notes:el<HTMLTextAreaElement>('story-notes').value,length:el<HTMLSelectElement>('length').value as 'brief'|'balanced'|'detailed',writing:settings.writing,direction:edit?undefined:settings.direction,edit,passageInstructions,
-    collaboration:{mode:el<HTMLSelectElement>('collaboration-mode').value as 'roleplay'|'co-writing',humanCharacters:el<HTMLInputElement>('human-characters').value,aiCharacters:el<HTMLInputElement>('ai-characters').value},signal:new AbortController().signal},contextControls.config(),target);
+async function buildWritingContext(model:string,passageInstructions:string,edit?:PassageEdit,target?:{from:number;to:number}) {
+  const source=manuscript,revision=source.revision,settings=writingControls.snapshot(),config=contextControls.config();
+  const refs=references.snapshot(),memories=memory.snapshot(),headers=connection.headers();
+  const stateSignature=()=>JSON.stringify({connection:connection.headers(),model:el<HTMLSelectElement>('model').value,settings:writingControls.snapshot(),notes:el<HTMLTextAreaElement>('story-notes').value,thinking:el<HTMLSelectElement>('thinking').value,collaboration:[el<HTMLSelectElement>('collaboration-mode').value,el<HTMLInputElement>('human-characters').value,el<HTMLInputElement>('ai-characters').value],refs:references.snapshot(),memory:memory.snapshot(),config:contextControls.config()});
+  const signature=stateSignature();
+  const pending={id:`prepare-${++generationNumber}`,controller:new AbortController(),phase:'Preparing story context'};
+  current=pending;el('stop').hidden=false;el('continue').setAttribute('disabled','');showActivity();
+  const request={model,manuscript:'',notes:el<HTMLTextAreaElement>('story-notes').value,length:el<HTMLSelectElement>('length').value as 'brief'|'balanced'|'detailed',writing:settings.writing,direction:edit?undefined:settings.direction,edit,passageInstructions,
+    collaboration:{mode:el<HTMLSelectElement>('collaboration-mode').value as 'roleplay'|'co-writing',humanCharacters:el<HTMLInputElement>('human-characters').value,aiCharacters:el<HTMLInputElement>('ai-characters').value},signal:pending.controller.signal};
+  try {
+    const context=await fitMeasuredContext(scale=>assembleContext(source,refs,memories,request,config,target,scale),async candidate=>{
+      try {
+        const response=await fetch('/api/count-tokens',{method:'POST',headers:{'Content-Type':'application/json','X-SRP-Request':'studio',...headers},signal:AbortSignal.any([pending.controller.signal,AbortSignal.timeout(10000)]),body:JSON.stringify({model,system:instructions({...request,edit:candidate.edit,memoryContext:candidate.memoryContext,contextTruncated:true}),manuscript:candidate.manuscript})});
+        if(!response.ok)return;const result=await response.json();return result.supported?result.tokens:undefined;
+      }catch{pending.controller.signal.throwIfAborted();return;}
+    },pending.controller.signal);
+    if(current!==pending||manuscript!==source||source.revision!==revision||stateSignature()!==signature)throw new Error('The story or settings changed while preparing context. Continue again when ready.');
+    return context;
+  } finally {if(current===pending){current=null;el('stop').hidden=true;el('continue').removeAttribute('disabled');}}
 }
 function startRecord(action: string, passageInstructions: string, edit?: PassageEdit, context?: ContextReport): GenerationRecord {
   const settings = writingControls.snapshot();
   const record: GenerationRecord = { id: crypto.randomUUID(), time: Date.now(), sourceRevision: manuscript.revision, provider: connection.identity().provider,
     model: el<HTMLSelectElement>('model').value, action, status: 'running', output: '', sourceChanged: false, context,
-    settings: JSON.stringify({ writing: settings.writing, direction: edit ? undefined : settings.direction, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
+    settings: JSON.stringify({ outputTokens:context?.reserve, writing: settings.writing, direction: edit ? undefined : settings.direction, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
       collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
       passageInstructions, edit: edit ? { action: edit.action, scope: edit.scope, instruction: edit.instruction } : undefined }, null, 2) };
   generations.push(record); markChanged(); return record;
@@ -769,6 +811,7 @@ function openSavedStory(story: SavedStory) {
   updateOutline(); el('editor').scrollTop = 0; view.focus();
 }
 saving = new Autosave(snapshotStory, (message, failed) => {
+  if (failed) rendererDiagnostics.record('save-failed', 'storage');
   el('save-status').textContent = message; el('save-status').classList.toggle('save-failed', failed); el('save-retry').hidden = !failed;
   if (saving && !saving.dirty) dirty = false;
 }, storyRequest, id => { try { localStorage.setItem('srp.last-story.v1', id); } catch { /* Stories remain available in the library. */ } });

@@ -103,6 +103,7 @@ export function setupConnection(changed: (ready: boolean) => void, openSettings:
   window.addEventListener('focus', () => { if (!mutation) void refresh(); });
   void refresh(); render();
   return {
+    ready,
     identity: () => ({ provider: provider.value, profile: provider.value === 'chatgpt' ? selected : provider.value === 'api' ? apis.identity() : '' }),
     headers: (): Record<string, string> => ({ 'X-SRP-Provider': provider.value, ...(provider.value === 'chatgpt' ? { 'X-SRP-Profile': selected } : provider.value === 'api' ? apis.headers() : {}) }),
     requireReady: () => {

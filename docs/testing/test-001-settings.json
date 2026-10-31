@@ -1,0 +1,801 @@
+{
+  "test": "Large Manuscript Continuity Test #1",
+  "recordedOn": "2026-10-31",
+  "status": "Suspended by owner; incomplete",
+  "scope": "Recovered historical settings, not a current live configuration capture. No credentials or manuscript bodies included.",
+  "targetWords": 90000,
+  "actualWords": 40297,
+  "completedAiTurns": 29,
+  "build": {
+    "observedVersion": "0.4.3",
+    "platform": "Windows Electron",
+    "reviewRepositoryHead": "1e7f59871dd826782bdfcfaf4d4e31d5330ddfc7",
+    "reviewWorkingTreeDirty": true,
+    "installedBinaryHash": null,
+    "installedSourceCommit": null
+  },
+  "model": {
+    "displayName": "Qwen3.5 9B RolePlay Merged",
+    "id": "qwen3.5-9b-roleplay-merged",
+    "format": "GGUF",
+    "quantization": "Q8_0",
+    "displayedSizeGB": 9.53,
+    "loadedContextTokens": 32768,
+    "displayedParallel": 4,
+    "server": "http://127.0.0.1:1234",
+    "adapterRoute": "/api/v1/chat",
+    "lmStudioVersion": null,
+    "fileHash": null,
+    "fileRevision": null,
+    "samplingConfiguration": null,
+    "maximumGeneratedTokens": null,
+    "promptTemplate": null,
+    "hardwareConfiguration": null,
+    "source": "Request histories, run notes, and owner-supplied configuration screenshots"
+  },
+  "analysis": {
+    "provider": "lm-studio",
+    "model": "qwen3.5-9b-roleplay-merged",
+    "reasoningPolicy": "model default by reviewed adapter code; effective default unknown",
+    "automaticInitiallyEnabled": true,
+    "automaticAtFinalCheckpoint": false,
+    "quietDelayMs": 12000,
+    "manualRetry": "Re-enabled around 10,076 words; failed again",
+    "rawFailedResponsesCaptured": false
+  },
+  "unknownHistoricalSettings": [
+    "LM Studio sampling, penalties, seed and stop sequences",
+    "Model file revision and SHA-256",
+    "LM Studio version and actual analysis reasoning behavior",
+    "Enforced model output limit",
+    "GPU offload and KV-cache configuration",
+    "Host hardware and OS version",
+    "Initial transient Focus, X-Ray, panels, reasoning pane, zoom and display scaling",
+    "Exact bound analysis budget values separate from writing budget"
+  ],
+  "generationSettingsVariants": [
+    {
+      "id": 1,
+      "turns": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ],
+      "settings": {
+        "writing": {
+          "initiative": "balanced",
+          "pacing": "slow",
+          "creativity": "inventive",
+          "romance": "adult",
+          "violence": "unrestricted",
+          "style": "",
+          "boundaries": ""
+        },
+        "direction": "",
+        "length": "balanced",
+        "reasoning": "off",
+        "collaboration": {
+          "mode": "roleplay",
+          "humanCharacters": "Mara Venn, a municipal archivist.",
+          "aiCharacters": "Elias Rook, a harbor surveyor."
+        },
+        "passageInstructions": ""
+      }
+    },
+    {
+      "id": 2,
+      "turns": [
+        2
+      ],
+      "settings": {
+        "writing": {
+          "initiative": "balanced",
+          "pacing": "slow",
+          "creativity": "inventive",
+          "romance": "adult",
+          "violence": "unrestricted",
+          "style": "",
+          "boundaries": ""
+        },
+        "direction": "Write Elias Rook’s response to Mara’s question. Elias explains the survey plan in dialogue and acts only for himself. Do not write Mara’s dialogue, actions, thoughts, feelings, or decisions. Leave her next response to the human writer.",
+        "length": "balanced",
+        "reasoning": "off",
+        "collaboration": {
+          "mode": "roleplay",
+          "humanCharacters": "Mara Venn, a municipal archivist.",
+          "aiCharacters": "Elias Rook, a harbor surveyor."
+        },
+        "passageInstructions": ""
+      }
+    }
+  ],
+  "requests": [
+    {
+      "turn": 1,
+      "id": "2c2c1a01-93bf-4aec-89f4-75afde822559",
+      "timeUnixMs": 1793471331297,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 2,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 7702,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 2,
+      "id": "f2a0117c-afa4-4cf4-aba4-84691c9d4974",
+      "timeUnixMs": 1793471439184,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 2,
+      "context": {
+        "revision": 212,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 11425,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 3,
+      "id": "8aca996b-970b-48e9-950c-66f07725a33f",
+      "timeUnixMs": 1793471588715,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 980,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 20514,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 4,
+      "id": "e8d34c18-355e-4cd8-9756-5fb0ba075c34",
+      "timeUnixMs": 1793471733306,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 1441,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24422,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 5,
+      "id": "e253deac-8408-428c-b337-7737208b5674",
+      "timeUnixMs": 1793472112223,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 1745,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24401,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 6,
+      "id": "eeb5fa7b-b321-4296-ae72-55b005d6afea",
+      "timeUnixMs": 1793472186607,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 1918,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24437,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 7,
+      "id": "3236a50b-4857-4a80-b783-f04b5fbbf526",
+      "timeUnixMs": 1793472266409,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 2233,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24452,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 8,
+      "id": "7b2c8d1d-b040-4a66-a84b-53b83edd20c2",
+      "timeUnixMs": 1793472358447,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 2613,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24393,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 9,
+      "id": "70213ae5-d9fb-491d-8497-4c79551f935d",
+      "timeUnixMs": 1793472443584,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 3061,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24575,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 10,
+      "id": "c020198d-9727-45a6-9744-df2b5b510562",
+      "timeUnixMs": 1793472573270,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 3405,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24409,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 11,
+      "id": "9edc7bca-1ec9-43c8-879f-ee1760b3304b",
+      "timeUnixMs": 1793472679794,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 3666,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24575,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 12,
+      "id": "019319e4-f040-401e-ac37-2771639a4545",
+      "timeUnixMs": 1793472774186,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 3839,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24546,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 13,
+      "id": "c471c554-b1bc-449e-afab-9d18df2e85e9",
+      "timeUnixMs": 1793472872213,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 4039,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24553,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 14,
+      "id": "52065872-080f-4183-8749-2d93459162c6",
+      "timeUnixMs": 1793472976058,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 4244,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24544,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 15,
+      "id": "26eda8ef-acd6-4067-9896-5ae33a4523ef",
+      "timeUnixMs": 1793473067710,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 4716,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24548,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 16,
+      "id": "4847da1f-fcf3-46ed-a765-b9c96a214c92",
+      "timeUnixMs": 1793473295573,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 6774,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24468,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 17,
+      "id": "136f5e46-68fb-46f0-8fa7-3e46449fc3ac",
+      "timeUnixMs": 1793473388078,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 7236,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24518,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 18,
+      "id": "215f7911-8538-4ab4-9008-bcda0ee96753",
+      "timeUnixMs": 1793473524736,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 7516,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24527,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 19,
+      "id": "db4f39de-848e-4c44-9711-e26db809735f",
+      "timeUnixMs": 1793473607389,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 8002,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24466,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 20,
+      "id": "2cbbc736-6792-4424-9014-c536ae16f604",
+      "timeUnixMs": 1793473717323,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 8296,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24393,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 21,
+      "id": "f2324137-c91f-4c4d-8328-a4ae71d362c4",
+      "timeUnixMs": 1793473814004,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 8699,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24429,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 22,
+      "id": "b8cb256e-363b-4fa1-a899-9b9f5dff1b8a",
+      "timeUnixMs": 1793473913794,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 8802,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24399,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 23,
+      "id": "15366f6a-cecd-4167-a7dd-53ffa8142c5c",
+      "timeUnixMs": 1793474040053,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 9096,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24460,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 24,
+      "id": "38a092e7-a0c1-46b4-ba23-9f54a1ce4803",
+      "timeUnixMs": 1793474148872,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 9363,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24560,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 25,
+      "id": "9654a9e8-e204-4035-860f-074340b5121b",
+      "timeUnixMs": 1793474248252,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 9865,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24452,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 26,
+      "id": "1190f42f-f8ba-49f3-b283-e4cbaa91ffdf",
+      "timeUnixMs": 1793474357800,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 9998,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24506,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 27,
+      "id": "a8c4b95c-e031-4ec5-9714-25baa6516c55",
+      "timeUnixMs": 1793474519588,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 10383,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24573,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 28,
+      "id": "6263fdfb-2c46-4d77-901b-8614f65a3de3",
+      "timeUnixMs": 1793474617726,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 10702,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24442,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    },
+    {
+      "turn": 29,
+      "id": "a2e3b98d-346b-437a-907a-63a0d100e5f8",
+      "timeUnixMs": 1793474689389,
+      "provider": "lm-studio",
+      "model": "qwen3.5-9b-roleplay-merged",
+      "settingsVariant": 1,
+      "context": {
+        "revision": 10955,
+        "model": "qwen3.5-9b-roleplay-merged",
+        "capacity": 32768,
+        "reserve": 8192,
+        "inputUpperBound": 24553,
+        "strategy": "Exact matching + local corpus semantic expansion"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "artifact": ".local/bellhaven-003730.srp.json",
+      "manuscriptWordsFromCheckpointName": 3730,
+      "aiTurns": 4,
+      "referenceCount": 7,
+      "memoryCount": 1,
+      "scanReceiptCount": 2,
+      "historyCount": 55,
+      "savedConfiguration": {
+        "format": 1,
+        "title": "The Bellhaven Ledger — 90k Continuity Test",
+        "notes": "",
+        "collaboration": {
+          "mode": "roleplay",
+          "humanCharacters": "Mara Venn, a municipal archivist.",
+          "aiCharacters": "Elias Rook, a harbor surveyor."
+        },
+        "writing": {
+          "initiative": "balanced",
+          "pacing": "slow",
+          "creativity": "inventive",
+          "romance": "adult",
+          "violence": "unrestricted",
+          "style": "",
+          "boundaries": ""
+        },
+        "length": "balanced",
+        "direction": "",
+        "mode": "automatic",
+        "paused": false,
+        "appearance": {
+          "theme": "midnight",
+          "size": 18,
+          "leading": 1.85,
+          "margin": 40,
+          "paragraph": 1.05,
+          "font": "literary",
+          "typewriter": false
+        }
+      }
+    },
+    {
+      "artifact": ".local/bellhaven-010076.srp.json",
+      "manuscriptWordsFromCheckpointName": 10076,
+      "aiTurns": 9,
+      "referenceCount": 7,
+      "memoryCount": 1,
+      "scanReceiptCount": 2,
+      "historyCount": 100,
+      "savedConfiguration": {
+        "format": 1,
+        "title": "The Bellhaven Ledger — 90k Continuity Test",
+        "notes": "",
+        "collaboration": {
+          "mode": "roleplay",
+          "humanCharacters": "Mara Venn, a municipal archivist.",
+          "aiCharacters": "Elias Rook, a harbor surveyor."
+        },
+        "writing": {
+          "initiative": "balanced",
+          "pacing": "slow",
+          "creativity": "inventive",
+          "romance": "adult",
+          "violence": "unrestricted",
+          "style": "",
+          "boundaries": ""
+        },
+        "length": "balanced",
+        "direction": "",
+        "mode": "automatic",
+        "paused": false,
+        "appearance": {
+          "theme": "midnight",
+          "size": 18,
+          "leading": 1.85,
+          "margin": 40,
+          "paragraph": 1.05,
+          "font": "literary",
+          "typewriter": false
+        }
+      }
+    },
+    {
+      "artifact": ".local/bellhaven-019995.srp.json",
+      "manuscriptWordsFromCheckpointName": 19995,
+      "aiTurns": 15,
+      "referenceCount": 7,
+      "memoryCount": 1,
+      "scanReceiptCount": 2,
+      "historyCount": 100,
+      "savedConfiguration": {
+        "format": 1,
+        "title": "The Bellhaven Ledger — 90k Continuity Test",
+        "notes": "",
+        "collaboration": {
+          "mode": "roleplay",
+          "humanCharacters": "Mara Venn, a municipal archivist.",
+          "aiCharacters": "Elias Rook, a harbor surveyor."
+        },
+        "writing": {
+          "initiative": "balanced",
+          "pacing": "slow",
+          "creativity": "inventive",
+          "romance": "adult",
+          "violence": "unrestricted",
+          "style": "",
+          "boundaries": ""
+        },
+        "length": "balanced",
+        "direction": "",
+        "mode": "automatic",
+        "paused": false,
+        "appearance": {
+          "theme": "midnight",
+          "size": 18,
+          "leading": 1.85,
+          "margin": 40,
+          "paragraph": 1.05,
+          "font": "literary",
+          "typewriter": false
+        }
+      }
+    },
+    {
+      "artifact": ".local/bellhaven-040297.srp.json",
+      "manuscriptWordsFromCheckpointName": 40297,
+      "aiTurns": 29,
+      "referenceCount": 7,
+      "memoryCount": 1,
+      "scanReceiptCount": 2,
+      "historyCount": 100,
+      "savedConfiguration": {
+        "format": 1,
+        "title": "The Bellhaven Ledger — 90k Continuity Test",
+        "notes": "",
+        "collaboration": {
+          "mode": "roleplay",
+          "humanCharacters": "Mara Venn, a municipal archivist.",
+          "aiCharacters": "Elias Rook, a harbor surveyor."
+        },
+        "writing": {
+          "initiative": "balanced",
+          "pacing": "slow",
+          "creativity": "inventive",
+          "romance": "adult",
+          "violence": "unrestricted",
+          "style": "",
+          "boundaries": ""
+        },
+        "length": "balanced",
+        "direction": "",
+        "mode": "automatic",
+        "paused": false,
+        "appearance": {
+          "theme": "midnight",
+          "size": 18,
+          "leading": 1.85,
+          "margin": 40,
+          "paragraph": 1.05,
+          "font": "literary",
+          "typewriter": false
+        }
+      }
+    }
+  ],
+  "evidenceArtifacts": [
+    {
+      "path": ".local/bellhaven-003730.srp.json",
+      "bytes": 3333645,
+      "sha256": "d672e28d1cffe5da978c36aac0a868361eadd16e94502c0496b6543486e011fa"
+    },
+    {
+      "path": ".local/bellhaven-010076.srp.json",
+      "bytes": 32793555,
+      "sha256": "4736e0a16ea104329029b09ce8ffd817cd60345558f513fecfd2241db3356b24"
+    },
+    {
+      "path": ".local/bellhaven-019995.srp.json",
+      "bytes": 58919058,
+      "sha256": "79354d884f622966fa7ffed933cd55b30d6c2d93137d32e95ea81f78395a9c47"
+    },
+    {
+      "path": ".local/bellhaven-040297.srp.json",
+      "bytes": 112039071,
+      "sha256": "4fe78e8702391753880f3aaf6467e75a2f7ed5b5c9b317a26f290cf8f3a177cd"
+    },
+    {
+      "path": ".local/continuity-90k-run.json",
+      "bytes": 17987,
+      "sha256": "3839a2b99acb2860662e01adaa67a1b17741f2756b56fa1f6865f125541e46a8"
+    },
+    {
+      "path": ".local/continuity-90k-report.txt",
+      "bytes": 4882,
+      "sha256": "ea203b14f5cad56e983fbe75e937532c8e4dc4e2cf1237b7daf31e12cc232140"
+    }
+  ]
+}

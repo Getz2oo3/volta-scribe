@@ -4,6 +4,23 @@ import { createServer, request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createProviderMiddleware } from '../src/server/provider-middleware.ts';
 import type { Provider } from '../src/providers/types.ts';
+
+test('token counting uses the selected provider without generation and reports unsupported counters',async()=>{
+  let generated=0,counted=0;
+  const provider:Provider={id:'fixture',capabilities:{streaming:true,cancellation:true,temperature:false,outputLimit:false},models:async()=>[],
+    countTokens:async(model,system,manuscript)=>{counted++;assert.equal(model,'fixture');assert.equal(system,'Instructions');assert.equal(manuscript,'Prose');return 123;},
+    async *generate(){generated++;yield {type:'complete',reason:'stop'};}};
+  const middleware=createProviderMiddleware(provider),server=createServer((req,res)=>{void middleware(req,res,()=>res.writeHead(404).end());});
+  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const url=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/count-tokens`;
+  const call=(body:any)=>localRequest(url,{method:'POST',headers:{Host:'127.0.0.1:5173','Content-Type':'application/json','X-SRP-Request':'studio'},body:JSON.stringify(body)});
+  try {
+    assert.equal((await call({model:'fixture',system:123,manuscript:'Prose'})).status,400);
+    assert.deepEqual(await (await call({model:'fixture',system:'Instructions',manuscript:'Prose'})).json(),{supported:true,tokens:123});
+    delete provider.countTokens;assert.deepEqual(await (await call({})).json(),{supported:false});
+    assert.equal(counted,1);assert.equal(generated,0);
+  }finally{middleware.dispose();await new Promise<void>(resolve=>server.close(()=>resolve()));}
+});
 import { ApiConnections, newApiData } from '../src/server/api-connections.ts';
 import { instructions } from '../src/providers/types.ts';
 import { assembleContext } from '../src/retrieval.ts';
@@ -81,7 +98,8 @@ test('discovery endpoint validates evidence, keeps analysis separate and yields 
   assert.equal((await call('/api/discover',{model:'fixture',text:'Mara arrived.'},{Origin:'https://other.invalid'})).status,403);
   assert.equal((await call('/api/discover',{model:'fixture',text:'x'.repeat(6001)})).status,400); assert.equal(calls,0);
   const valid = await call('/api/discover',{model:'fixture',text:'Mara arrived.'}); assert.equal(valid.status,200); assert.equal((await valid.json() as any).candidates[0].name,'Mara');
-  assert.equal((await call('/api/discover',{model:'invented',text:'Mara arrived.'})).status,502);
+  const rejected=await call('/api/discover',{model:'invented',text:'Mara arrived.'});
+  assert.equal(rejected.status,200);const skipped=await rejected.json() as any;assert.deepEqual(skipped.candidates,[]);assert.equal(skipped.rejected,1);assert.equal(skipped.issues.length,1);
   assert.equal((await call('/api/discover',{model:'truncated',text:'Mara arrived.'})).status,502);
   const slow = call('/api/discover',{model:'slow',text:'Mara arrived.'}); await started;
   assert.equal((await call('/api/discover',{model:'fixture',text:'Mara arrived.'})).status,409);

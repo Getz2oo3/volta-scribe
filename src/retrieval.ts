@@ -15,7 +15,7 @@ export function boundedBytes(s:string, max:number, end=false) {
   return out;
 }
 export interface ContextItem { kind:string; id:string; title:string; content:string; state:string; reason:string; from?:number; to?:number }
-export interface ContextReport { revision:number; model:string; capacity:number; reserve:number; inputUpperBound:number; strategy:string; items:ContextItem[]; omitted:{id:string;title:string;reason:string}[] }
+export interface ContextReport { revision:number; model:string; capacity:number; reserve:number; inputUpperBound:number; inputTokens?:number; budgetMethod?:'provider-tokenizer'|'utf8-fallback'; strategy:string; items:ContextItem[]; omitted:{id:string;title:string;reason:string}[] }
 const stop = new Set('the a an to of in on and or but as was were is are it he she they her his their that this with for had have not from at by be been i you we my me so'.split(' '));
 export function terms(s:string) { return s.toLocaleLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu)?.filter(t=>t.length>1&&!stop.has(t)) ?? []; }
 interface Passage {id:string;text:string;from:number;to:number; title:string}
@@ -46,32 +46,85 @@ export function rankPassages(texts:string[],query:string,semantic=true) {
   for(const seed of seeds) for(const term of bags[seed.i]) if(!weights.has(term)) expanded.set(term,Math.max(expanded.get(term)??0,seed.s/(1+(df.get(term)??1))));
   return exact.map((s,i)=>s+0.15*score(bags[i],expanded));
 }
+// Query expansion retrieves evidence, never creates facts. These relation vocabularies
+// help indirect questions find transfers, obligations, permissions and disclosures.
+const relations = [
+  /\b(borrow\w*|lent|loan\w*|lend\w*|owe\w*|belongs?\s+to|return\w*|custody|possession|owner\w*|holds?|holding|carr(?:y|ies|ied)|handed|gave|kept|keeps?|retains?|pocket\w*)\b/gi,
+  /\b(promis\w*|due|deadline\w*|obligation\w*|favor\w*|favour\w*|agreement\w*)\b/gi,
+  /\b(secret\w*|told|tell|learn\w*|disclos\w*|reveal\w*|conceal\w*|hidden|knew|knows?|knowledge)\b/gi,
+  /\b(permi\w*|consent\w*|approv\w*|restrict\w*|publish\w*|public|private|share\w*|sharing|withheld)\b/gi,
+];
+export function continuityRanks(texts:string[],query:string,semantic=true) {
+  const focus=(query.split(/\n\s*\n/u).at(-1)??query).slice(-1400),scores=rankPassages(texts,query,semantic),focused=rankPassages(texts,focus,false);
+  const named=[...focus.matchAll(/\b(?:[A-Z][\p{L}'’-]+\s+){1,3}[A-Z][\p{L}'’-]+/gu)].map(m=>m[0].replace(/^(The|A|An) /,'').toLocaleLowerCase());
+  const active=relations.filter(r=>{r.lastIndex=0;return r.test(focus);});
+  const relationScores=texts.map(text=>active.reduce((sum,r)=>sum+Math.min(3,[...text.matchAll(new RegExp(r.source,'gi'))].length),0));
+  const expanded=focus+' '+active.map(r=>texts.flatMap(t=>t.match(new RegExp(r.source,'gi'))??[]).slice(0,200).join(' ')).join(' ');
+  const related=rankPassages(texts,expanded,false);
+  for(let i=0;i<scores.length;i++)scores[i]+=focused[i]*3+related[i]+relationScores[i]*0.6;
+  for(let i=0;i<scores.length;i++)for(const name of named)if(texts[i].toLocaleLowerCase().includes(name))scores[i]+=12;
+  for(const name of named) {
+    const head=name.split(/\s+/u).at(-1)!;
+    if(head.length<4)continue;
+    const states:number[]=[];
+    for(let i=0;i<texts.length;i++)if(terms(texts[i]).includes(head)) {
+      scores[i]+=6;
+      if(active.some(r=>new RegExp(r.source,'i').test(texts[i])))states.push(i);
+    }
+    for(const i of states.slice(-3))scores[i]+=14;
+  }
+  // Follow distinctive subjects from strong evidence, not ubiquitous protagonist names.
+  const bags=texts.map(t=>new Set(terms(t))),df=new Map<string,number>();
+  for(const bag of bags)for(const t of bag)df.set(t,(df.get(t)??0)+1);
+  const seedIds=scores.map((score,i)=>({score,i})).sort((a,b)=>b.score-a.score).slice(0,4).filter(x=>x.score>0);
+  const subjects=new Set<string>();
+  for(const seed of seedIds)for(const t of bags[seed.i])if((df.get(t)??0)>=2&&(df.get(t)??0)<=Math.max(3,texts.length*.12)&&t.length>3)subjects.add(t);
+  const groups=new Map<string,number[]>();
+  for(const subject of subjects){const ids=bags.flatMap((b,i)=>b.has(subject)?[i]:[]);if(ids.length>1)groups.set(subject,ids);}
+  // Include both introduction and latest related evidence, without treating either as
+  // automatically true (dialogue, plans and uncertainty retain their source labels).
+  const evidence=new Set<number>();
+  const queryTerms=new Set(terms(focus));
+  for(const [subject,ids] of [...groups].sort((a,b)=>Number(queryTerms.has(b[0]))-Number(queryTerms.has(a[0]))||a[1].length-b[1].length).slice(0,12)) {
+    const first=ids[0],last=ids.at(-1)!;
+    if(queryTerms.has(subject)||active.length){evidence.add(first);evidence.add(last);}
+  }
+  for(const i of evidence)scores[i]+=3;
+  // Adjacent paragraphs often carry a pronoun-based description or the outcome of a
+  // transfer. Reserve evidence on either side of the strongest named-topic matches.
+  const topicSeeds=scores.map((score,i)=>({score,i})).filter(x=>named.some(n=>texts[x.i].toLocaleLowerCase().includes(n))).sort((a,b)=>b.score-a.score).slice(0,3);
+  for(const seed of topicSeeds)for(const i of [seed.i-1,seed.i+1])if(i>=0&&i<texts.length){scores[i]=Math.max(scores[i],seed.score*.85);evidence.add(i);}
+  return {scores,evidence};
+}
 export interface ContextOptions { capacity:number; reserve:number; semantic:boolean }
 export function readContextOptions(v:any):ContextOptions {
   if(!v || !Number.isInteger(v.capacity) || v.capacity<4096 || v.capacity>2000000 || !Number.isInteger(v.reserve) || v.reserve<1024 || v.reserve>131072 || v.reserve>=v.capacity) throw new Error('Choose a context capacity of 4,096–2,000,000 tokens and a smaller output/reasoning reserve of at least 1,024.');
   return {capacity:v.capacity,reserve:v.reserve,semantic:v.semantic!==false};
 }
-export function assembleContext(doc:StudioDocument, refs:StoryReference[], memory:MemoryRecord[], request:ContinuationRequest, options:ContextOptions, target?:{from:number;to:number}) {
+export function assembleContext(doc:StudioDocument, refs:StoryReference[], memory:MemoryRecord[], request:ContinuationRequest, options:ContextOptions, target?:{from:number;to:number}, budgetScale=1) {
   const config=readContextOptions(options), cutoff=target?.to ?? doc.state.doc.content.size;
   const report:ContextReport={revision:doc.revision,model:request.model,capacity:config.capacity,reserve:config.reserve,inputUpperBound:0,strategy:config.semantic?'Exact matching + local corpus semantic expansion':'Exact / text matching',items:[],omitted:[]};
   const base={...request,memoryContext:undefined,contextTruncated:true};
-  const fixed=byteCount(instructions({...base,edit:undefined})) + 1024;
+  const estimate=(text:string)=>Math.ceil(byteCount(text)/budgetScale);
+  const fixed=estimate(instructions({...base,edit:undefined})) + 1024;
   // UTF-8 bytes conservatively bound input token use; never assume 4 characters == 1 token.
   // The payload safety cap is independent of the selected model's context capacity.
   const available=Math.min(240000,config.capacity-config.reserve-fixed);
   if(available<1024) throw new Error('The context budget is too small for your notes and directions. Increase capacity, reduce the reserve, or shorten directions in Story Discovery → Writing Context.');
   const source=target ? doc.state.doc.textBetween(target.from,target.to,'\n\n','\n') : doc.text.trim();
-  if(target && byteCount(source)*2>available*0.7) throw new Error('This selection is too large for the configured context budget. Select a smaller passage or increase the model capacity.');
+  if(target && estimate(source)*2>available*0.7) throw new Error('This selection is too large for the configured context budget. Select a smaller passage or increase the model capacity.');
   const recentBudget=Math.floor(available*0.55);
-  let manuscript=target?source:boundedBytes(source,recentBudget,true),edit:PassageEdit|undefined;
+  let manuscript=target?source:boundedBytes(source,Math.min(240000,recentBudget*budgetScale),true),edit:PassageEdit|undefined;
   if(target && request.edit) {
-    const remaining=Math.max(0,recentBudget-byteCount(source)*2);
+    const remaining=Math.max(0,recentBudget-estimate(source)*2);
     const before=doc.state.doc.textBetween(0,target.from,'\n\n','\n'), after=doc.state.doc.textBetween(target.to,doc.state.doc.content.size,'\n\n','\n');
-    let beforeBudget=Math.min(byteCount(before),Math.ceil(remaining/2));
-    const afterBudget=Math.min(byteCount(after),remaining-beforeBudget); beforeBudget=Math.min(byteCount(before),remaining-afterBudget);
+    let beforeBudget=Math.min(byteCount(before),Math.ceil(remaining*budgetScale/2));
+    const afterBudget=Math.min(byteCount(after),remaining*budgetScale-beforeBudget); beforeBudget=Math.min(byteCount(before),remaining*budgetScale-afterBudget);
     edit={...request.edit,text:source,before:boundedBytes(before,beforeBudget,true),after:boundedBytes(after,afterBudget)};
   }
-  const query=[target?`${edit?.before.slice(-1600)} ${source} ${edit?.after.slice(0,800)}`:manuscript.slice(-3200),request.collaboration?.aiCharacters ?? '',request.direction??''].join(' ');
+  // Ownership helps broad matching but must not masquerade as the final question's
+  // named topic (otherwise every callback can retrieve the protagonist's introduction).
+  const query=[request.collaboration?.aiCharacters ?? '',target?`${edit?.before.slice(-1600)} ${source} ${edit?.after.slice(0,800)}`:manuscript.slice(-3200),request.direction??''].filter(Boolean).join('\n\n');
   report.items.push({kind:'manuscript',id:'current',title:target?'Revision target and nearby prose':'Recent manuscript',content:edit?JSON.stringify({before:edit.before,target:source,after:edit.after}):manuscript,state:'source prose',reason:'Immediate writing context',...(target??{})});
   let omittedCount=0;
   const omitted=(id:string,title:string,reason:string)=>{omittedCount++;if(report.omitted.length<500)report.omitted.push({id,title,reason});};
@@ -100,20 +153,20 @@ export function assembleContext(doc:StudioDocument, refs:StoryReference[], memor
     const content=JSON.stringify({description:m.text,certainty:m.certainty,characters:m.characters,knowledge:m.knowledge,disclosure:m.disclosure,source:m.quote,storyPosition:memoryPosition(m,doc)});
     candidates.push({item:{kind:m.kind,id:m.id,title:m.title,content,state:m.status==='suggested'?'PROVISIONAL — not established':`Writer confirmed · ${m.certainty}`,reason:own?'Active AI character knowledge':'Relevant story memory',from:memoryPosition(m,doc)},score});
   }
-  const all=passages(doc,cutoff), ranks=rankPassages(all.map(p=>p.text),query,config.semantic);
+  const all=passages(doc,cutoff), ranked=continuityRanks(all.map(p=>p.text),query,config.semantic),ranks=ranked.scores;
   for(let i=0;i<all.length;i++) {
     const p=all[i]; if(manuscript.includes(p.text) || target && p.from<target.to && p.to>target.from) continue;
-    candidates.push({item:{kind:'passage',id:p.id,title:p.title,content:p.text,state:'Original prose; dialogue may contain claims',reason:'Manuscript retrieval',from:p.from,to:p.to},score:ranks[i]});
+    candidates.push({item:{kind:'passage',id:p.id,title:p.title,content:p.text,state:'Original prose; dialogue may contain claims',reason:ranked.evidence.has(i)?'Related subject · introduction or latest evidence':'Focused manuscript retrieval',from:p.from,to:p.to},score:ranks[i]});
   }
   candidates.sort((a,b)=>b.score-a.score || (b.item.from??0)-(a.item.from??0));
   let memoryContext='';
-  const cost=()=>byteCount(instructions({...base,edit,memoryContext}))+byteCount(manuscript)+256;
+  const cost=()=>estimate(instructions({...base,edit,memoryContext}))+estimate(manuscript)+256;
   const inputLimit=config.capacity-config.reserve;
   for(const candidate of candidates) {
     const item=candidate.item;
     if(candidate.score<=0) {if(item.kind!=='passage') omitted(item.id,item.title,'Not relevant to this request');continue;}
     const next=memoryContext+`\n${JSON.stringify(item)}\n`;
-    if(byteCount(next)>120000 || byteCount(instructions({...base,edit,memoryContext:next}))+byteCount(manuscript)+256>inputLimit || report.items.length>=47) {if(item.kind!=='passage') omitted(item.id,item.title,'Context budget');continue;}
+    if(byteCount(next)>120000 || estimate(instructions({...base,edit,memoryContext:next}))+estimate(manuscript)+256>inputLimit || report.items.length>=47) {if(item.kind!=='passage') omitted(item.id,item.title,'Context budget');continue;}
     memoryContext=next; report.items.push(item);
   }
   report.inputUpperBound=cost();
@@ -129,6 +182,7 @@ export function validateContextReport(value:any):ContextReport|undefined {
   if(value===undefined) return;
   if(!value || JSON.stringify(value).length>600000 || !Array.isArray(value.items) || value.items.length>48 || !Array.isArray(value.omitted) || value.omitted.length>30001) throw new Error('Invalid context history.');
   for(const key of ['revision','capacity','reserve','inputUpperBound']) if(!Number.isSafeInteger(value[key])||value[key]<0) throw new Error('Invalid context budget.');
+  if(value.inputTokens!==undefined&&(!Number.isSafeInteger(value.inputTokens)||value.inputTokens<1)||value.budgetMethod!==undefined&&!['provider-tokenizer','utf8-fallback'].includes(value.budgetMethod))throw new Error('Invalid token accounting.');
   if(typeof value.model!=='string'||typeof value.strategy!=='string') throw new Error('Invalid context record.');
   for(const i of value.items) if(!i || ['kind','id','title','content','state','reason'].some(k=>typeof i[k]!=='string') || [i.from,i.to].some(p=>p!==undefined&&(!Number.isInteger(p)||p<0))) throw new Error('Invalid context item.');
   for(const i of value.omitted) if(!i||['id','title','reason'].some(k=>typeof i[k]!=='string')) throw new Error('Invalid omitted context.');

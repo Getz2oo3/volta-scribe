@@ -8,7 +8,7 @@ import { noteTimestamp, referenceQuote } from './notes.ts';
 import { applyDiscoveries, discoveryLabel, discoveryStale, mergeDiscovery, visibleReference } from './discovery.ts';
 import type { DiscoveryCandidate } from './discovery.ts';
 export const referencesMarkup = `<dialog id="references" class="studio-dialog" aria-labelledby="references-title">
-  <header><h2 id="references-title">Story reference</h2><button id="references-close" aria-label="Close story reference">×</button></header>
+  <header><h2 id="references-title">Story reference</h2><div class="reference-header-actions"><button id="reference-memory-open" aria-haspopup="dialog" aria-controls="memory-dialog">Story Memory ↗</button><button id="references-close" aria-label="Close story reference">×</button></div></header>
   <div class="reference-tabs" role="tablist" aria-label="Reference categories">${referenceCategories.map((c, i) => `<button id="reference-tab-${c.kind}" role="tab" aria-selected="${i === 0}" aria-controls="reference-panel" tabindex="${i === 0 ? 0 : -1}" data-kind="${c.kind}">${c.title}<span class="category-count"></span></button>`).join('')}</div>
   <div class="dialog-body" id="reference-panel" role="tabpanel" aria-labelledby="reference-tab-character">
     <div class="reference-toolbar"><label>Search <input id="reference-search" type="search" placeholder="Search characters" aria-label="Search references"></label><label>Sort <select id="reference-sort"><option value="az">Name · A–Z</option><option value="za">Name · Z–A</option></select></label><button id="reference-new" class="primary">New character</button></div>
