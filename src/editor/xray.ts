@@ -7,6 +7,7 @@ import type { TextAnchor, Occurrence } from './ranges.ts';
 export interface Mention { from: number; to: number; text: string; candidates: string[]; confirmed: boolean; anchorId?: string }
 const word = (character: string | undefined) => !!character && /[\p{L}\p{N}_]/u.test(character);
 export function findMentions(doc: Node, records: StoryReference[], anchors: TextAnchor[], occurrences: Occurrence[]): Mention[] {
+  records = records.filter(r => !r.discovery || !['dismissed','merged'].includes(r.discovery.status) && anchors.some(a => a.id === r.discovery!.sourceAnchorId && a.valid));
   const explicit = occurrences.flatMap(o => { const a = anchors.find(a => a.id === o.anchorId && a.valid); return a ? [{ ...a, entityId: o.entityId }] : []; });
   const result: Mention[] = explicit.filter(a => a.entityId && records.some(r => r.id === a.entityId)).map(a => ({ from: a.from, to: a.to, text: a.quote, candidates: [a.entityId!], confirmed: true, anchorId: a.id }));
   const names = new Map<string, Set<string>>();

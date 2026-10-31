@@ -337,6 +337,23 @@ button.inline-link { display:inline; padding:0; min-height:0; color:var(--gold);
 .recent-note strong { display:block; color:var(--ink); font-size:12px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .recent-note>span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; font-size:12px; line-height:1.65; margin-top:4px; }
 .recent-note time { display:block; font-size:10px; color:var(--muted); margin-top:6px; }
+.discovery-summary { display:block; width:100%; text-align:left; font-size:11px; color:var(--muted); margin:4px 0 12px; }
+.discovery-connection { border:1px solid var(--line); border-radius:10px; padding:16px; margin:22px 0; }
+.discovery-connection>button,#settings-discovery .dialog-actions>button { border-color:var(--line); margin:3px 4px 3px 0; }
+#settings-discovery p { line-height:1.75; }
+#settings-discovery h3 { margin:8px 0; font-weight:600; }
+.settings-tabs { overflow-x:auto; flex-shrink:0; }
+.settings-tabs>button { white-space:nowrap; }
+.reference-filter-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.reference-filter-row label { display:flex; align-items:center; gap:6px; }
+.reference-filter-row input[type=checkbox] { width:auto; }
+.discovery-evidence { border:1px solid var(--line); border-left:2px solid var(--teal); border-radius:8px; padding:14px; margin:12px 0 20px; }
+.discovery-evidence>strong,.discovery-badge { color:var(--teal); }
+.discovery-evidence blockquote { margin:12px 0; max-height:120px; overflow:auto; white-space:pre-wrap; border-left:2px solid var(--gold); padding-left:12px; }
+.discovery-evidence .dialog-actions { flex-wrap:wrap; }
+.discovery-evidence button { border-color:var(--line); }
+.discovery-evidence details { padding-top:12px; margin-top:12px; }
+.discovery-evidence select { width:100%; }
 .floating-tools details { border-top:1px solid var(--line); padding-top:12px; margin-top:16px; }
 .floating-tools summary { cursor:pointer; color:var(--gold); }
 .range-history-row { padding:12px 0; border-bottom:1px solid var(--line); }
@@ -371,3 +388,28 @@ button.inline-link { display:inline; padding:0; min-height:0; color:var(--gold);
 .appearance input[type=checkbox] { width:auto; }
 .ProseMirror hr[data-scene-name]:not([data-scene-name=''])::after { content:'* * *  ' attr(data-scene-name); font:12px/1.8 Manrope,sans-serif; }
 @media(max-width:720px) { .dialog-body { padding:14px 18px; } .studio-dialog>header { padding:12px 18px; } #find-panel { padding:8px 12px; } #save-status { max-width:70%; } }
+/* Continuity shares the reference-sheet vocabulary and remains outside the manuscript. */
+.memory-dialog { width: min(1080px, calc(100vw - 32px)); height: min(780px, calc(100dvh - 32px)); }
+.memory-dialog > .dialog-body { display: flex; flex-direction: column; overflow: hidden; flex: 1; }
+.memory-dialog .reference-toolbar, .memory-dialog .check-label { flex-shrink: 0; }
+.memory-dialog input[type=checkbox] { width: auto; }
+.memory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.knowledge-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; margin: 12px 0; }
+.knowledge-row p { grid-column: 1 / -1; margin: 0; }
+.memory-inline { display: block; text-align: left; width: 100%; margin-top: 8px; }
+#memory-form { flex: 1; overflow-y: auto; min-height: 0; padding: 4px 12px 16px 0; }
+#memory-form label { display: block; margin: 10px 0; }
+#memory-form .check-label { display: flex; }
+#memory-form textarea { min-height: 88px; }
+#memory-form #memory-text { min-height: 120px; }
+#memory-form fieldset, .context-preferences { margin: 20px 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+#memory-actions { flex-shrink: 0; }
+.context-prose { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+#context-items details { border-bottom: 1px solid var(--line); padding: 14px 0; }
+@media (max-width: 650px) { .memory-grid, .knowledge-row { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .memory-dialog > .dialog-body { display: block; overflow-y: auto; }
+  .memory-dialog .reference-workspace { overflow: visible; }
+  #memory-form { overflow: visible; flex: none; }
+  #memory-actions { position: sticky; bottom: -14px; background: var(--surface); padding-block: 12px; }
+}

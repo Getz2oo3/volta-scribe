@@ -6,15 +6,22 @@ import type { WritingPreferences } from './providers/writing.ts';
 import type { ContributionLength } from './providers/types.ts';
 import { Slice } from 'prosemirror-model';
 import type { TextAnchor, RangeRevision, Occurrence } from './editor/ranges.ts';
+import type { DiscoveryEvidence, DiscoveryScan } from './discovery.ts';
+import { validateMemory } from './continuity.ts';
+import type { MemoryRecord } from './continuity.ts';
+import { validateContextReport } from './retrieval.ts';
+import type { ContextReport } from './retrieval.ts';
 
 export interface EditorSnapshot { doc: any; versions: { id: string; entries: { label: string; time: number; node: any }[] }[]; revision?: number; anchors?: TextAnchor[]; rangeRevisions?: RangeRevision[]; occurrences?: Occurrence[] }
-export interface StoryReference { id: string; kind: 'character' | 'location' | 'lore' | 'plot' | 'note' | 'bookmark' | 'annotation' | 'instruction'; name: string; text: string; passageId: string; quote: string; aliases?: string[]; enabled?: boolean; scope?: 'story' | 'passage'; anchorId?: string; createdAt?: number; updatedAt?: number }
-export interface GenerationRecord { id: string; time: number; sourceRevision: number; provider: string; model: string; action: string; status: 'running' | 'completed' | 'interrupted' | 'failed'; output: string; settings: string; sourceChanged: boolean }
+export interface StoryReference { id: string; kind: 'character' | 'location' | 'lore' | 'plot' | 'note' | 'bookmark' | 'annotation' | 'instruction'; name: string; text: string; passageId: string; quote: string; aliases?: string[]; enabled?: boolean; scope?: 'story' | 'passage'; anchorId?: string; createdAt?: number; updatedAt?: number; discovery?: DiscoveryEvidence }
+export interface GenerationRecord { id: string; time: number; sourceRevision: number; provider: string; model: string; action: string; status: 'running' | 'completed' | 'interrupted' | 'failed'; output: string; settings: string; sourceChanged: boolean; context?:ContextReport }
 export interface StorySnapshot {
   format: 1; title: string; editor: EditorSnapshot; notes: string; collaboration: Collaboration;
   writing: WritingPreferences; length: ContributionLength; direction: string;
   mode: 'automatic' | 'manual'; paused: boolean; references: StoryReference[];
   generations?: GenerationRecord[];
+  discoveryScans?: DiscoveryScan[];
+  memory?: MemoryRecord[];
   appearance: { theme: 'midnight' | 'paper'; size: number; leading: number; margin: number; paragraph: number; font: 'literary' | 'georgia'; typewriter: boolean };
 }
 export interface SavedStory { id: string; revision: number; updated: number; snapshot: StorySnapshot }
@@ -86,9 +93,14 @@ export function validateStory(v: any): StorySnapshot {
     if (!object(r) || !['character', 'location', 'lore', 'plot', 'note', 'bookmark', 'annotation', 'instruction'].includes(r.kind)) throw new Error('Invalid story reference.');
     const id = text(r.id, 100); if (!id || referenceIds.has(id)) throw new Error('Duplicate reference.'); referenceIds.add(id);
     if (r.aliases !== undefined && (!Array.isArray(r.aliases) || r.aliases.length > 100)) throw new Error('Invalid aliases.');
-    const metadata: Pick<StoryReference, 'anchorId' | 'createdAt' | 'updatedAt'> = {};
+    const metadata: Pick<StoryReference, 'anchorId' | 'createdAt' | 'updatedAt' | 'discovery'> = {};
     if (r.anchorId !== undefined) { metadata.anchorId = text(r.anchorId, 100); if (!anchorIds.has(metadata.anchorId)) throw new Error('Missing reference anchor.'); }
     for (const field of ['createdAt', 'updatedAt'] as const) if (r[field] !== undefined) { metadata[field] = number(r[field], 0, 8640000000000000); if (!Number.isInteger(metadata[field])) throw new Error('Invalid reference timestamp.'); }
+    if (r.discovery !== undefined) {
+      const d = r.discovery;
+      if (!object(d) || !['character','location','lore','plot'].includes(r.kind) || !['suggested','confirmed','dismissed','merged'].includes(d.status) || !anchorIds.has(d.sourceAnchorId)) throw new Error('Invalid discovery evidence.');
+      metadata.discovery = { status: d.status, sourceAnchorId: text(d.sourceAnchorId, 100), provider: text(d.provider, 200), model: text(d.model, 200), time: number(d.time, 0, 8640000000000000), edited: d.edited === true, ...(d.mergedInto === undefined ? {} : { mergedInto: text(d.mergedInto, 100) }) };
+    }
     return { id, kind: r.kind, name: text(r.name, 120), text: text(r.text, 10000), passageId: text(r.passageId, 100), quote: text(r.quote, 2000), aliases: (r.aliases ?? []).map((a: any) => text(a, 120)), enabled: r.enabled === true, scope: r.scope === 'story' ? 'story' : 'passage', ...metadata };
   });
   if (v.generations !== undefined && (!Array.isArray(v.generations) || v.generations.length > 20000)) throw new Error('Invalid generation history.');
@@ -96,9 +108,12 @@ export function validateStory(v: any): StorySnapshot {
   const generations = (v.generations ?? []).map((g: any): GenerationRecord => {
     if (!['running', 'completed', 'interrupted', 'failed'].includes(g.status)) throw new Error('Invalid generation status.');
     const id = text(g.id, 100); if (!id || generationIds.has(id)) throw new Error('Duplicate generation record.'); generationIds.add(id);
-    return { id, time: number(g.time, 0, Number.MAX_SAFE_INTEGER), sourceRevision: number(g.sourceRevision, 0, Number.MAX_SAFE_INTEGER), provider: text(g.provider, 100), model: text(g.model, 200), action: text(g.action, 200), status: g.status, output: text(g.output, 1000000), settings: text(g.settings, 20000), sourceChanged: g.sourceChanged === true };
+    return { id, time: number(g.time, 0, Number.MAX_SAFE_INTEGER), sourceRevision: number(g.sourceRevision, 0, Number.MAX_SAFE_INTEGER), provider: text(g.provider, 100), model: text(g.model, 200), action: text(g.action, 200), status: g.status, output: text(g.output, 1000000), settings: text(g.settings, 20000), sourceChanged: g.sourceChanged === true, context:validateContextReport(g.context) };
   });
+  if (v.discoveryScans !== undefined && (!Array.isArray(v.discoveryScans) || v.discoveryScans.length > 20000)) throw new Error('Invalid discovery scan history.');
+  const scans = new Set<string>();
+  const discoveryScans = (v.discoveryScans ?? []).map((s: any): DiscoveryScan => { if (!object(s) || typeof s.hash !== 'string' || !/^[a-f0-9]{64}$/.test(s.hash)) throw new Error('Invalid discovery scan.'); const key = text(s.key, 150); if (scans.has(key)) throw new Error('Duplicate discovery scan.'); scans.add(key); return { key, hash: s.hash }; });
   return { format: 1, title: text(v.title, 120), editor, notes: text(v.notes, 4000), collaboration: readCollaboration(v.collaboration),
-    writing: readWriting(v.writing), length: v.length, direction: text(v.direction, 1000), mode: v.mode, paused: v.paused === true, references, generations,
+    writing: readWriting(v.writing), length: v.length, direction: text(v.direction, 1000), mode: v.mode, paused: v.paused === true, references, generations, discoveryScans, memory: validateMemory(v.memory,anchorIds),
     appearance: { theme: a.theme, size: number(a.size, 16, 26), leading: number(a.leading, 1.5, 2.2), margin: number(a.margin, 24, 96), paragraph: number(a.paragraph, .4, 2), font: a.font, typewriter: a.typewriter === true } };
 }

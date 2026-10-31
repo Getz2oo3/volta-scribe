@@ -32,6 +32,14 @@ test('LM Studio filters text models and advertises only supported thinking setti
   assert.deepEqual(urls, ['http://localhost:1234/api/v1/models']);
 });
 
+test('LM Studio budgets against loaded context capacity, not the theoretical model maximum',async()=>{
+  const provider=new LmStudioProvider({baseUrl:'http://localhost:1234/v1',fetch:async()=>Response.json({models:[
+    {type:'llm',key:'loaded',max_context_length:262144,loaded_instances:[{config:{context_length:8192}},{config:{context_length:16384}}]},
+    {type:'llm',key:'unloaded',max_context_length:262144,loaded_instances:[]}
+  ]})});
+  const models=await provider.models(input().signal);assert.equal(models[0].contextTokens,8192);assert.equal(models[1].contextTokens,undefined);
+});
+
 test('native generation defaults supported reasoning to off and streams prose once', async () => {
   const { provider, payloads, urls } = fixture([{ type: 'message.delta', content: 'A reply.' }, end]);
   assert.deepEqual(await Array.fromAsync(provider.generate(input())), [{ type: 'text', text: 'A reply.' }, { type: 'complete', reason: 'stop' }]);
@@ -41,6 +49,11 @@ test('native generation defaults supported reasoning to off and streams prose on
   assert.equal(typeof payloads[0].system_prompt, 'string');
   assert.deepEqual(Object.keys(payloads[0]).sort(), ['input', 'model', 'reasoning', 'store', 'stream', 'system_prompt']);
   assert.equal(urls.at(-1), 'http://localhost:1234/api/v1/chat');
+});
+
+test('analysis preserves the local model default reasoning instead of forcing prose latency settings',async()=>{
+  const {provider,payloads}=fixture([{type:'message.delta',content:'{"candidates":[],"memory":[]}'},end]);
+  await Array.fromAsync(provider.generate({...input(),task:'discovery'}));assert.equal(payloads[0].reasoning,undefined);
 });
 
 test('public local-model thinking stays separate from manuscript text', async () => {

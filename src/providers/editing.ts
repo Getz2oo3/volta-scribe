@@ -14,10 +14,10 @@ export function readEdit(value: unknown): PassageEdit | undefined {
   const input = value as Record<string, unknown>;
   if (typeof input.action !== 'string' || !Object.hasOwn(editActions, input.action)) throw new Error('Unknown paragraph action.');
   const action = input.action as PassageEdit['action'];
-  const text = boundedText(input.text, 16000, 'Paragraph');
+  const text = boundedText(input.text, 120000, 'Passage');
   const instruction = boundedText(input.instruction, 1000, 'Paragraph instruction');
   if (!text || (action === 'custom' && !instruction)) throw new Error('Select a paragraph and provide an instruction for custom edits.');
-  return { action, text, before: boundedText(input.before, 16000, 'Preceding context'), after: boundedText(input.after, 16000, 'Following context'), instruction, ...(input.scope === 'selection' ? { scope: 'selection' as const } : {}) };
+  return { action, text, before: boundedText(input.before, 120000, 'Preceding context'), after: boundedText(input.after, 120000, 'Following context'), instruction, ...(input.scope === 'selection' ? { scope: 'selection' as const } : {}) };
 }
 export function editInstructions(edit: PassageEdit): string {
   return [

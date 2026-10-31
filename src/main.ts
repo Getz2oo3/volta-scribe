@@ -32,6 +32,13 @@ import { xrayPlugin } from './editor/xray.ts';
 import { xrayMarkup, setupXray } from './xray-controls.ts';
 import { applicableInstructions } from './passage-instructions.ts';
 import { pinNoteMarkup, recentNotesMarkup, setupPinnedNotes } from './pinned-notes.ts';
+import { discoveryMarkup, setupDiscovery } from './discovery-controls.ts';
+import { discoveryStale, visibleReference } from './discovery.ts';
+import { assembleContext } from './retrieval.ts';
+import type { ContextReport } from './retrieval.ts';
+import { memoryMarkup, setupMemory } from './continuity-controls.ts';
+import { memoryStale } from './continuity.ts';
+import { contextMarkup, setupContextControls } from './context-controls.ts';
 import type { GenerationRecord } from './story.ts';
 import '@fontsource/libre-baskerville/latin-400.css';
 import '@fontsource/libre-baskerville/latin-400-italic.css';
@@ -78,6 +85,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <textarea id="story-notes" rows="10" maxlength="4000" aria-describedby="story-background-hint" placeholder="Background, established facts and future possibilities. All optional."></textarea>
       <p id="story-background-hint" class="small">Background, not a cue to make everything happen now. Direct the next reply in <button id="writing-settings" class="inline-link" aria-haspopup="dialog">AI Writing</button>.</p>
       <button id="references-open">Characters, places & notes ↗</button>
+      <button id="discovery-summary" class="discovery-summary" aria-haspopup="dialog">Story Discovery ↗</button>
       ${recentNotesMarkup}
       <div class="story-summary"><span id="collaboration-summary" class="eyebrow">Roleplay</span><p id="ownership-summary" class="small"></p><button id="story-settings" aria-haspopup="dialog">Edit story settings ↗</button></div>
     </aside>
@@ -89,10 +97,12 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <button id="tab-collaboration" role="tab" aria-selected="true" aria-controls="settings-collaboration" data-section="collaboration">Collaboration</button>
       <button id="tab-writing" role="tab" aria-selected="false" aria-controls="settings-writing" data-section="writing" tabindex="-1">AI Writing</button>
       <button id="tab-connection" role="tab" aria-selected="false" aria-controls="settings-connection" data-section="connection" tabindex="-1">AI connection</button>
+      <button id="tab-discovery" role="tab" aria-selected="false" aria-controls="settings-discovery" data-section="discovery" tabindex="-1">Story Discovery</button>
       <button id="tab-appearance" role="tab" aria-selected="false" aria-controls="settings-appearance" data-section="appearance" tabindex="-1">Appearance</button>
     </div>
     <div class="settings-content">
       ${writingMarkup}
+      ${discoveryMarkup}
       <section id="settings-collaboration" class="collaboration" role="tabpanel" aria-labelledby="tab-collaboration">
         <label class="eyebrow" for="collaboration-mode">Write together</label>
         <select id="collaboration-mode" aria-describedby="collaboration-hint"><option value="roleplay">Roleplay</option><option value="co-writing">Co-writing</option></select>
@@ -130,19 +140,22 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <p class="small">Appearance changes are immediate and don’t change your text. Margins adapt to smaller screens.</p>
       </section>
     </div>
-    <div class="settings-footer"><span class="small">Changes apply to the next contribution</span><button id="settings-done" class="primary">Done</button></div>
+    <div class="settings-footer"><span id="settings-footnote" class="small">Changes apply to the next contribution</span><button id="settings-done" class="primary">Done</button></div>
   </dialog>
   <footer><span id="word-count">0 words</span><span id="selection-count"></span><span id="save-status" role="status">Opening local stories…</span><button id="save-retry" hidden>Retry save</button></footer>${paragraphToolsMarkup}${libraryMarkup}${referencesMarkup}${selectionToolsMarkup}${xrayMarkup}${pinNoteMarkup}
-  <dialog id="generation-history" class="studio-dialog"><header><h2>AI Contribution History</h2><button id="generation-history-close" aria-label="Close history">×</button></header><div class="dialog-body"><p class="small">Local request records. Source revision is the editor revision at request time. Retained output includes interrupted attempts; it is not necessarily the current manuscript.</p><div id="generation-history-list"></div></div></dialog>`;
+  <dialog id="generation-history" class="studio-dialog"><header><h2>AI Contribution History</h2><button id="generation-history-close" aria-label="Close history">×</button></header><div class="dialog-body"><p class="small">Local request records. Source revision is the editor revision at request time. Retained output includes interrupted attempts; it is not necessarily the current manuscript.</p><div id="generation-history-list"></div></div></dialog>${memoryMarkup}${contextMarkup}`;
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const writingControls = setupWritingControls();
-let current: { id: string; controller: AbortController; phase: string; target?: PassageSnapshot; rangeId?: string; record?: GenerationRecord } | null = null;
+let current: { id: string; controller: AbortController; phase: string; target?: PassageSnapshot; rangeId?: string; record?: GenerationRecord; context?: ContextReport } | null = null;
+let memory: ReturnType<typeof setupMemory>;
+let contextControls: ReturnType<typeof setupContextControls>;
 let generations: GenerationRecord[] = [];
 let availableModels: Model[] = [];
 let dirty = false;
 let saving: Autosave | undefined;
 let loadingStory = false;
+let discovery: ReturnType<typeof setupDiscovery> | undefined;
 function markChanged() { if (loadingStory) return; dirty = true; saving?.changed(); }
 let statusTimer: ReturnType<typeof setTimeout>;
 let modelRequest = 0;
@@ -182,7 +195,7 @@ function bindDocument() {
     if (current?.record && changed && !['generation', 'metadata'].includes(tr.getMeta('origin'))) current.record.sourceChanged = true;
     if (current?.target && !manuscript.unchanged(current.target)) stopWriting('Revision stopped because that paragraph changed. Your edit is retained.');
     if (current?.rangeId && !manuscript.range(current.rangeId)) stopWriting('Revision stopped because the selected text changed. Your edit is retained.');
-    if (changed) markChanged();
+    if (changed) { markChanged(); discovery?.edited(); }
     clearTimeout(statusTimer);
     statusTimer = setTimeout(() => {
       el('word-count').textContent = `${words(manuscript.text).toLocaleString()} words`;
@@ -238,7 +251,7 @@ const thinkingPane = setupThinkingPane(el<HTMLDetailsElement>('thinking-details'
 function resetThinking() { thinkingPane.reset(); }
 function addThinking(event: { text: string; kind: string }) { thinkingPane.append(event); }
 function showActivity() {
-  if (current) el('activity').textContent = current.phase + (manuscript.active?.sourceChanged ? ' · using prose from before your latest edit' : '…');
+  if (current) el('activity').textContent = current.phase + (manuscript.active?.sourceChanged ? ' · using prose from before your latest edit' : '…') + (current.context ? ' · context recorded in AI History' : '');
 }
 function updateHandoffControls() {
   const auto = handoff.mode === 'automatic';
@@ -274,11 +287,13 @@ el('nav-close').onclick = () => panel('navigator', false);
 el('notes-close').onclick = () => panel('notes', false);
 el('focus').onclick = () => setFocus(!document.body.classList.contains('focus-mode'));
 el('format-toggle').onclick = () => { el('formatting').hidden = !el('formatting').hidden; el('format-toggle').setAttribute('aria-expanded', String(!el('formatting').hidden)); };
-type SettingsSection = 'collaboration' | 'writing' | 'connection' | 'appearance';
+type SettingsSection = 'collaboration' | 'writing' | 'connection' | 'appearance' | 'discovery';
 const settingsDialog = el<HTMLDialogElement>('settings');
 const settingsTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-section]'));
 let settingsReturnFocus: HTMLElement | null = null;
 function selectSettings(section: SettingsSection) {
+  el('settings-description').textContent = section === 'discovery' ? 'Build a source-linked story index with a model you choose.' : 'Make the space your own. Story and AI changes apply to the next contribution.';
+  el('settings-footnote').textContent = section === 'discovery' ? 'Saved discoveries stay with your story' : 'Changes apply to the next contribution';
   if (section === 'connection') void connection.refreshApis();
   for (const tab of settingsTabs) {
     const active = tab.dataset.section === section;
@@ -299,6 +314,10 @@ function openSettings(section: SettingsSection = 'collaboration') {
 el('settings-open').onclick = () => openSettings();
 el('story-settings').onclick = () => openSettings();
 el('writing-settings').onclick = () => openSettings('writing');
+el('discovery-summary').onclick = () => {
+  const next = references.snapshot().find(r => r.discovery && visibleReference(r) && (r.discovery.status === 'suggested' || discoveryStale(r, manuscript)));
+  if (el('discovery-summary').dataset.destination === 'review') {if(next)void references.openRecord(next.id);else void memory.open();} else openSettings('discovery');
+};
 el('settings-close').onclick = el('settings-done').onclick = () => settingsDialog.close();
 settingsDialog.onclose = () => {
   document.body.classList.remove('settings-open');
@@ -371,7 +390,7 @@ function resetStory() {
   el<HTMLInputElement>('human-characters').value = ''; el<HTMLInputElement>('ai-characters').value = '';
   updateCollaboration();
   writingControls.newStory();
-  references.load([]); pinnedNotes.refresh(); search.close(); xray.reset();
+  references.load([]); memory?.load(); pinnedNotes.refresh(); discovery?.load(); search.close(); xray.reset();
   el('story-name').textContent = 'Untitled story'; el('word-count').textContent = '0 words'; el('selection-count').textContent = '';
   loadingStory = false; dirty = false; updateOutline(); view.focus();
 }
@@ -433,6 +452,7 @@ async function loadModels() {
 el('connect').onclick = () => { void loadModels(); };
 
 function updateThinking() {
+  contextControls?.refresh();
   const options = availableModels.find(model => model.id === el<HTMLSelectElement>('model').value)?.reasoningOptions ?? [];
   el('thinking-control').hidden = !options.length;
   const select = el<HTMLSelectElement>('thinking');
@@ -463,6 +483,7 @@ function stopWriting(message = 'Stopped. Partial prose is yours to keep.', clear
 el('stop').onclick = () => stopWriting();
 el('continue').onclick = () => { void continueWriting(); };
 async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
+  discovery?.writing();
   if (current) return;
   if (trigger === 'automatic' && !handoff.canStartAutomatically) return;
   const text = manuscript.text.trim();
@@ -471,10 +492,11 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
   if (catalogLoading && !model) { el('activity').textContent = 'Loading your model connection. Continue when it is ready.'; return; }
   try { connection.requireReady(); } catch (error) { el('activity').textContent = (error as Error).message; return; }
   if (!model) { openSettings('connection'); el('activity').textContent = 'Choose your writing partner in Settings → AI connection.'; el('connect').focus(); return; }
-  if (text.length > 16_000) { el('activity').textContent = 'This first prototype sends short scenes only (16,000 characters). Long-story context is a later milestone.'; return; }
   let passageInstructions: string;
   try { passageInstructions = applicableInstructions(references.snapshot(), manuscript); } catch (error) { el('activity').textContent = (error as Error).message; return; }
-  const run = { id: `turn-${++generationNumber}`, controller: new AbortController(), phase: 'Connecting to model', record: startRecord('Continue', passageInstructions) };
+  let context:ReturnType<typeof buildWritingContext>;
+  try { context=buildWritingContext(model,passageInstructions); } catch(error){el('activity').textContent=(error as Error).message;return;}
+  const run = { id: `turn-${++generationNumber}`, controller: new AbortController(), phase: 'Connecting to model', context: context.report, record: startRecord('Continue', passageInstructions, undefined, context.report) };
   const writingSnapshot = writingControls.snapshot();
   resetThinking();
   current = run;
@@ -490,7 +512,7 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
   try {
     const response = await fetch('/api/continue', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-SRP-Request': 'studio', ...connection.headers() }, signal: run.controller.signal,
-      body: JSON.stringify({ manuscript: text, model, notes: el<HTMLTextAreaElement>('story-notes').value, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
+      body: JSON.stringify({ manuscript: context.manuscript, memoryContext:context.memoryContext, contextTruncated: true, model, notes: el<HTMLTextAreaElement>('story-notes').value, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
         writing: writingSnapshot.writing, direction: writingSnapshot.direction, passageInstructions,
         collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
       }),
@@ -536,6 +558,7 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
   }
 }
 async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: PassageEdit['action'], instruction: string) {
+  discovery?.writing();
   if (current) return;
   const selected = !('node' in target);
   const unchanged = () => 'node' in target ? manuscript.unchanged(target) : !!manuscript.range(target.id);
@@ -543,7 +566,6 @@ async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: Pas
   const model = el<HTMLSelectElement>('model').value;
   try { connection.requireReady(); } catch (error) { el('activity').textContent = (error as Error).message; return; }
   if (!model) { openSettings('connection'); el('activity').textContent = 'Choose a model before revising.'; return; }
-  if (manuscript.text.length > 16000) { el('activity').textContent = 'This prototype supports revisions within scenes up to 16,000 characters.'; return; }
   const source = manuscript; const found = 'node' in target ? source.passage(target.id)! : undefined;
   const range = selected ? source.range(target.id)! : undefined;
   const edit: PassageEdit = { action, instruction, text: 'node' in target ? target.node.textBetween(0, target.node.content.size, '', '\n') : range!.quote,
@@ -551,11 +573,14 @@ async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: Pas
     after: source.state.doc.textBetween(range?.to ?? found!.pos + found!.node.nodeSize, source.state.doc.content.size, '\n\n', '\n'),
     ...(selected ? { scope: 'selection' as const } : {}),
   };
-  const run = { id: `revision-${++generationNumber}`, controller: new AbortController(), phase: `${editActions[action].label} · preparing revision`, ...('node' in target ? { target } : { rangeId: target.id }) };
   const settings = writingControls.snapshot();
   let passageInstructions: string;
   try { passageInstructions = applicableInstructions(references.snapshot(), source, range ?? { from: found!.pos, to: found!.pos + found!.node.nodeSize }); } catch (error) { el('activity').textContent = (error as Error).message; return; }
-  const record = startRecord(`${selected ? 'Selection' : 'Paragraph'} · ${editActions[action].label}`, passageInstructions, edit);
+  let context:ReturnType<typeof buildWritingContext>;
+  try { context=buildWritingContext(model,passageInstructions,edit,range??{from:found!.pos+1,to:found!.pos+found!.node.nodeSize-1}); } catch(error){el('activity').textContent=(error as Error).message;return;}
+  Object.assign(edit,context.edit);
+  const run = { id: `revision-${++generationNumber}`, controller: new AbortController(), phase: `${editActions[action].label} · preparing revision`, context: context.report, ...('node' in target ? { target } : { rangeId: target.id }) };
+  const record = startRecord(`${selected ? 'Selection' : 'Paragraph'} · ${editActions[action].label}`, passageInstructions, edit, context.report);
   Object.assign(run, { record });
   current = run; resetThinking(); handoff.start(); handoff.pause(); updateHandoffControls();
   el('stop').hidden = false; el('continue').setAttribute('disabled', ''); showActivity();
@@ -564,7 +589,7 @@ async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: Pas
   try {
     const response = await fetch('/api/continue', { method: 'POST', signal: run.controller.signal,
       headers: { 'Content-Type': 'application/json', 'X-SRP-Request': 'studio', ...connection.headers() },
-      body: JSON.stringify({ model, manuscript: source.text, edit, passageInstructions, notes: el<HTMLTextAreaElement>('story-notes').value,
+      body: JSON.stringify({ model, manuscript: edit.text, memoryContext:context.memoryContext, contextTruncated: true, edit, passageInstructions, notes: el<HTMLTextAreaElement>('story-notes').value,
         length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value, writing: settings.writing,
         collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value } }),
     });
@@ -580,7 +605,7 @@ async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: Pas
         result += event.text;
         record.output = result;
         markChanged();
-        if (result.length > 16000) throw new Error('The revision exceeded the paragraph size limit.');
+        if (result.length > 120000) throw new Error('The revision exceeded the output safety limit. Select a smaller passage.');
         run.phase = `${editActions[action].label} · writing revision`; showActivity();
       }
       if (event.type === 'error') throw new Error(event.message);
@@ -611,9 +636,18 @@ async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: Pas
   }
 }
 const search = setupSearch(() => manuscript, () => view.focus());
-const references = setupReferences({ document: () => manuscript, changed: () => { markChanged(); updateOutline(); xray.refresh(); pinnedNotes.refresh(); }, focus: () => view.focus() });
+const references = setupReferences({ document: () => manuscript, changed: () => { markChanged(); updateOutline(); xray.refresh(); pinnedNotes.refresh(); discovery?.refresh(); }, focus: () => view.focus(), characterMemory:(ref,host)=>memory?.renderCharacter(ref,host) });
 const xray = setupXray({ document: () => manuscript, records: () => references.snapshot(), openRecord: id => { void references.openRecord(id); }, create: (kind, name) => { void references.create(kind, name); }, changed: markChanged, focus: () => view.focus() });
 const pinnedNotes = setupPinnedNotes({ document: () => manuscript, records: () => references.snapshot(), save: note => references.addNote(note), openRecord: id => { void references.openRecord(id); }, openAll: () => { void references.openCategory('note'); }, focus: () => view.focus() });
+memory=setupMemory({document:()=>manuscript,references:()=>references.snapshot(),changed:()=>{markChanged();discovery?.refresh();},focus:()=>view.focus(),canOpen:()=>{if(references.hasUnsaved()){el('reference-status').textContent='Save or discard your reference changes before opening Story Memory.';return false;}return true;}});
+contextControls=setupContextControls({identity:()=>JSON.stringify({...connection.identity(),model:el<HTMLSelectElement>('model').value}),model:()=>availableModels.find(m=>m.id===el<HTMLSelectElement>('model').value),openMemory:id=>{void memory.open(undefined,id);},openReference:id=>{void references.openRecord(id);}});
+el('memory-open').onclick=()=>{void memory.open();};
+discovery = setupDiscovery({ document: () => manuscript, records: () => references.snapshot(), busy: () => !!current || references.hasUnsaved(),
+  memoryApply:(anchor,candidates,provider,model)=>memory.apply(anchor,candidates,provider,model),memoryUses:id=>memory.uses(id),memoryBusy:()=>memory.hasUnsaved(),
+  memoryCount:()=>memory.snapshot().filter(m=>m.status!=='dismissed'&&(m.status==='suggested'||memoryStale(m,manuscript))).length,
+  apply: (anchor, candidates, provider, model) => references.discover(anchor, candidates, provider, model), changed: markChanged, refresh: () => xray.refresh(), settings: () => selectSettings('connection'),
+  binding: () => { connection.requireReady(); const model = el<HTMLSelectElement>('model'), provider = el<HTMLSelectElement>('provider'); if (!model.value) throw new Error('Choose a writing model in AI Connection first.'); const account = provider.value === 'api' ? el<HTMLSelectElement>('api-profile').selectedOptions[0]?.text : provider.value === 'chatgpt' ? el<HTMLSelectElement>('chatgpt-account').selectedOptions[0]?.text : ''; return { model: model.value, label: [provider.selectedOptions[0].text, account, model.selectedOptions[0]?.text || model.value].filter(Boolean).join(' · ').slice(0,400), headers: connection.headers(), capacity:contextControls.config().capacity, reserve:contextControls.config().reserve }; },
+});
 const xrayButton = document.createElement('button'); xrayButton.id = 'xray-toggle'; xrayButton.textContent = 'X-Ray'; xrayButton.setAttribute('aria-pressed', 'false'); xrayButton.onclick = () => xray.toggle(); el('focus').before(xrayButton);
 const linkButton = document.createElement('button'); linkButton.textContent = 'Link selection'; linkButton.onmousedown = e => e.preventDefault(); linkButton.onclick = () => xray.open(); el('annotate').after(linkButton);
 const instructionButton = document.createElement('button'); instructionButton.textContent = 'Writing Directions'; instructionButton.onclick = () => references.open('instruction'); linkButton.after(instructionButton);
@@ -626,16 +660,22 @@ function showGenerationHistory(id?: string) {
     if (id === record.id) details.open = true;
     const meta = document.createElement('p'); meta.className = 'small'; meta.textContent = `${record.provider} / ${record.model} · source revision ${record.sourceRevision}${record.sourceChanged ? ' · manuscript changed during request' : ''}`;
     pre.textContent = record.output || 'No prose returned.'; settingsTitle.textContent = 'Request settings'; settingsText.textContent = record.settings; settings.append(settingsTitle, settingsText); details.append(summary, meta, pre, settings); el('generation-history-list').append(details);
+    if(record.context){const button=document.createElement('button');button.textContent='Context Used ↗';button.onclick=()=>contextControls.show(record.context!);details.append(button);}
   }
   if (!generations.length) el('generation-history-list').textContent = 'No AI requests for this story yet.';
   el<HTMLDialogElement>('generation-history').showModal();
   if (id) requestAnimationFrame(() => el('generation-history-list').querySelector('details[open]')?.scrollIntoView({ block: 'start' }));
 } el('ai-controls').after(historyButton);
 el('generation-history-close').onclick = () => el<HTMLDialogElement>('generation-history').close();
-function startRecord(action: string, passageInstructions: string, edit?: PassageEdit): GenerationRecord {
+function buildWritingContext(model:string,passageInstructions:string,edit?:PassageEdit,target?:{from:number;to:number}) {
+  const settings=writingControls.snapshot();
+  return assembleContext(manuscript,references.snapshot(),memory.snapshot(),{model,manuscript:'',notes:el<HTMLTextAreaElement>('story-notes').value,length:el<HTMLSelectElement>('length').value as 'brief'|'balanced'|'detailed',writing:settings.writing,direction:edit?undefined:settings.direction,edit,passageInstructions,
+    collaboration:{mode:el<HTMLSelectElement>('collaboration-mode').value as 'roleplay'|'co-writing',humanCharacters:el<HTMLInputElement>('human-characters').value,aiCharacters:el<HTMLInputElement>('ai-characters').value},signal:new AbortController().signal},contextControls.config(),target);
+}
+function startRecord(action: string, passageInstructions: string, edit?: PassageEdit, context?: ContextReport): GenerationRecord {
   const settings = writingControls.snapshot();
   const record: GenerationRecord = { id: crypto.randomUUID(), time: Date.now(), sourceRevision: manuscript.revision, provider: connection.identity().provider,
-    model: el<HTMLSelectElement>('model').value, action, status: 'running', output: '', sourceChanged: false,
+    model: el<HTMLSelectElement>('model').value, action, status: 'running', output: '', sourceChanged: false, context,
     settings: JSON.stringify({ writing: settings.writing, direction: edit ? undefined : settings.direction, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
       collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
       passageInstructions, edit: edit ? { action: edit.action, scope: edit.scope, instruction: edit.instruction } : undefined }, null, 2) };
@@ -704,10 +744,11 @@ function applyAppearance(a: StorySnapshot['appearance']) {
 function snapshotStory(): StorySnapshot {
   const settings = writingControls.snapshot();
   const records = references.snapshot();
-  return { format: 1, title: el<HTMLInputElement>('title').value, editor: manuscript.serialize(records.flatMap(r => r.anchorId ? [r.anchorId] : [])), notes: el<HTMLTextAreaElement>('story-notes').value,
+  const memories=memory?.snapshot()??[];
+  return { format: 1, title: el<HTMLInputElement>('title').value, editor: manuscript.serialize([...records.flatMap(r => [r.anchorId, r.discovery?.sourceAnchorId].filter((id): id is string => !!id)),...memories.map(m=>m.sourceAnchorId).filter(Boolean)]), notes: el<HTMLTextAreaElement>('story-notes').value,
     collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value as 'roleplay' | 'co-writing', humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
     writing: settings.writing, length: el<HTMLSelectElement>('length').value as StorySnapshot['length'], direction: settings.direction,
-    mode: handoff.mode, paused: handoff.paused, references: records, generations: structuredClone(generations), appearance: {
+    mode: handoff.mode, paused: handoff.paused, references: records, generations: structuredClone(generations), discoveryScans: discovery?.snapshot() ?? [], memory:memories, appearance: {
       theme: document.body.dataset.theme === 'paper' ? 'paper' : 'midnight', size: Number(el<HTMLInputElement>('text-size').value), leading: Number(el<HTMLInputElement>('leading').value), margin: Number(el<HTMLInputElement>('page-margin').value),
       paragraph: Number(el<HTMLInputElement>('paragraph-spacing').value), font: el<HTMLSelectElement>('prose-font').value as 'literary' | 'georgia', typewriter: el<HTMLInputElement>('typewriter').checked,
     } };
@@ -721,7 +762,7 @@ function openSavedStory(story: SavedStory) {
   generations = (s.generations ?? []).map(g => ({ ...g, status: g.status === 'running' ? 'interrupted' : g.status }));
   el<HTMLInputElement>('title').value = s.title; el('story-name').textContent = s.title || 'Untitled story'; el<HTMLTextAreaElement>('story-notes').value = s.notes;
   el<HTMLSelectElement>('collaboration-mode').value = s.collaboration.mode; el<HTMLInputElement>('human-characters').value = s.collaboration.humanCharacters; el<HTMLInputElement>('ai-characters').value = s.collaboration.aiCharacters; updateCollaboration();
-  writingControls.load(s.length, s.writing, s.direction); references.load(s.references); pinnedNotes.refresh(); applyAppearance(s.appearance); xray.reset();
+  writingControls.load(s.length, s.writing, s.direction); references.load(s.references); memory.load(s.memory); pinnedNotes.refresh(); discovery?.load(s.discoveryScans); applyAppearance(s.appearance); xray.reset();
   handoff.newStory(); handoff.mode = s.mode; handoff.paused = s.paused; updateHandoffControls();
   saving!.adopt(story); dirty = false; search.close(); loadingStory = false;
   el('word-count').textContent = `${words(manuscript.text).toLocaleString()} words`; el('selection-count').textContent = ''; el('activity').textContent = 'Story reopened. Ready when you are.';
@@ -765,9 +806,10 @@ if (window.desktop) {
   window.desktop.onClose(async () => {
     if (loadingStory) return { ok: false, error: 'The story is still opening. Try closing again in a moment.' };
     if (references.hasUnsaved()) return { ok: false, error: 'Save or discard your reference edits before closing.' };
+    if (memory.hasUnsaved()) return {ok:false,error:'Save or discard your memory edits before closing.'};
     if (pinnedNotes.hasUnsaved()) return { ok: false, error: 'Pin or discard your note before closing.' };
     el('app').inert = true;
-    try { if (current) stopWriting('Saving before closing…'); await saving!.flush(); return { ok: true }; }
+    try { discovery?.stop(); if (current) stopWriting('Saving before closing…'); await saving!.flush(); return { ok: true }; }
     catch { return { ok: false, error: 'Saving failed. Your writing is still here. Retry saving or export your open draft from Stories.' }; }
     finally { el('app').inert = false; }
   });

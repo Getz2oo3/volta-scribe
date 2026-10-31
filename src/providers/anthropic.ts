@@ -1,6 +1,6 @@
 import { HttpProvider } from './http.ts';
 import type { HttpOptions } from './http.ts';
-import { instructions, ProviderError } from './types.ts';
+import { instructions, ProviderError, modelContext } from './types.ts';
 import type { ContinuationRequest, GenerationEvent, Model } from './types.ts';
 import { readSSE } from './sse.ts';
 
@@ -20,7 +20,7 @@ export class AnthropicProvider extends HttpProvider {
       const body = await response.json() as any;
       if (!Array.isArray(body.data)) throw new ProviderError('invalid_response', 'The Anthropic model catalog was not recognized.');
       for (const m of body.data) if (m && typeof m.id === 'string' && !seen.has(m.id)) {
-        seen.add(m.id); models.push({ id: m.id, name: typeof m.display_name === 'string' ? m.display_name : m.id });
+        seen.add(m.id); models.push({ id: m.id, name: typeof m.display_name === 'string' ? m.display_name : m.id, ...modelContext(m.max_input_tokens), outputReserveTokens:this.maxOutputTokens });
       }
       if (!body.has_more) return models;
       if (typeof body.last_id !== 'string' || !body.last_id || body.last_id === after) break;

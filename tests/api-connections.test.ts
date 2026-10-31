@@ -57,6 +57,6 @@ test('manual model bypasses discovery; selected protocol creates the matching ad
     const p = saved.profiles.find(p => p.id === saved.active)!;
     const provider = await api.provider(p.id, p.revision);
     assert.equal(provider.id, protocol);
-    assert.deepEqual(await provider.models(new AbortController().signal), [{ id: 'exact/model-id', name: 'exact/model-id · entered manually' }]);
+    assert.deepEqual(await provider.models(new AbortController().signal), [{ id: 'exact/model-id', name: 'exact/model-id · entered manually', ...(protocol==='anthropic'?{outputReserveTokens:4096}:{}) }]);
   }
 });

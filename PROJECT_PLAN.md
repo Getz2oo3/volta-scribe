@@ -246,13 +246,13 @@ Acceptance: launch Simple RolePlay from a normal Windows shortcut, start writing
 
 ### Milestone 3 Cooperative writing
 
-Status: approved scope commit `e83065c3c4a17442c9a82e58b20c7c30b89256be` implemented October 29 in the working tree (0.2.4), awaiting owner review/commit. Most core cooperation shipped during M1, with persistence added in M2. Selected-text actions and anchored private notes with recent sidebar previews, X-Ray/manual occurrence links, aliases/lore sheets, scoped AI instructions, generation records and mixed-origin merge labels are now implemented. See [the M3 checkpoint](docs/milestones/MILESTONE_3.md) for behavior and focused evidence. Broad interaction/provider verification remains deferred to final polish as requested.
+Status: approved scope commit `e83065c3c4a17442c9a82e58b20c7c30b89256be` implemented in 0.2.4 and accepted by the owner with completion commit `156cacc126f452dcc97540e8f5d14d4dfbaa1508` on October 30, 2026. Most core cooperation shipped during M1, with persistence added in M2. Selected-text actions and anchored private notes with recent sidebar previews, X-Ray/manual occurrence links, aliases/lore sheets, scoped AI instructions, generation records and mixed-origin merge labels are now implemented. See [the M3 checkpoint](docs/milestones/MILESTONE_3.md) for behavior and focused evidence. Broad interaction/provider verification remains deferred to final polish as requested.
 
 Already implemented: continuation from opening prose without setup; optional notes/ownership/writing preferences editable later; Automatic/Manual handoff; streaming; Stop versus Pause auto; fresh continuation after interruption; paragraph Redo/Expand/Grammar/Polish/Custom actions with saved alternatives; concurrent editing and active-range interruption; origin/timestamp markers and Focus Mode; separate human undo and a live older-context warning. Existing behavior and evidence are the baseline, not features to rebuild.
 
 Approved M3 feature scope — implemented in 0.2.4:
 
-The following requirements are retained as the scope record, not an outstanding task list. October 30 readiness review: no remaining feature work identified within the agreed M3 scope. Owner-reported usability refinements and the broad verification matrix are explicitly deferred to M6; the Git checkpoint is still pending.
+The following requirements are retained as the scope record, not an outstanding task list. October 30 readiness review: no remaining feature work identified within the agreed M3 scope. Owner-reported usability refinements and the broad verification matrix are explicitly deferred to M6; the owner completed the Git checkpoint at `156cacc126f452dcc97540e8f5d14d4dfbaa1508`.
 
 - Add persistent passage-attached out-of-character instructions, distinct from personal annotations and story facts, with explicit participation in applicable AI requests.
 - Add AI actions for highlighted text: words, sentences or longer ranges. Reuse the action vocabulary, constrain output to that range, preserve surrounding text/formatting and record recoverable accepted revisions. Keep the paragraph action path available.
@@ -265,12 +265,13 @@ Feature acceptance: a writer retains the existing start-writing experience, can 
 
 ### Milestone 4 Database continuity and retrieval
 
-Agreed sequence, October 29: automatic discovery first, then continuity tracking and model-aware context assembly. M3 supplies manual records and X-Ray; M4 discovers new characters, locations, significant lore, events and plot threads from the manuscript. This is planned work, not an existing feature.
+M4 is implemented in the 0.4.0 working tree (October 31), ready for owner review and checkpoint commit. It includes incremental discovery, source-linked story memory, character knowledge and secrets, original-manuscript retrieval independent of Discovery, model-aware context assembly, correction-aware invalidation and Context Used inspection. Local semantic expansion uses manuscript vocabulary relationships with a text fallback; no pretrained embedding service is installed. Retrieval runs before requests for every provider; optional model-invoked retrieval tools are not required or enabled. See [M4 implementation and evidence](docs/milestones/MILESTONE_4.md). M5 retains 80,000-word usability/continuity validation and M6 retains the agreed polish backlog and broad integration matrix.
 
 - Analyze changed passages after a contribution finishes or a section settles, rather than every keystroke. Use an explicitly configured analysis provider; do not silently send local writing to a remote model.
 - Create provisional records for clear discoveries, retaining source passages and revision information. Distinguish entity recognition from factual assertions about identity, relationships, knowledge or significance. Ambiguous identities, inferred relationships and possible plot threads remain suggestions; plans and character beliefs do not become observed events.
 - Expose discoveries through X-Ray and the existing record sheets for inspection, correction, confirmation, rejection or merging. Keep writing uninterrupted; do not require a form-by-form approval queue after every turn. Keep provisional or disputed material distinguishable from established facts when assembling model context.
 - Track changes in established facts, character knowledge and unresolved threads without overwriting earlier history. Reconsider affected discoveries after source edits or deletion, respecting writer corrections.
+- Provide an optional, editable Knowledge & Secrets section inside character sheets. Keep in-story knowledge, permission to include a secret in AI context, and permission to reveal it separate. Writers can make an AI-controlled character's secrets available for portrayal without making them known to other characters or authorizing disclosure. See the October 31 secret-handling requirements in the M4 progress document.
 - Add scene summaries, source-linked extracted suggestions and inspectable character knowledge and event records.
 - Build on M3's manual entity identities, aliases and X-Ray links for exact search and structured retrieval, then add local semantic retrieval with a text fallback. Automatic recognition proposes reviewable candidates rather than silently establishing story facts.
 - Assemble context within model-specific budgets and provide optional retrieval tools.
@@ -318,7 +319,7 @@ Acceptance: the owner can write, close, reopen, change providers, recover work a
 - Exact editor library and rendering approach, based on long-document and streaming behavior.
 - ChatGPT sign-in eligibility and supported integration behavior for the local application.
 - Provider capabilities, configured model context limits and realistic cancellation behavior.
-- Local embedding model and semantic index storage, with graceful operation when unavailable.
+- M4 uses local corpus vocabulary expansion without an embedding dependency. Evaluate whether a pretrained local embedding index improves recall during M5; text retrieval remains available independently.
 - Retention defaults for revisions and generation alternatives, and the simplest complete backup format.
 - The amount of automatic fact extraction that helps without creating intrusive review work.
 

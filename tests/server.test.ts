@@ -5,6 +5,89 @@ import type { AddressInfo } from 'node:net';
 import { createProviderMiddleware } from '../src/server/provider-middleware.ts';
 import type { Provider } from '../src/providers/types.ts';
 import { ApiConnections, newApiData } from '../src/server/api-connections.ts';
+import { instructions } from '../src/providers/types.ts';
+import { assembleContext } from '../src/retrieval.ts';
+import { StudioDocument } from '../src/editor/document.ts';
+
+test('long-story continuation and targeted edits reach the provider while discovery yields', async t => {
+  let analysisStarted!: () => void;
+  let started = new Promise<void>(resolve => { analysisStarted = resolve; });
+  const received: any[] = [];
+  const provider: Provider = { id:'fixture', capabilities:{streaming:true,cancellation:true,temperature:false,outputLimit:false}, models:async()=>[],
+    async *generate(input) {
+      if (input.task === 'discovery') {
+        analysisStarted();
+        await new Promise<void>(resolve => input.signal.addEventListener('abort', () => resolve(), {once:true}));
+        yield {type:'interrupted'}; return;
+      }
+      received.push(input);
+      assert.match(instructions(input), /omitted, not erased/);
+      yield {type:'text',text:input.edit ? 'I was waiting.' : 'Megan returned.'};
+      yield {type:'complete',reason:'stop'};
+    } };
+  const middleware = createProviderMiddleware(provider);
+  const server = createServer((req,res) => { void middleware(req,res,()=>res.writeHead(404).end()); });
+  await new Promise<void>(resolve => server.listen(0,'127.0.0.1',resolve));
+  t.after(() => { middleware.dispose(); server.closeAllConnections(); server.close(); });
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const call = (path:string, body:unknown) => localRequest(url+path,{method:'POST',headers:{Host:'127.0.0.1:5173','X-SRP-Request':'studio','Content-Type':'application/json'},body:JSON.stringify(body)});
+  const full = 'Old story. '.repeat(8000) + 'Fran waited at the Dry Well.';
+  const base={model:'fixture',manuscript:'',length:'brief' as const,signal:new AbortController().signal};
+  const budget={capacity:32768,reserve:8192,semantic:true};
+  const continuation = assembleContext(new StudioDocument([full]),[],[],base,budget);
+  const revisionDoc=new StudioDocument([full,'I were waiting.','She stayed. '.repeat(5000)]),from=revisionDoc.state.doc.firstChild!.nodeSize+1;
+  const revision = assembleContext(revisionDoc,[],[],{...base,edit:{action:'grammar',text:'I were waiting.',before:'',after:'',instruction:''}},budget,{from,to:from+'I were waiting.'.length}).edit!;
+  const requests = [
+    {manuscript:continuation.manuscript},
+    {manuscript:revision.text, edit:{action:'grammar', text:revision.text, before:revision.before, after:revision.after, instruction:'', scope:'selection'}},
+    {manuscript:revision.text, edit:{action:'grammar', text:revision.text, before:revision.before, after:revision.after, instruction:''}},
+  ];
+  for (const input of requests) {
+    const pending = call('/api/discover',{model:'fixture',text:'Fran waited.'}); await started;
+    const response = await call('/api/continue',{model:'fixture',notes:'',length:'brief',contextTruncated:true,...input});
+    assert.equal(response.status,200);
+    assert.match(await response.text(), /"type":"text"/);
+    assert.equal((await pending).status,502);
+    started = new Promise<void>(resolve => { analysisStarted = resolve; });
+  }
+  assert.equal(received.length,3);
+  assert.ok(received[0].manuscript.endsWith('Fran waited at the Dry Well.'));
+  assert.equal(received[1].edit.text, 'I were waiting.');
+  assert.equal(received[1].edit.scope, 'selection');
+  assert.equal(received[2].edit.scope, undefined);
+});
+
+test('discovery endpoint validates evidence, keeps analysis separate and yields to writing', async t => {
+  let calls = 0, startSlow!: () => void;
+  const started = new Promise<void>(resolve => { startSlow = resolve; });
+  const provider: Provider = { id:'fixture', capabilities:{ streaming:true, cancellation:true, temperature:false, outputLimit:false }, models:async()=>[],
+    async *generate(input) {
+      calls++;
+      if (input.task === 'discovery') {
+        assert.match(instructions(input), /extract a small/); assert.equal(input.notes, undefined);
+        if (input.model === 'slow') { startSlow(); await new Promise<void>(resolve => input.signal.addEventListener('abort', () => resolve(), {once:true})); yield { type:'interrupted' }; return; }
+        const quote = input.model === 'invented' ? 'Invented text.' : 'Mara arrived.';
+        yield { type:'text', text:JSON.stringify({ candidates:[{kind:'character', name:'Mara', text:'Arrives in the scene.', quote, mention:input.model === 'invented' ? 'Invented' : 'Mara'}] }) };
+        yield { type:'complete', reason:input.model === 'truncated' ? 'length' : 'stop' };
+      } else { assert.doesNotMatch(instructions(input), /extract a small/); yield {type:'text',text:'Story prose.'}; yield {type:'complete',reason:'stop'}; }
+    } };
+  const middleware = createProviderMiddleware(provider);
+  const server = createServer((req,res) => { void middleware(req,res,()=>res.writeHead(404).end()); });
+  await new Promise<void>(resolve => server.listen(0,'127.0.0.1',resolve));
+  t.after(() => { middleware.dispose(); server.closeAllConnections(); server.close(); });
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const headers = {Host:'127.0.0.1:5173','X-SRP-Request':'studio','Content-Type':'application/json'};
+  const call = (path:string, body:unknown, extra={}) => localRequest(url+path,{method:'POST',headers:{...headers,...extra},body:JSON.stringify(body)});
+  assert.equal((await call('/api/discover',{model:'fixture',text:'Mara arrived.'},{Origin:'https://other.invalid'})).status,403);
+  assert.equal((await call('/api/discover',{model:'fixture',text:'x'.repeat(6001)})).status,400); assert.equal(calls,0);
+  const valid = await call('/api/discover',{model:'fixture',text:'Mara arrived.'}); assert.equal(valid.status,200); assert.equal((await valid.json() as any).candidates[0].name,'Mara');
+  assert.equal((await call('/api/discover',{model:'invented',text:'Mara arrived.'})).status,502);
+  assert.equal((await call('/api/discover',{model:'truncated',text:'Mara arrived.'})).status,502);
+  const slow = call('/api/discover',{model:'slow',text:'Mara arrived.'}); await started;
+  assert.equal((await call('/api/discover',{model:'fixture',text:'Mara arrived.'})).status,409);
+  const prose = await call('/api/continue',{model:'fixture',manuscript:'Mara arrived.',length:'brief',notes:'',task:'discovery'});
+  assert.match(await prose.text(), /Story prose/); assert.equal((await slow).status,502);
+});
 
 // Native HTTP lets the fixture deliberately send alternate Host headers; fetch rewrites them.
 function localRequest(url: string, options: { method?: string; headers?: Record<string, string>; body?: string } = {}): Promise<Response> {
@@ -103,7 +186,7 @@ test('local bridge validates origin, payload and stream lifecycle without exposi
     assert.deepEqual(await response.json(), { provider: 'fixture', models: [{ id: 'fixture', name: 'Fixture model' }] });
   });
   await t.test('invalid and oversized requests never reach the provider', async () => {
-    for (const input of [null, {}, { model: 'fixture', manuscript: 'x'.repeat(16001), notes: '', length: 'brief' }, { model: 'fixture', manuscript: 'Hello', notes: '', length: 'brief', reasoning: 'unsupported' }]) {
+    for (const input of [null, {}, { model: 'fixture', manuscript: 'x'.repeat(240001), notes: '', length: 'brief' }, { model: 'fixture', manuscript: 'Hello', notes: '', length: 'brief', reasoning: 'unsupported' }]) {
       assert.equal((await localRequest(`${base}/api/continue`, { method: 'POST', headers, body: JSON.stringify(input) })).status, 400);
     }
     assert.equal(inputs.length, 0);
@@ -151,7 +234,7 @@ test('local bridge validates origin, payload and stream lifecycle without exposi
   await t.test('paragraph actions validate before inference and thinking display is bounded separately', async () => {
     const valid = { model: 'fixture', manuscript: 'She walk home.', notes: '', length: 'brief', reasoning: 'off' };
     const count = inputs.length;
-    for (const edit of [null, { action: 'delete', text: 'Hello' }, { action: 'custom', text: 'Hello' }, { action: 'grammar', text: 'x'.repeat(16001) }]) {
+    for (const edit of [null, { action: 'delete', text: 'Hello' }, { action: 'custom', text: 'Hello' }, { action: 'grammar', text: 'x'.repeat(120001) }]) {
       assert.equal((await localRequest(`${base}/api/continue`, { method: 'POST', headers, body: JSON.stringify({ ...valid, edit }) })).status, 400);
     }
     assert.equal(inputs.length, count);

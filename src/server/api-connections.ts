@@ -70,7 +70,7 @@ export class ApiConnections {
       const p = { ...stored! };
       const options = { baseUrl: p.baseUrl, token: async () => p.token };
       const provider = p.protocol === 'anthropic' ? new AnthropicProvider({ ...options, maxOutputTokens: p.maxOutputTokens }) : new HttpProvider({ ...options, id: 'openai-compatible' });
-      if (p.manualModel) provider.models = async () => [{ id: p.manualModel, name: `${p.manualModel} · entered manually` }];
+      if (p.manualModel) provider.models = async () => [{ id: p.manualModel, name: `${p.manualModel} · entered manually`, ...(p.protocol==='anthropic'?{outputReserveTokens:p.maxOutputTokens}:{}) }];
       return provider;
     });
   }

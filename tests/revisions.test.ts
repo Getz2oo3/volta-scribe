@@ -87,7 +87,7 @@ test('empty responses cannot replace prose; joined-away targets cannot receive l
 });
 
 test('paragraph requests are bounded and edit instructions do not inherit next-turn direction', () => {
-  for (const value of [null, [], { action: 'delete' }, { action: 'grammar', text: '' }, { action: 'custom', text: 'Hello.' }, { action: 'grammar', text: 'x'.repeat(16001) }]) assert.throws(() => readEdit(value));
+  for (const value of [null, [], { action: 'delete' }, { action: 'grammar', text: '' }, { action: 'custom', text: 'Hello.' }, { action: 'grammar', text: 'x'.repeat(120001) }]) assert.throws(() => readEdit(value));
   const edit = readEdit({ action: 'grammar', text: 'She walk home.', before: 'Earlier.', after: 'Later.' })!;
   const prompt = instructions({ model: 'fixture', manuscript: 'Scene.', edit, direction: 'UNRELATED-NEXT-TURN', length: 'detailed', signal: new AbortController().signal });
   assert.match(prompt, /PARAGRAPH REVISION/);

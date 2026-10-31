@@ -4,6 +4,7 @@ import { findMentions, xrayDecorations, xrayKey } from './editor/xray.ts';
 import type { Mention } from './editor/xray.ts';
 import type { StudioDocument } from './editor/document.ts';
 import type { StoryReference } from './story.ts';
+import { discoveryLabel, discoveryStale, visibleReference } from './discovery.ts';
 
 export const xrayMarkup = `<section id="xray-tools" class="floating-tools" hidden aria-label="X-Ray references">
  <header><strong>X-Ray</strong><button id="xray-close" aria-label="Close X-Ray details">×</button></header>
@@ -18,7 +19,7 @@ export function setupXray(options: { document: () => StudioDocument; records: ()
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   let enabled = false, mentions: Mention[] = [], selectedAnchor = '', source: StudioDocument | undefined;
   let lastDoc: unknown, lastRecords = '', lastOccurrences = '', lastEnabled: boolean | undefined;
-  const records = () => options.records().filter(r => ['character', 'location', 'lore', 'plot'].includes(r.kind));
+  const records = () => options.records().filter(r => ['character', 'location', 'lore', 'plot'].includes(r.kind) && visibleReference(r) && !discoveryStale(r, options.document()));
   function refresh() {
     const doc = options.document(), refs = records();
     const signature = JSON.stringify(refs), links = JSON.stringify(doc.occurrences.map(o => [o, doc.anchors.find(a => a.id === o.anchorId)]));
@@ -34,7 +35,7 @@ export function setupXray(options: { document: () => StudioDocument; records: ()
     }
   }
   function summary() {
-    const r = records().find(r => r.id === get<HTMLSelectElement>('xray-record').value); get('xray-summary').textContent = r?.text || 'No notes yet.';
+    const r = records().find(r => r.id === get<HTMLSelectElement>('xray-record').value); get('xray-summary').textContent = r ? [discoveryLabel(r, options.document()), r.text || 'No notes yet.'].filter(Boolean).join(' · ') : 'No notes yet.';
     for (const id of ['xray-open-record', 'xray-find']) get(id).toggleAttribute('disabled', !r);
     get('xray-confirm').toggleAttribute('disabled', !r || !selectedAnchor);
     for (const id of ['xray-ignore', 'xray-create']) get(id).toggleAttribute('disabled', !selectedAnchor);
@@ -46,7 +47,7 @@ export function setupXray(options: { document: () => StudioDocument; records: ()
     get('xray-quote').textContent = anchor?.quote ?? 'Select text in the manuscript to link it, or click a highlighted name.';
     get('xray-description').textContent = mention?.confirmed ? 'Confirmed occurrence · linked by you.' : mention && mention.candidates.length > 1 ? 'This name matches multiple records. Choose the correct identity.' : 'Suggested matches are based on known names and aliases. Confirm an occurrence to establish its identity.';
     const select = get<HTMLSelectElement>('xray-record'); select.replaceChildren(new Option('Choose a reference', ''));
-    for (const r of records()) select.add(new Option(`${r.name} · ${r.kind}`, r.id));
+    for (const r of records()) select.add(new Option(`${r.name} · ${r.kind}${r.discovery?.status === 'suggested' ? ' · suggested' : ''}`, r.id));
     if (mention?.candidates.length === 1) select.value = mention.candidates[0];
     get('xray-results').replaceChildren(); get('xray-tools').hidden = false; summary(); refresh();
   }

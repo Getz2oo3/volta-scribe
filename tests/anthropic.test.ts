@@ -31,9 +31,9 @@ test('Anthropic paginates model discovery and uses provider display names', asyn
   const p = new AnthropicProvider({ baseUrl: 'https://api.anthropic.com/v1', maxOutputTokens: 4096, fetch: async url => {
     calls++;
     assert.match(String(url), calls === 1 ? /models\?limit=100$/ : /after_id=first$/);
-    return Response.json(calls === 1 ? { data: [{ id: 'first', display_name: 'First' }], has_more: true, last_id: 'first' } : { data: [{ id: 'second', display_name: 'Second' }], has_more: false });
+    return Response.json(calls === 1 ? { data: [{ id: 'first', display_name: 'First', max_input_tokens:200000 }], has_more: true, last_id: 'first' } : { data: [{ id: 'second', display_name: 'Second' }], has_more: false });
   } });
-  assert.deepEqual(await p.models(input().signal), [{ id: 'first', name: 'First' }, { id: 'second', name: 'Second' }]);
+  assert.deepEqual(await p.models(input().signal), [{ id: 'first', name: 'First',contextTokens:200000,outputReserveTokens:4096 }, { id: 'second', name: 'Second',outputReserveTokens:4096 }]);
 });
 
 test('Anthropic separates thinking activity, recognizes limits, and rejects incomplete/unsupported output', async () => {

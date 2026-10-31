@@ -14,6 +14,25 @@ import { undo } from 'prosemirror-history';
 import { findMatches, replaceMatches, searchKey, searchPlugin } from '../src/editor/search.ts';
 import { referenceIndex, indexLetter } from '../src/reference-index.ts';
 import { createPinnedNote, referenceQuote } from '../src/notes.ts';
+import { applyDiscoveries, discoveryHash, discoveryStale } from '../src/discovery.ts';
+
+test('discovery states, source evidence and scan receipts survive SQLite and portable backups', async () => {
+  const s = sample(), doc = StudioDocument.load(s.editor), anchor = doc.anchor(1, 14)!;
+  applyDiscoveries(doc, s.references, anchor.id, [{ kind:'location', name:'café', text:'A quiet café is described.', quote:'A quiet café.', mention:'café' }], 'lm-studio', 'fixture');
+  assert.equal(s.references.length, 1); s.references[0].discovery!.status = 'dismissed';
+  s.editor = doc.serialize(s.references.flatMap(r => [r.anchorId!, r.discovery!.sourceAnchorId]));
+  s.discoveryScans = [{ key:'passage:0', hash:await discoveryHash('A quiet café.') }];
+  const store = new StoryStore(':memory:');
+  try {
+    const saved = store.create(s), imported = store.import(JSON.parse(JSON.stringify(store.export(saved.id))));
+    assert.deepEqual(imported.snapshot, saved.snapshot);
+    assert.equal(imported.snapshot.references[0].discovery!.status, 'dismissed');
+    const restored = StudioDocument.load(imported.snapshot.editor); assert.equal(discoveryStale(imported.snapshot.references[0], restored), false);
+    restored.dispatch(restored.state.tr.insertText('noisy', 3, 8)); assert.equal(discoveryStale(imported.snapshot.references[0], restored), true);
+    assert.throws(() => validateStory({ ...s, discoveryScans:[{ key:'x', hash:'bad' }] }));
+    assert.throws(() => validateStory({ ...s, references:[{ ...s.references[0], discovery:{ ...s.references[0].discovery, sourceAnchorId:'missing' } }] }));
+  } finally { store.close(); }
+});
 
 test('pinned note metadata and exact anchors survive SQLite restart, copies and backups', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'srp-note-')); const file = join(dir, 'stories.sqlite');

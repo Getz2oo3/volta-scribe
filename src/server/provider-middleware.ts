@@ -14,6 +14,7 @@ import type { AccountData } from './chatgpt-auth.ts';
 import { ApiConnections, newApiData } from './api-connections.ts';
 import { allowedRequest, developmentAccess } from './access.ts';
 import type { LocalAccess } from './access.ts';
+import { parseAnalysis } from '../discovery.ts';
 
 function configuredProvider(): Provider {
   const id = process.env.SRP_PROVIDER ?? 'lm-studio';
@@ -30,6 +31,7 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
   const defaultProvider = fixedProvider ?? configuredProvider();
   const localProvider = fixedProvider ?? new LmStudioProvider({ baseUrl: process.env.SRP_LM_STUDIO_URL ?? (defaultProvider.id === 'lm-studio' ? process.env.SRP_BASE_URL : undefined) ?? 'http://127.0.0.1:1234/v1' });
   let busy = false;
+  let analysis: AbortController | undefined;
   let active: { controller: AbortController; profile: string } | undefined;
   const middleware = async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const path = req.url?.split('?')[0];
@@ -96,35 +98,61 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
       const id = provider.id;
       if (path === '/api/models' && req.method === 'GET') {
         json(200, { provider: id, models: await provider.models(controller.signal) });
+      } else if (path === '/api/discover' && req.method === 'POST') {
+        if (busy || analysis) { json(409, { error: 'Writing or discovery is already running.' }); return; }
+        if (!req.headers['content-type']?.startsWith('application/json')) { json(415, { error: 'Expected JSON.' }); return; }
+        const chunks: Buffer[] = []; let size = 0;
+        for await (const chunk of req) { size += chunk.length; if (size > 40000) { json(413, { error: 'Discovery excerpt is too large.' }); return; } chunks.push(Buffer.from(chunk)); }
+        let input: any;
+        try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(400, { error: 'Invalid discovery request.' }); return; }
+        if (!input || typeof input.model !== 'string' || !input.model.trim() || input.model.length > 200 || typeof input.text !== 'string' || !input.text.trim() || input.text.length > 6000) { json(400, { error: 'Choose an analysis model and an excerpt of up to 6,000 characters.' }); return; }
+        if (busy || analysis) { json(409, { error: 'Writing or discovery is already running.' }); return; }
+        analysis = controller;
+        try {
+          let output = '', completed = false;
+          for await (const event of provider.generate({ task: 'discovery', model: input.model, manuscript: input.text, length: 'detailed', signal: controller.signal })) {
+            watchdog.touch(); controller.signal.throwIfAborted();
+            if (event.type === 'text') { output += event.text; if (output.length > 100000) { controller.abort(); throw new Error('oversized'); } }
+            if (event.type === 'complete') completed = event.reason === 'stop';
+          }
+          controller.signal.throwIfAborted();
+          if (!completed) throw new ProviderError('incomplete_discovery', 'Discovery ended early. No records were added.');
+          let analysis;
+          try { analysis = parseAnalysis(output,input.text); } catch (error) { throw new ProviderError('invalid_discovery', (error as Error).message); }
+          json(200, analysis);
+        } finally { if (analysis === controller) analysis = undefined; }
       } else if (path === '/api/continue' && req.method === 'POST') {
         if (busy) { json(409, { error: 'A contribution is already running.' }); return; }
         if (!req.headers['content-type']?.startsWith('application/json')) { json(415, { error: 'Expected JSON.' }); return; }
         const chunks: Buffer[] = []; let bytes = 0;
         for await (const chunk of req) {
           bytes += chunk.length;
-          if (bytes > 100_000) { json(413, { error: 'This prototype accepts short scenes only.' }); return; }
+          if (bytes > 2_000_000) { json(413, { error: 'The writing request is too large. Reduce the selected passage or attached directions.' }); return; }
           chunks.push(Buffer.from(chunk));
         }
         let input: any;
         try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(400, { error: 'Invalid request.' }); return; }
         if (!input || typeof input !== 'object') { json(400, { error: 'Invalid request.' }); return; }
+        if (input.contextTruncated !== undefined && typeof input.contextTruncated !== 'boolean') { json(400, { error: 'Invalid context indicator.' }); return; }
+        try { input.memoryContext = boundedText(input.memoryContext,120000,'Story context'); } catch { json(400,{error:'Invalid story context.'}); return; }
         let collaboration, writing, direction, edit, passageInstructions;
         try { collaboration = readCollaboration(input.collaboration); writing = readWriting(input.writing); direction = boundedText(input.direction, 1000, 'Next-contribution direction'); edit = readEdit(input.edit); passageInstructions = boundedText(input.passageInstructions, 8000, 'Passage instructions'); }
         catch (error) { json(400, { error: error instanceof Error ? error.message : 'Invalid collaboration settings.' }); return; }
         if (input.reasoning !== undefined && input.reasoning !== 'default' && !reasoningOptions.includes(input.reasoning)) {
           json(400, { error: 'Invalid thinking setting.' }); return;
         }
-        if (typeof input.model !== 'string' || !input.model.trim() || input.model.length > 200 || typeof input.manuscript !== 'string' || !input.manuscript.trim() || input.manuscript.length > 16_000 || typeof input.notes !== 'string' || input.notes.length > 4000 || !['brief', 'balanced', 'detailed'].includes(input.length)) {
-          json(400, { error: 'Write a short scene and select a model. This prototype accepts up to 16,000 manuscript characters and 4,000 note characters.' }); return;
+        if (typeof input.model !== 'string' || !input.model.trim() || input.model.length > 200 || typeof input.manuscript !== 'string' || !input.manuscript.trim() || input.manuscript.length > 240000 || typeof input.notes !== 'string' || input.notes.length > 4000 || !['brief', 'balanced', 'detailed'].includes(input.length)) {
+          json(400, { error: 'Select a model and supply a bounded writing excerpt, with up to 4,000 note characters. The full manuscript can be longer.' }); return;
         }
         // Another request may have completed its body while this one was being read.
         if (busy) { json(409, { error: 'A contribution is already running.' }); return; }
         busy = true; ownsGeneration = true;
+        analysis?.abort();
         active = { controller, profile: typeof profile === 'string' ? profile : '' };
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no', 'X-SRP-Provider-Id': provider.id });
         res.flushHeaders();
         let thinkingLeft = 16000;
-        for await (const event of provider.generate({ ...input, collaboration, writing, direction, edit, passageInstructions, length: input.length as ContributionLength, signal: controller.signal })) {
+        for await (const event of provider.generate({ ...input, task: undefined, collaboration, writing, direction, edit, passageInstructions, length: input.length as ContributionLength, signal: controller.signal })) {
           if (timeoutMessage) throw new ProviderError('timeout', timeoutMessage);
           watchdog.touch();
           if (event.type === 'thinking') {
@@ -146,6 +174,6 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
       if (ownsGeneration) { busy = false; active = undefined; }
     }
   };
-  middleware.dispose = () => { active?.controller.abort(); auth.dispose(); };
+  middleware.dispose = () => { active?.controller.abort(); analysis?.abort(); auth.dispose(); };
   return middleware;
 }

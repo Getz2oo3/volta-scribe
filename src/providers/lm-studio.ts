@@ -1,6 +1,6 @@
 import { HttpProvider } from './http.ts';
 import type { HttpOptions } from './http.ts';
-import { instructions, ProviderError, reasoningOptions } from './types.ts';
+import { instructions, ProviderError, reasoningOptions, modelContext } from './types.ts';
 import type { ContinuationRequest, GenerationEvent, Model, ReasoningOption } from './types.ts';
 import { readSSE } from './sse.ts';
 
@@ -21,7 +21,8 @@ export class LmStudioProvider extends HttpProvider {
     return body.models.filter((m: any) => m.type === 'llm' && typeof m.key === 'string').map((m: any) => {
       const allowed = m.capabilities?.reasoning?.allowed_options;
       const options = Array.isArray(allowed) ? reasoningOptions.filter(option => allowed.includes(option)) : [];
-      return { id: m.key, name: typeof m.display_name === 'string' ? m.display_name : m.key, ...(options.length ? { reasoningOptions: options } : {}) };
+      const loaded = (m.loaded_instances ?? []).map((i:any)=>i.config?.context_length).filter((n:any)=>Number.isInteger(n)&&n>=4096);
+      return { id: m.key, name: typeof m.display_name === 'string' ? m.display_name : m.key, ...(options.length ? { reasoningOptions: options } : {}), ...modelContext(loaded.length?Math.min(...loaded):undefined) };
     });
   }
 
@@ -32,7 +33,8 @@ export class LmStudioProvider extends HttpProvider {
       // Recheck capabilities: the model/server may have changed since discovery.
       const model = (await this.models(input.signal)).find(model => model.id === input.model);
       if (!model) throw new ProviderError('model_unavailable', 'The selected model is no longer available. Find available models again.');
-      const choice = input.reasoning ?? (model.reasoningOptions?.includes('off') ? 'off' : 'default');
+      // Extraction needs evidence/chronology work; don't force its reasoning off as we do for prose latency.
+      const choice = input.reasoning ?? (input.task==='discovery' ? 'default' : model.reasoningOptions?.includes('off') ? 'off' : 'default');
       if (choice !== 'default' && !model.reasoningOptions?.includes(choice as ReasoningOption)) {
         throw new ProviderError('unsupported_reasoning', 'This model does not support that thinking setting. Find available models again.');
       }

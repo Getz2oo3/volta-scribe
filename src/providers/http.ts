@@ -1,4 +1,4 @@
-import { instructions, ProviderError } from './types.ts';
+import { instructions, ProviderError, modelContext } from './types.ts';
 import type { ContinuationRequest, GenerationEvent, Model, Provider } from './types.ts';
 import { readSSE } from './sse.ts';
 
@@ -61,13 +61,13 @@ export class HttpProvider implements Provider {
 
   async models(signal: AbortSignal): Promise<Model[]> {
     const response = await this.request('models', signal);
-    const body = await response.json() as { data?: { id: string }[]; models?: { slug: string; display_name?: string; visibility: string }[] };
+    const body = await response.json() as { data?: { id: string; context_length?:number }[]; models?: { slug: string; display_name?: string; visibility: string; context_window?:number }[] };
     if (this.id === 'chatgpt') {
       if (!Array.isArray(body.models)) throw new ProviderError('invalid_response', 'The account model catalog was not recognized.');
-      return body.models.filter(m => m.visibility === 'list' && typeof m.slug === 'string').map(m => ({ id: m.slug, name: m.display_name ?? m.slug }));
+      return body.models.filter(m => m.visibility === 'list' && typeof m.slug === 'string').map(m => ({ id: m.slug, name: m.display_name ?? m.slug, ...modelContext(m.context_window) }));
     }
     if (!Array.isArray(body.data)) throw new ProviderError('invalid_response', 'The provider model catalog was not recognized.');
-    return body.data.filter(m => m && typeof m.id === 'string').map(m => ({ id: m.id, name: m.id }));
+    return body.data.filter(m => m && typeof m.id === 'string').map(m => ({ id: m.id, name: m.id, ...modelContext(m.context_length) }));
   }
 
   async *generate(input: ContinuationRequest): AsyncGenerator<GenerationEvent> {
