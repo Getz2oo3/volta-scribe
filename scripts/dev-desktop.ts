@@ -1,8 +1,11 @@
 import { createServer } from 'vite';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { workspaceProfile } from '../desktop/workspace.ts';
+const workspace = workspaceProfile(process.cwd());
+const port = workspace?.devPort ?? 5174;
 await import('./build-desktop.ts');
-const server = await createServer({ configFile: false, server: { host: '127.0.0.1', port: 5174, strictPort: true, watch: { ignored: ['**/release/**', '**/desktop-dist/**', '**/.local/**'] }, hmr: { protocol: 'ws', host: '127.0.0.1', clientPort: 5174 }, fs: { deny: ['.env', '.env.*', '**/.git/**', '**/.local/**', '**/release/**', '**/*.{crt,pem,key}'] } } });
+const server = await createServer({ configFile: false, server: { host: '127.0.0.1', port, strictPort: true, watch: { ignored: ['**/release/**', '**/desktop-dist/**', '**/.local/**'] }, hmr: { protocol: 'ws', host: '127.0.0.1', clientPort: port }, fs: { deny: ['.env', '.env.*', '**/.git/**', '**/.local/**', '**/release/**', '**/*.{crt,pem,key}'] } } });
 await server.listen();
 const require = createRequire(import.meta.url); const executable = require('electron') as string;
 const child = spawn(executable, ['.'], { env: { ...process.env, SRP_DESKTOP_DEV: '1' }, stdio: 'inherit' });

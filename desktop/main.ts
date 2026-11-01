@@ -10,6 +10,7 @@ import { DiagnosticEvents, diagnosticArea } from '../src/diagnostics.ts';
 import type { AppInfo } from '../src/bug-report.ts';
 import { trustedPage, externalLink, assetPath, studioOrigin } from './policy.ts';
 import { exportManuscript } from './export-manuscript.ts';
+import { workspaceProfile } from './workspace.ts';
 
 declare const __SRP_BUILD__: { id: string; date: string };
 const diagnosticEvents = new DiagnosticEvents();
@@ -22,7 +23,9 @@ const appInfo = (): AppInfo => ({ version: app.getVersion(), build: __SRP_BUILD_
 
 app.setName('Simple RolePlay');
 const development = !app.isPackaged && process.env.SRP_DESKTOP_DEV === '1';
-const dataRoot = !app.isPackaged && process.env.SRP_DESKTOP_DATA ? process.env.SRP_DESKTOP_DATA : join(app.getPath('appData'), development ? 'Simple RolePlay Development' : 'Simple RolePlay');
+const workspace = app.isPackaged ? undefined : workspaceProfile(app.getAppPath());
+const developmentPort = workspace?.devPort ?? 5174;
+const dataRoot = workspace?.dataRoot ?? (!app.isPackaged && process.env.SRP_DESKTOP_DATA ? process.env.SRP_DESKTOP_DATA : join(app.getPath('appData'), development ? 'Simple RolePlay Development' : 'Simple RolePlay'));
 app.setPath('userData', dataRoot);
 protocol.registerSchemesAsPrivileged([{ scheme: 'srp', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 let window: BrowserWindow | undefined; let service: UtilityProcess | undefined; let readyToClose = false; let closing = false; let stopping = false; let closeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -71,10 +74,10 @@ async function run() {
     if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
     try {
       let response: Response;
-      if (development) response = await net.fetch(`http://127.0.0.1:5174${url.pathname}${url.search}`);
+      if (development) response = await net.fetch(`http://127.0.0.1:${developmentPort}${url.pathname}${url.search}`);
       else response = await net.fetch(pathToFileURL(assetPath(join(__dirname, '../dist'), url.pathname)).href);
       const headers = new Headers(response.headers);
-      headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'${development ? " 'unsafe-inline'" : ''}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.web3forms.com${development ? ' ws://127.0.0.1:5174' : ''}; object-src 'none'; base-uri 'none'; frame-src 'none'`);
+      headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'${development ? " 'unsafe-inline'" : ''}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.web3forms.com${development ? ` ws://127.0.0.1:${developmentPort}` : ''}; object-src 'none'; base-uri 'none'; frame-src 'none'`);
       return new Response(response.body, { status: response.status, headers });
     } catch { return new Response('Not found', { status: 404 }); }
   });
