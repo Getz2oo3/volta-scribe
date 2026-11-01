@@ -14,7 +14,7 @@ export const libraryMarkup = `<dialog id="library" class="studio-dialog" aria-la
     </section>
     <details class="library-utility"><summary>Import a story backup</summary><p>Import a separate copy with notes and saved history.</p><input id="story-import" type="file" accept=".json,.srp" aria-label="Import story backup"><button id="desktop-import" hidden>Choose story backup</button></details>
     <details class="library-utility" id="deleted-stories"><summary>Recently deleted</summary><div id="deleted-list"></div></details>
-    <details class="library-utility"><summary>Current open draft</summary><p class="small">Keep a separate copy or download the writing open in the editor, including unsaved changes.</p><button id="save-copy">Copy open draft to new story</button><button id="export-backup">Export open draft</button></details>
+    <details class="library-utility"><summary>Current open draft</summary><p class="small">Keep a separate story backup with notes and history, including unsaved changes.</p><button id="save-copy">Copy open draft to new story</button><button id="export-backup">Export Story Backup</button></details>
   </div>
 </dialog>`;
 export function downloadStory(value: unknown, title: string, suffix = '.srp.json') {
@@ -57,8 +57,9 @@ export function setupLibrary(options: { current: () => { id: string; revision: n
   }
   async function exportStory(id: string) {
     await flushIfCurrent(id); const bundle = await storyRequest(`/${id}/export`);
-    if (!await downloadStory(bundle, bundle.snapshot.title)) { get('library-message').textContent = 'Export canceled.'; return; }
-    get('library-message').textContent = bundle.historyOmitted ? `Exported “${title(bundle.snapshot)}”. ${bundle.historyOmitted} older snapshots were omitted to fit the 128 MB backup limit.` : `Exported “${title(bundle.snapshot)}”.`;
+    const exportedTitle=bundle.title??bundle.snapshot.title;
+    if (!await downloadStory(bundle, exportedTitle)) { get('library-message').textContent = 'Export canceled.'; return; }
+    get('library-message').textContent = bundle.historyOmitted ? `Exported “${exportedTitle||'Untitled story'}”. ${bundle.historyOmitted} older snapshots were omitted to fit the backup size limits.` : `Exported “${exportedTitle||'Untitled story'}”.`;
   }
   async function copyStory(id: string) {
     await flushIfCurrent(id); const source: SavedStory = await storyRequest(`/${id}`);
@@ -86,7 +87,7 @@ export function setupLibrary(options: { current: () => { id: string; revision: n
       const menu = document.createElement('details'); menu.className = 'story-menu';
       const trigger = document.createElement('summary'); trigger.textContent = '⋯'; trigger.setAttribute('aria-label', `Actions for ${title(story)}`); trigger.title = `Actions for ${title(story)}`;
       const choices = document.createElement('div'); choices.className = 'story-menu-options';
-      for (const [label, action] of [['Copy to New', copyStory], ['Export', exportStory], ['Delete', deleteStory]] as const) {
+      for (const [label, action] of [['Copy to New', copyStory], ['Export Story Backup', exportStory], ['Delete', deleteStory]] as const) {
         const button = document.createElement('button'); button.textContent = label; if (label === 'Delete') button.className = 'danger-text';
         button.onclick = () => { menu.open = false; void work(() => action(story.id)); }; choices.append(button);
       }

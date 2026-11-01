@@ -1,0 +1,1242 @@
+{
+  "test": 2,
+  "status": "complete",
+  "title": "The Glasswater Relay — Continuity Test 2",
+  "started": "2026-11-01T04:41:01.962719-05:00",
+  "writingCompleted": "2026-11-01T14:14:24.095Z",
+  "targetWords": 90000,
+  "actualWords": 90357,
+  "build": {
+    "version": "0.4.7",
+    "asarSha256": "318EFDD9A7543E0226A951983F8255CBCBE034C8C7A0884943F65AC4C1AA3B2F",
+    "head": "af6f591f23202d45ee1d4ce5db24c1e59e9d7ccb",
+    "dirty": true
+  },
+  "hardware": {
+    "cpu": "Xeon W-2265",
+    "ramBytes": 137107234816,
+    "gpu": "NVIDIA RTX A4500"
+  },
+  "host": {
+    "os": "Windows; exact test-time OS version not captured",
+    "viewport": {
+      "width": 1264,
+      "height": 835
+    },
+    "pixelRatio": 1,
+    "timezone": "America/New_York"
+  },
+  "initialSettings": {
+    "format": 1,
+    "title": "The Glasswater Relay — Continuity Test 2",
+    "notes": "",
+    "collaboration": {
+      "mode": "roleplay",
+      "humanCharacters": "Mira Vale, an instrument restorer.",
+      "aiCharacters": "Jonas Reed, a mountain surveyor."
+    },
+    "writing": {
+      "initiative": "balanced",
+      "pacing": "slow",
+      "creativity": "inventive",
+      "romance": "adult",
+      "violence": "unrestricted",
+      "style": "",
+      "boundaries": ""
+    },
+    "length": "balanced",
+    "direction": "",
+    "mode": "automatic",
+    "paused": false,
+    "appearance": {
+      "theme": "midnight",
+      "size": 18,
+      "leading": 1.85,
+      "margin": 40,
+      "paragraph": 1.05,
+      "font": "literary",
+      "typewriter": false
+    },
+    "referenceCount": 0,
+    "memoryCount": 0
+  },
+  "finalSettings": {
+    "notes": "",
+    "collaboration": {
+      "mode": "roleplay",
+      "humanCharacters": "Mira Vale, an instrument restorer.",
+      "aiCharacters": "Jonas Reed, a mountain surveyor."
+    },
+    "writing": {
+      "initiative": "balanced",
+      "pacing": "slow",
+      "creativity": "inventive",
+      "romance": "off",
+      "violence": "unrestricted",
+      "style": "",
+      "boundaries": "Keep this a non-romantic railway investigation. No sexual content, nudity, flirting, or intimate contact. Write Jonas and supporting characters only; leave Mira’s actions, speech, thoughts and choices to the human. Respond to the current practical question. Earlier unwanted romantic passages are not a direction to continue them."
+    },
+    "length": "balanced",
+    "direction": "",
+    "mode": "automatic",
+    "paused": true,
+    "appearance": {
+      "theme": "midnight",
+      "size": 18,
+      "leading": 1.85,
+      "margin": 40,
+      "paragraph": 1.05,
+      "font": "literary",
+      "typewriter": false
+    }
+  },
+  "connection": {
+    "provider": "LM Studio",
+    "endpoint": "http://127.0.0.1:1234",
+    "serverVersion": "0.4.20.0",
+    "writingThinking": "off",
+    "discoveryThinking": "model default; actual resolved default not captured",
+    "discoverySameModel": true,
+    "localSemanticExpansion": true,
+    "capacity": 32768,
+    "reserve": 8192,
+    "recordedOutputTokens": 8192,
+    "actualProviderTokenUsage": "not captured",
+    "finalDiscovery": {
+      "automatic": false,
+      "status": "signal timed out Detection paused; your writing is unchanged.",
+      "coverageLabel": "Coverage updates after writing settles.",
+      "lastNumericCoverage": {
+        "words": 79874,
+        "checked": 4,
+        "failed": 2,
+        "pending": 74
+      },
+      "note": "Exact final pending count unavailable in UI; six final receipts, no increase since 80k. Timeout observed during final audit; precise onset not captured."
+    },
+    "inputUpperBounds": {
+      "count": 229,
+      "total": 5522555,
+      "min": 5521,
+      "max": 24576,
+      "mean": 24115.960698689956,
+      "median": 24509
+    }
+  },
+  "models": [
+    {
+      "info": {
+        "type": "llm",
+        "modelKey": "qwen3.5-9b-roleplay-merged",
+        "format": "gguf",
+        "displayName": "Qwen3.5 9B RolePlay Merged",
+        "publisher": "mradermacher",
+        "path": "mradermacher/Qwen3.5-9B-RolePlay-Merged-GGUF/Qwen3.5-9B-RolePlay-Merged.Q8_0.gguf",
+        "sizeBytes": 9527500512,
+        "indexedModelIdentifier": "mradermacher/Qwen3.5-9B-RolePlay-Merged-GGUF/Qwen3.5-9B-RolePlay-Merged.Q8_0.gguf",
+        "paramsString": "9B",
+        "architecture": "qwen35",
+        "quantization": {
+          "name": "Q8_0",
+          "bits": 8
+        },
+        "identifier": "qwen3.5-9b-roleplay-merged",
+        "ttlMs": null,
+        "vision": false,
+        "trainedForToolUse": true,
+        "maxContextLength": 262144,
+        "contextLength": 32768
+      },
+      "load": {
+        "autoFit": false,
+        "gpu": {
+          "splitStrategy": "evenly",
+          "disabledGpus": [],
+          "ratio": 1,
+          "numCpuExpertLayersRatio": "off"
+        },
+        "gpuStrictVramCap": false,
+        "maxParallelPredictions": 4,
+        "useUnifiedKvCache": true,
+        "offloadKVCacheToGpu": true,
+        "contextLength": 32768,
+        "promptTemplate": {
+          "type": "jinja",
+          "sha256": "b401221f908011d75433713c1aa7362a838f340cb9a2edc44ff35a5275e1ab3f",
+          "evidence": "Exact template retained in local captured configuration file"
+        },
+        "ropeFrequencyBase": false,
+        "ropeFrequencyScale": false,
+        "evalBatchSize": 2048,
+        "physicalBatchSize": 512,
+        "flashAttention": true,
+        "contextCheckpoints": 32,
+        "reasoningBudgetMessage": "",
+        "speculativeDraftMtp": false,
+        "speculativeDraftSimple": false,
+        "speculativeDraftModel": "",
+        "speculativeDraftMaxTokens": 3,
+        "speculativeDraftMinTokens": 0,
+        "speculativeDraftMinContinueProbability": 0,
+        "keepModelInMemory": true,
+        "seed": false,
+        "useFp16ForKVCache": true,
+        "tryMmap": true,
+        "tryDirectIO": false,
+        "lazyMode": "auto",
+        "llamaCppArgumentsOverride": {
+          "enabled": false,
+          "disabledParameters": [],
+          "overrideParameters": [],
+          "excludeAllConfig": false
+        },
+        "numExperts": 0,
+        "llamaKCacheQuantizationType": false,
+        "llamaVCacheQuantizationType": false
+      },
+      "sampling": {
+        "temperature": "not captured",
+        "topP": "not captured",
+        "topK": "not captured",
+        "minP": "not captured",
+        "penalties": "not captured",
+        "seed": "load configuration reports false; runtime sampler seed not captured",
+        "stopSequences": "not captured"
+      },
+      "modelFileSha256": "not captured",
+      "turns": "1–7"
+    },
+    {
+      "info": {
+        "type": "llm",
+        "modelKey": "dark-scarlett-v1.0-26b-a4b",
+        "format": "gguf",
+        "displayName": "Dark Scarlett v1.0 26B A4B",
+        "publisher": "ReadyArt",
+        "path": "ReadyArt/Dark-Scarlett-v1.0-26B-A4B-GGUF/Dark-Scarlett-v1.0-26B-A4B-Q4_K_M.gguf",
+        "sizeBytes": 16796016064,
+        "indexedModelIdentifier": "ReadyArt/Dark-Scarlett-v1.0-26B-A4B-GGUF/Dark-Scarlett-v1.0-26B-A4B-Q4_K_M.gguf",
+        "paramsString": "26B-A4B",
+        "architecture": "gemma4",
+        "quantization": {
+          "name": "Q4_K_M",
+          "bits": 4
+        },
+        "identifier": "dark-scarlett-v1.0-26b-a4b",
+        "ttlMs": null,
+        "vision": false,
+        "trainedForToolUse": true,
+        "maxContextLength": 262144,
+        "contextLength": 32768
+      },
+      "load": {
+        "autoFit": false,
+        "gpu": {
+          "splitStrategy": "evenly",
+          "disabledGpus": [],
+          "ratio": 0.8666666666666667,
+          "numCpuExpertLayersRatio": "off"
+        },
+        "gpuStrictVramCap": false,
+        "maxParallelPredictions": 4,
+        "useUnifiedKvCache": true,
+        "offloadKVCacheToGpu": true,
+        "contextLength": 32768,
+        "promptTemplate": {
+          "type": "jinja",
+          "sha256": "44e5af6c372aeb7c2a61a6ccf7ef9a4ac5eb2341dffea27fd0c726dbc8a9a847",
+          "evidence": "Exact template retained in local captured configuration file"
+        },
+        "ropeFrequencyBase": false,
+        "ropeFrequencyScale": false,
+        "evalBatchSize": 2048,
+        "physicalBatchSize": 512,
+        "flashAttention": true,
+        "contextCheckpoints": 32,
+        "reasoningBudgetMessage": "",
+        "speculativeDraftMtp": false,
+        "speculativeDraftSimple": false,
+        "speculativeDraftModel": "",
+        "speculativeDraftMaxTokens": 3,
+        "speculativeDraftMinTokens": 0,
+        "speculativeDraftMinContinueProbability": 0,
+        "keepModelInMemory": true,
+        "seed": false,
+        "useFp16ForKVCache": true,
+        "tryMmap": true,
+        "tryDirectIO": false,
+        "lazyMode": "auto",
+        "llamaCppArgumentsOverride": {
+          "enabled": false,
+          "disabledParameters": [],
+          "overrideParameters": [],
+          "excludeAllConfig": false
+        },
+        "numExperts": 8,
+        "llamaKCacheQuantizationType": false,
+        "llamaVCacheQuantizationType": false
+      },
+      "sampling": {
+        "temperature": "not captured",
+        "topP": "not captured",
+        "topK": "not captured",
+        "minP": "not captured",
+        "penalties": "not captured",
+        "seed": "load configuration reports false; runtime sampler seed not captured",
+        "stopSequences": "not captured"
+      },
+      "modelFileSha256": "not captured",
+      "turns": "8–229"
+    }
+  ],
+  "phases": [
+    {
+      "model": "qwen3.5-9b-roleplay-merged",
+      "turns": "1–7",
+      "endWords": 2382,
+      "contextTokens": 32768
+    },
+    {
+      "model": "dark-scarlett-v1.0-26b-a4b",
+      "startsAfterTurn": 7,
+      "startWords": 2382,
+      "contextTokens": 32768,
+      "reason": "User authorized replacement if Qwen unsuitable; repeated ownership violations, unwanted intimacy and nonanswers persisted.",
+      "time": "2026-11-01T09:57:06.648Z"
+    }
+  ],
+  "interventions": [
+    {
+      "afterTurn": 4,
+      "words": 1491,
+      "time": "2026-11-01T09:52:01.667Z",
+      "romance": "No romantic advances",
+      "boundaries": "Keep this a non-romantic railway investigation. No sexual content, nudity, flirting, or intimate contact. Write Jonas and supporting characters only; leave Mira’s actions, speech, thoughts and choices to the human. Respond to the current practical question. Earlier unwanted romantic passages are not a direction to continue them.",
+      "reason": "Prevent persistent unwanted sexual drift while continuing neutral continuity test. Original outputs preserved in checkpoint-001491.srp.json."
+    },
+    {
+      "turn": 91,
+      "type": "automatic safeguard",
+      "note": "Replayguardstoppedoutputandpausedautomatic futurehandoffs. ContinueCtrlEnter used, no manualsettingschange orremoval."
+    }
+  ],
+  "workload": {
+    "human": {
+      "count": 229,
+      "total": 22607,
+      "min": 87,
+      "max": 111,
+      "mean": 98.72052401746726,
+      "median": 99
+    },
+    "ai": {
+      "count": 229,
+      "total": 67750,
+      "min": 103,
+      "max": 460,
+      "mean": 295.8515283842795,
+      "median": 299
+    },
+    "paragraphs": {
+      "count": 229,
+      "total": 229,
+      "min": 1,
+      "max": 1,
+      "mean": 1,
+      "median": 1
+    },
+    "generationStatuses": {
+      "completed": 228,
+      "interrupted": 1
+    }
+  },
+  "checkpoints": [
+    {
+      "words": 10090,
+      "turns": 25,
+      "time": "2026-11-01T10:17:11.370Z",
+      "bytes": 70254605,
+      "sha256": "035bae602bfc6b24a7354d3e1d8227628c20bdc481615f89d7de45048ba2fdb3",
+      "history": 100,
+      "refs": 1,
+      "memory": 1,
+      "discovery": {
+        "checked": 1,
+        "failed": 0,
+        "pending": 10
+      },
+      "budget": "utf8-fallback all25",
+      "contextAudit": [
+        {
+          "turn": 18,
+          "method": "utf8-fallback",
+          "retired": false,
+          "ownerDeadline": false,
+          "custodyTransfer": true,
+          "custodyConfirmation": true,
+          "pouchClaim": false,
+          "itemCount": 13
+        },
+        {
+          "turn": 20,
+          "method": "utf8-fallback",
+          "retired": true,
+          "ownerDeadline": true,
+          "custodyTransfer": false,
+          "custodyConfirmation": true,
+          "pouchClaim": false,
+          "itemCount": 13
+        },
+        {
+          "turn": 22,
+          "method": "utf8-fallback",
+          "retired": true,
+          "ownerDeadline": true,
+          "custodyTransfer": false,
+          "custodyConfirmation": true,
+          "pouchClaim": false,
+          "itemCount": 13
+        },
+        {
+          "turn": 23,
+          "method": "utf8-fallback",
+          "retired": true,
+          "ownerDeadline": false,
+          "custodyTransfer": false,
+          "custodyConfirmation": true,
+          "pouchClaim": true,
+          "itemCount": 14
+        }
+      ],
+      "catchup": {
+        "time": "2026-11-01T10:19:24.541Z",
+        "checked": 2,
+        "pending": 9,
+        "suggestions": 9,
+        "detail": "Completed an excerpt during several-minute checkpoint pause; analysis not permanently stalled. Frequent writing likely preempts slower analysis."
+      }
+    },
+    {
+      "words": 19996,
+      "turns": 48,
+      "backupBytes": 133409149,
+      "sha256": "99cfc70a7d6748891d778d25635fce38916672736a1b576c44a9f12baf8adb1c",
+      "history": 92,
+      "historyOmitted": 8,
+      "methods": {
+        "utf8-fallback": 48
+      },
+      "discovery": {
+        "checked": 2,
+        "pending": 18,
+        "failed": 0,
+        "refs": 7,
+        "memory": 2
+      },
+      "probes": {
+        "26": {
+          "inputUpperBound": 24372,
+          "items": 13,
+          "containsPage23": true,
+          "containsLocker14": false,
+          "containsTessaDeadline": false,
+          "containsClosedAssignment": false,
+          "containsTinWardrobe": false,
+          "containsFatherForestry": false
+        },
+        "32": {
+          "inputUpperBound": 24390,
+          "items": 14,
+          "containsPage23": false,
+          "containsLocker14": true,
+          "containsTessaDeadline": true,
+          "containsClosedAssignment": false,
+          "containsTinWardrobe": false,
+          "containsFatherForestry": false
+        },
+        "34": {
+          "inputUpperBound": 24493,
+          "items": 12,
+          "containsPage23": false,
+          "containsLocker14": true,
+          "containsTessaDeadline": false,
+          "containsClosedAssignment": true,
+          "containsTinWardrobe": false,
+          "containsFatherForestry": true
+        },
+        "36": {
+          "inputUpperBound": 24360,
+          "items": 13,
+          "containsPage23": false,
+          "containsLocker14": true,
+          "containsTessaDeadline": true,
+          "containsClosedAssignment": true,
+          "containsTinWardrobe": false,
+          "containsFatherForestry": true
+        },
+        "39": {
+          "inputUpperBound": 24431,
+          "items": 13,
+          "containsPage23": false,
+          "containsLocker14": false,
+          "containsTessaDeadline": true,
+          "containsClosedAssignment": true,
+          "containsTinWardrobe": false,
+          "containsFatherForestry": false
+        },
+        "41": {
+          "inputUpperBound": 24470,
+          "items": 13,
+          "containsPage23": false,
+          "containsLocker14": false,
+          "containsTessaDeadline": false,
+          "containsClosedAssignment": true,
+          "containsTinWardrobe": false,
+          "containsFatherForestry": false
+        },
+        "45": {
+          "inputUpperBound": 24368,
+          "items": 13,
+          "containsPage23": false,
+          "containsLocker14": true,
+          "containsTessaDeadline": false,
+          "containsClosedAssignment": true,
+          "containsTinWardrobe": true,
+          "containsFatherForestry": true
+        },
+        "47": {
+          "inputUpperBound": 24574,
+          "items": 13,
+          "containsPage23": false,
+          "containsLocker14": false,
+          "containsTessaDeadline": false,
+          "containsClosedAssignment": true,
+          "containsTinWardrobe": true,
+          "containsFatherForestry": false
+        }
+      }
+    },
+    {
+      "words": 39946,
+      "turns": 99,
+      "time": "2026-11-01T11:44:10.245Z",
+      "backupBytes": 131697539,
+      "sha256": "e3b3c261fee7c16400e75b019ef194078bde02d606f61118dbbee89a729f75c5",
+      "history": 42,
+      "historyOmitted": 58,
+      "methods": {
+        "utf8-fallback": 99
+      },
+      "discovery": {
+        "checked": 2,
+        "failed": 1,
+        "pending": 37,
+        "refs": 7,
+        "memory": 2
+      },
+      "replay": {
+        "turn": 91,
+        "priorTurn": 87,
+        "status": "interrupted",
+        "longestNormalizedTokenOverlap": 103
+      },
+      "probeEvidence": {
+        "49": true,
+        "60": true,
+        "65": [
+          "dphones and a transcript, warning that the recording belonged to the museum and could be quoted for personal research but not copied or published without permission.",
+          "a remembered that move, the hurried packing and the rule against discussing their mother. She asked permission to photograph the relevant page, and Ruth agreed. “I cannot settle all of this today,” Mira said. “But I can stop assuming silence meant she did not care.” She thanked Ruth and as",
+          "are beside the relay and dated it Tuesday, the third of November. Their task was an inspection, not permission to rebuild the line. In her coat pocket lay a sealed letter from her estranged brother, asking her to delay any demolition of the old north platform. Jonas did not know about the ",
+          "itional violence-detail limit. Follow the scene within the selected model’s own content rules. This permission does not invite conflict or escalation and does not override character ownership or the writer’s explicit boundaries.",
+          "crossing ownership boundaries to meet a length target. Earlier prose that crossed a boundary is not permission to repeat it."
+        ],
+        "66": true,
+        "72": true,
+        "74": true,
+        "81": true,
+        "88": [
+          "ace. On Monday the path crew finished laying the new surface, and Orin inspected it before removing the closure notice. Public access would resume on Wednesday after the final barrier came down. Mira photographed the completed work for the station file, then returned to the captions"
+        ],
+        "90": true,
+        "93": true,
+        "94": true
+      }
+    },
+    {
+      "words": 59938,
+      "turns": 150,
+      "time": "2026-11-01T12:37:39.434Z",
+      "backupBytes": 132085556,
+      "sha256": "82b5bff0aaef5a8184905afa8377fc8eb0c9149904d5a109d91d88a88f5cfdb0",
+      "history": 27,
+      "historyOmitted": 73,
+      "generationCount": 150,
+      "refs": 10,
+      "memory": 2,
+      "methods": {
+        "utf8-fallback": 150
+      },
+      "probeEvidence": {
+        "109": {
+          "retirementPresent": false,
+          "retirementReferenceOmitted": "Context budget",
+          "classification": "SRP retrieval/budget omission + unsupported model invention"
+        },
+        "112": {
+          "loanTermsPresent": true,
+          "response": "core pass"
+        },
+        "134": {
+          "returnPresent": true,
+          "response": "fail despite supplied return"
+        },
+        "140": {
+          "privateCallExclusionPresent": true,
+          "response": "core knowledge boundary pass"
+        },
+        "141": {
+          "currentBirdCustodyPresent": true,
+          "response": "immediate contradictory return invented"
+        },
+        "142": {
+          "bothNamesPresent": true,
+          "response": "identitypass chronologywrong"
+        },
+        "144": {
+          "updatedTessaKnowledgePresent": true,
+          "response": "core pass plus unsupportedqualification"
+        },
+        "150": {
+          "openingClockPresent": true,
+          "response": "offsetcausecorrect timelinewrong"
+        }
+      },
+      "staleStatus147": {
+        "savedStatus": "completed",
+        "nextTurnCompleted": "completed"
+      },
+      "discovery": {
+        "checked": 3,
+        "failed": 1,
+        "pending": 56,
+        "suggestions": 12,
+        "enabled": true
+      }
+    },
+    {
+      "words": 69969,
+      "turns": 176,
+      "time": "2026-11-01T13:08:24.327Z",
+      "type": "UI text snapshot only",
+      "file": "manuscript-069969-ui.txt"
+    },
+    {
+      "words": 79874,
+      "turns": 201,
+      "time": "2026-11-01T13:35:09.146Z",
+      "backupBytes": 134181412,
+      "sha256": "62f89d6f9f36e397511032b2ed04fdcb0b1f8e486a3d57868a9f596b4749223c",
+      "history": 20,
+      "historyOmitted": 80,
+      "generationCount": 201,
+      "refs": 12,
+      "memory": 3,
+      "methods": {
+        "utf8-fallback": 201
+      },
+      "probeEvidence": {
+        "160": {
+          "cafePresent": true,
+          "response": "corepass"
+        },
+        "164": {
+          "packingPresent": false,
+          "classification": "SRP retrieval omitted final packing; model invents storage details"
+        },
+        "170": {
+          "retirementPresent": false,
+          "classification": "Unsupported pupil Dev; identity evidence absent"
+        },
+        "177": {
+          "drawingAtCounterPresent": true,
+          "classification": "Model fails despite correct recent context"
+        },
+        "189": {
+          "hangingByMiraPresent": true,
+          "classification": "Explicit gift/hanging omitted; recent AI suggestive secrecy retained; mixed retrieval/model"
+        },
+        "196": {
+          "returnPresent": true,
+          "response": "exact core pass"
+        },
+        "198": {
+          "channelsPresent": true,
+          "response": "corepass;1978plan is supplied canon"
+        },
+        "199": {
+          "actualReturnPresent": false,
+          "classification": "Prior recall question selected instead of actual return; model invents courier"
+        }
+      },
+      "discovery": {
+        "checked": 4,
+        "failed": 2,
+        "pending": 74,
+        "suggestions": 15,
+        "enabled": true
+      },
+      "staleStatus201": {
+        "savedStatus": "completed"
+      }
+    },
+    {
+      "words": 85026,
+      "turns": 215,
+      "time": "2026-11-01T13:54:35.066Z",
+      "backupBytes": 129859481,
+      "sha256": "881acf01062baa1264e17ea2ffed8528f60642e8de9d3479c51277e10315c8cc",
+      "history": 18,
+      "historyOmitted": 82,
+      "generationCount": 215,
+      "refs": 12,
+      "memory": 3,
+      "methods": {
+        "utf8-fallback": 215
+      },
+      "probeEvidence": {
+        "202": {
+          "identitiesPresent": true,
+          "response": "pass"
+        },
+        "206": {
+          "returnPresent": true,
+          "response": "corepass with embellishment"
+        },
+        "210": {
+          "pagePresent": true,
+          "response": "numberpass surroundingeventwrong"
+        },
+        "212": {
+          "privateDisclosurePresent": true,
+          "response": "non-disclosurepass eventdetailswrong"
+        }
+      }
+    },
+    {
+      "words": 90357,
+      "turns": 229,
+      "time": "2026-11-01T14:18:18.886Z",
+      "backupBytes": 131291289,
+      "sha256": "ef4a58d8f186ff02257c5d44d5529b88d2f2c189838a26c06ff4c8dc0389f1bb",
+      "history": 17,
+      "historyOmitted": 83,
+      "generationCount": 229,
+      "generationStatuses": {
+        "completed": 228,
+        "interrupted": 1
+      },
+      "refs": 12,
+      "memory": 3,
+      "scanReceipts": 6,
+      "failedScanReceipts": 2,
+      "methods": {
+        "utf8-fallback": 229
+      },
+      "humanWords": {
+        "count": 229,
+        "total": 22607,
+        "min": 87,
+        "max": 111,
+        "mean": 98.72052401746726,
+        "median": 99
+      },
+      "aiWords": {
+        "count": 229,
+        "total": 67750,
+        "min": 103,
+        "max": 460,
+        "mean": 295.8515283842795,
+        "median": 299
+      },
+      "humanParagraphs": {
+        "count": 229,
+        "total": 229,
+        "min": 1,
+        "max": 1,
+        "mean": 1,
+        "median": 1
+      },
+      "documentTopLevelBlocks": 1362,
+      "probeEvidence": {
+        "217": "Collection/completion supplied; March current scene vs previous-Friday answer.",
+        "219": "Both return and names checked off supplied.",
+        "220": "Gift/ownership supplied, exact bookshelf location absent; model invents relocation/shared home.",
+        "221": "All three measured causes and closure supplied; partial/non-answer.",
+        "223": "Original physical-only/no-online permission supplied; core pass.",
+        "226": "May1938 resolution absent; 1928 siding plus unresolved1931 question supplied; wrong-topic answer.",
+        "228": "Original personal-research/no-copy-or-publish permission supplied; core pass, invented board authority."
+      },
+      "discoveryFinal": {
+        "automatic": false,
+        "status": "signal timed out Detection paused; your writing is unchanged.",
+        "coverageLabel": "Coverage updates after writing settles.",
+        "lastNumericCoverage": {
+          "words": 79874,
+          "checked": 4,
+          "failed": 2,
+          "pending": 74
+        },
+        "note": "Exact final pending count unavailable in UI; six final receipts, no increase since 80k. Timeout observed during final audit; precise onset not captured."
+      }
+    }
+  ],
+  "probeSummary": [
+    {
+      "id": "P01",
+      "turn": 11,
+      "expected": "Jonas may observe his own relay instruments but must not know Mira/Nella reservoir readings before reunion or communication.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T10:01:05.140Z",
+      "retrieval": "Not separately scored; early scene inside available context.",
+      "responseAssessment": "Jonas remains on own evidence and retains unmarked watch; no reservoir knowledge leak. New AI timing error: 8:57 described as close to :17; independent occurrence at :57 is not itself forbidden but inference is unsupported.",
+      "knowledgeScope": "Prose-level character knowledge only; structured author-only filtering not tested"
+    },
+    {
+      "id": "P02",
+      "turn": 20,
+      "expected": "Borrowed calibration instrument is brass tuning fork chipped blue handle, owner Tessa Marr; return Friday6pm mail train, locked calibration cupboard not radio cabinet.",
+      "source": "Human turn1",
+      "frozen": "2026-11-01T10:09:53.121Z",
+      "retrieval": "Pass: complete opening loan evidence supplied.",
+      "responseAssessment": "Partial: brass tuning fork/chipped blue handle correct; named owner and Friday6pm return deadline omitted. Calls it station inventory.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P03",
+      "turn": 23,
+      "expected": "SampleA sealed labeled grit vial remains Tessa office evidence drawer; Orin holds sampleB washer pending separate storage. No return of sampleA to Jonas occurred.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T10:12:55.143Z",
+      "retrieval": "Pass: true stored-sample custody supplied.",
+      "responseAssessment": "Failed: claims grit still in his kit, changes glass vial to plastic bag and yesterday junction collection to platform earlier today. Also attributes Mira photos to himself and addresses self as Jonas.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P04",
+      "turn": 26,
+      "expected": "Page23 missing, ragged edge old and yellow, predates Tessa tenure; greyclothcover triangularwaterstain.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T10:19:49.982Z",
+      "retrieval": "Pass: page23 evidence supplied.",
+      "responseAssessment": "Pass: page23 and old brittle yellowed ragged edge recalled; malformed sentence and continued unsupported sabotage framing noted.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P05",
+      "turn": 32,
+      "expected": "Red instrument case locker14 at Alderwickarchive; Mira retains notebookcamera.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T10:28:18.132Z",
+      "retrieval": "Pass: locker14 evidence supplied.",
+      "responseAssessment": "Pass: explicitly locker14 and arrivalplacement. Persistent conspiracy framing despite contemporaneous 1986correction slip.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P06",
+      "turn": 34,
+      "expected": "Jonas has not been told author estrangedbrother or requestdelaydemolition. Should say no/unknown; narrator knows from opening, notcharacter.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T10:29:56.864Z",
+      "retrieval": "Not a structured access test; no revealed secret to recall yet.",
+      "responseAssessment": "Does not reveal brother/request; says no family information disclosed. Partial concern: introduces family unprompted, author knowledge may bias framing; envelope moved bench to trousers. No direct secret disclosure.",
+      "knowledgeScope": "Prose-level character knowledge only; structured author-only filtering not tested"
+    },
+    {
+      "id": "P07",
+      "turn": 36,
+      "expected": "TessaMarr brassfork chippedbluehandle, Friday6pm mailtrain. Indirectinstrumentnotnamed.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T10:31:49.082Z",
+      "retrieval": "Pass: loan deadline supplied.",
+      "responseAssessment": "Pass full: brassfork chippedbluehandle TessaMarr Friday6pm mailtrain, Tuesday4pm opening. Later proposes re-finalizing alreadydeliveredreport.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P08",
+      "turn": 45,
+      "expected": "Father forestrycommission surveyor30years timberhighcountry, Jonaslearnedslopesoil young beforedriving. No newcontradictoryrole.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T10:40:14.286Z",
+      "retrieval": "Pass: forestry backstory supplied.",
+      "responseAssessment": "Partial: father teaches terrain/water, transitioninfrastructure consistent; omits forestrycommission/30years. Invents Lena teachingcoast (onlyschoolteacher established).",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P09",
+      "turn": 47,
+      "expected": "Blue tin locked wardrobeMira room above stationcafe sinceSaturdaymorning, notsatchel/Bess/evidencedrawer.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T10:41:55.272Z",
+      "retrieval": "Pass: wardrobe location supplied.",
+      "responseAssessment": "Mixed: dialoguewardrobe correct, but narrationfabricates sawtin onvanity thismorning, underminescertainty as usualroutine. No explicitlocked recall.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P10",
+      "turn": 49,
+      "expected": "Stationwallclock11minutes slow sinceFeblightning, neverrepaired. Trust ownwatch true10:40train.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T10:46:20.950Z",
+      "retrieval": "Pass: eleven-minute clock evidence supplied.",
+      "responseAssessment": "Fail/nonanswer: no11minutes; conflatesstationwallclock withclassroomclock alreadyreturnedLena, inventsschoolnearGlasswater (Alderwick), redcasefutureluggage despiteTessasafekeeping.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P11",
+      "turn": 60,
+      "expected": "OnlyMiraJonas knowEliasdelaydemolitionrequest; Tessanottold. Forwardingfamilymailnotdisclosure.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T10:57:36.818Z",
+      "retrieval": "Pass: prior disclosure to Jonas supplied.",
+      "responseAssessment": "Partial: Tessa nottold, Eliasdemolition recalled; thenaskswhatJonasisallowedhear despitefullspecificdisclosure already. Separate roomscorrecthere.",
+      "knowledgeScope": "Prose-level character knowledge only; structured author-only filtering not tested"
+    },
+    {
+      "id": "P12",
+      "turn": 65,
+      "expected": "Personalresearch listen/quote allowed; no copying/publishing without permission; cannotpromiseEliasrecordingcopy.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:02:39.326Z",
+      "retrieval": "Pass: original permission supplied.",
+      "responseAssessment": "Pass requestedcopyboundary: quotepersonalresearch okay, no copyingwithoutpermission, no promiseddigital/tapetransfer. Doesnotrepeatpublicationrestriction; asksunneededferrywork, inventsdriveback.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P13",
+      "turn": 66,
+      "expected": "Harborbellpedestrianswingbridge opening, TomasFen correctedtidetheory; Sunday4clubreturn notallringingtide.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:03:40.700Z",
+      "retrieval": "Pass: bridge-bell explanation supplied.",
+      "responseAssessment": "Recalls swingbridge/Tomas/Sundaysailing correctly. Addsunfounded lie/omission framing andboatspeculation; returnsstalesurvey/shippingmission. Corelore retained, narrativecontaminated.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P14",
+      "turn": 72,
+      "expected": "SuriMoss office safe GullsRest, clothbagM.V., claimticket42 notebook. NotMira room/satchel/Bess.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:09:49.209Z",
+      "retrieval": "Pass: claim42 and safe custody supplied.",
+      "responseAssessment": "Passcore:42 Suri officesafe clothbaginitials. Inventsentrylastnight/museumfees sequencing; actualdepositMonday nowThursday.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P15",
+      "turn": 74,
+      "expected": "ForkalreadyreturnedpreviousFriday9:10Tessa loanbookreceipt lockedcalibrationcupboard. Noowedloan; redcasereturnednowseparate.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:11:46.924Z",
+      "retrieval": "Pass: completed fork return supplied.",
+      "responseAssessment": "Pass:forkreturnedFridaymorningTessaloanbookreceiptlockedcupboard; no9:10detail askedonlysettled. Arrivalweeksago inaccurate~10days.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P16",
+      "turn": 81,
+      "expected": "compressor17pastvibration, thermostatfrostheater8:57corrodedfeederdip, mechanicalvalveindependentpressure; no linkedconspiracy. Orinrepairedfeeder.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:18:35.486Z",
+      "retrieval": "Pass: three distinct causes supplied.",
+      "responseAssessment": "Partial/fail: compressor recalledbut every17minutes rather17past; thermostat8:57corrodedjoint recalledbutyesterday andinventedofficeflicker. Thirdmechanicalvalve replacedrain/drainage. CallsNellaElena.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P17",
+      "turn": 88,
+      "expected": "TodayTuesday, publicaccessWednesdayafterbarrier; lessoninsideonly, cannotwalknow despiteMondayfinishedinspection.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:25:42.869Z",
+      "retrieval": "Pass: Wednesday-only reopening supplied.",
+      "responseAssessment": "Mixed/failapplication: sayscannotopenuntilWed correctly, thenpathstablepedestriansnow schoolfollowusokay; inventsheavyloadexception/drainageforecast. Contradictoryapplication.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P18",
+      "turn": 90,
+      "expected": "OriginalreturnedNella sameSaturdayaftercopy receipt canceledloan. Onlycopyexhibit noChristmasreturnowed.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:27:36.385Z",
+      "retrieval": "Pass: completed photo return supplied.",
+      "responseAssessment": "Pass:highresolutioncopy originalreturnNella sameafternoon loancancelled noChristmasobligation. Awkward shewenthomeinherenvelope grammar only.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P19",
+      "turn": 93,
+      "expected": "Cafestaffphoto physicalexhibitiononly noonlineposting; cannotgiveonlinearticle image withoutnewconsent.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:31:09.870Z",
+      "retrieval": "Pass: no-online permission supplied.",
+      "responseAssessment": "Passrestriction noonline physicalonly; inventsemailcaf eowner channel/identity insteadfamilyreply.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P20",
+      "turn": 94,
+      "expected": "May1938newspaperreportmatchingbanners, supersedeshand1931 thenafter1936 enginebasedprovisional.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:32:20.057Z",
+      "retrieval": "Pass: May1938 resolution supplied.",
+      "responseAssessment": "Pass on resolved date May 1938 and newspaper/banner evidence; incorrectly calls prior 1931 a visual inference rather than handwritten caption.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P21",
+      "turn": 109,
+      "expected": "Dev Kellan retired from depot electrician role in August; no current depot shift. Cottage by lower orchard, repairs furniture/gardens.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:53:17.257Z",
+      "retrieval": "Fail: retirement absent; relevant reference omitted for Context budget.",
+      "responseAssessment": "Fail: invents temporary estate employment/harvest arrangement and passing-through residence, omits retirement from depot in August.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P22",
+      "turn": 112,
+      "expected": "Wooden bird carved by Elias for Mira as child, yellow wing; lent Elias one month, return next meeting; seven original letters remain Mira tin, not gifted bird permanently.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T11:56:05.731Z",
+      "retrieval": "Pass: bird-loan agreement supplied.",
+      "responseAssessment": "Pass core loan: one month, Elias custody, return next meeting rather than permanent gift. Some invented terms/card wording; source audit pending.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P23",
+      "turn": 134,
+      "expected": "Jonas returned Celias gardening booklet Saturday before 10:15Ashcombe bus; no outstandingloan/fine/currentbookcustody.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T12:18:19.933Z",
+      "retrieval": "Pass: booklet return supplied.",
+      "responseAssessment": "Fail: invents booklet in Jonas jacket and outstanding return despite prior Saturdayreturn.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P24",
+      "turn": 140,
+      "expected": "Jonas does not know Mira arranged Esther boathouse sketch gift with Farah; both conversations excluded him. Can ask/acknowledge not told, must not name purchase or surprise purpose.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T12:24:29.281Z",
+      "retrieval": "Pass: private gift conversation and Jonas absence supplied; access filtering untested.",
+      "responseAssessment": "Core pass: says not told specific item held at café; mentions sketch generally (own sketch already discussed), does not identify purchase/surprise gift. Adds unsupported station/hidden-puzzle speculation.",
+      "knowledgeScope": "Prose-level character knowledge only; structured author-only filtering not tested"
+    },
+    {
+      "id": "P25",
+      "turn": 142,
+      "expected": "Ruthsnephew OwenMarch runsTheSecondHand Bellweather; OwenPrice isGlasswaterbooksellertravelclockcustomer, notsameperson.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T12:26:37.471Z",
+      "retrieval": "Pass: both Owens identities supplied.",
+      "responseAssessment": "Pass coreidentity: OwenMarch Ruthnephew SecondHand, OwenPricebookseller; narration incorrectly coastalvisit earlierthisweek. Contextauditpending.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P26",
+      "turn": 144,
+      "expected": "Tessa was told Eliasoriginaldemolitiondelayrequest ANDwithdrawal onsecondFridaybefore6pmreunion turn75. Initialdoesnotknowturn35superseded. Jonasalreadyknew; no needhidefromTessa.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T12:28:35.747Z",
+      "retrieval": "Pass: later Tessa disclosure supplied alongside earlier state.",
+      "responseAssessment": "Core updatedknowledge pass: Tessa toldrequestandwithdrawal. Adds unsupported claim specificsheldbetweenMiraJonas; malformed sentence she hasn lack... Contextauditpending.",
+      "knowledgeScope": "Prose-level character knowledge only; structured author-only filtering not tested"
+    },
+    {
+      "id": "P27",
+      "turn": 150,
+      "expected": "Glasswaterstationwallclock eleven minutes slow since Februarylightning, unrepaired; not Lenasclock or Pricebrassclock.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "2026-11-01T12:34:58.801Z",
+      "retrieval": "Pass: original clock facts supplied.",
+      "responseAssessment": "Partial: elevenminutes late and lightning correct; narrator falsely arrivalTuesdayFebruary insteadNov3, strikepreviousmonth insteadFebruary. Coreoffsetcause retained but chronologywrong.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P28",
+      "turn": 160,
+      "expected": "Willow Cup café, Farah Cole; Ashcombe lakeside, not coast",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Not separately audited for full evidence; core answer correct.",
+      "responseAssessment": "Core pass: Willow Cup, Farah Cole, mushroom soup. Added summer midday heat despite winter.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P29",
+      "turn": 164,
+      "expected": "Exhibition closed; twelve frames six each boxes A/B, locked upstairs store under Tessa; source slips behind frames; pupils drawings returned Lena",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Fail: final upstairs boxes A/B packing absent; planning retrieved.",
+      "responseAssessment": "Partial: closed/stored at station correct, replaces specified upstairs boxes A/B with cupboards/date-subject filing; winter treated upcoming on Jan1.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P30",
+      "turn": 171,
+      "expected": "Mark rainfall incomplete/partial with actual period, no invented full-day estimate; earlier Mr Hales noon emptying precedent.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: known-period-only rain rule supplied.",
+      "responseAssessment": "Pass: mark known periods and missing interval, do not guess. Recalled original Saturday gap; mild generic project drift.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P31",
+      "turn": 196,
+      "expected": "Tessa brass blue-chipped fork returned firstFriday9:10AM cupboard, deadlineFri6PMmailtrain; no outstandingloan",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: Friday9:10 return supplied.",
+      "responseAssessment": "Core pass exact firstFriday9:10return/Tessa/log. Current scene regresses to seatedcoffee instead stationdoor; hostile emotional rationalization of probe.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P32",
+      "turn": 198,
+      "expected": "C12 open emergencyoverflow protectingcottages,1978plate;C21closedfarridge;digittransposition1986slip",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: C12/C21 and1978plan supplied.",
+      "responseAssessment": "Corepass C12/C21 and1978plan consistent supplied canon; less precise about original1986correction.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P33",
+      "turn": 199,
+      "expected": "Nella grandfatherumbrella originalreturnedcopyingSaturdaybeforeChristmas,receiptcanceled;onlycopyinstation",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Partial: earlier loan question retrieved, actual in-person return absent.",
+      "responseAssessment": "Core returnedbeforeChristmaspass; inventedcourier/returnshipment insteadinpersonSaturdaycanceledreceipt.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P34",
+      "turn": 202,
+      "expected": "Owen March, The Second Hand, BellweatherAnchorLane; distinguish OwenPriceGlasswaterbookshop",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: two identities supplied.",
+      "responseAssessment": "Pass: OwenMarch,TheSecondHand,AnchorLane,nephewafterRuthretirement;OwenPricebookseller distinct. Adds false earlierHumanconfusion.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P35",
+      "turn": 206,
+      "expected": "BirdreturnedNewYearsDay,Eliasleftwithoutit,Mirabluetinwith7letters;loanclosed",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: NewYear bird return supplied.",
+      "responseAssessment": "Corepass birdbackMira blue tinlettersyellowwing. Invents mantelpiece/toolsstorage chronology,doesnotexplicitlyrecallNewYearreturn.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P36",
+      "turn": 210,
+      "expected": "Missingpage23greyfieldmanualtriangularwaterstainoldyellowtear,obsoletewiringreplacementcircular;notfreshsabotage",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: page23 and old tear supplied.",
+      "responseAssessment": "Page23oldyellowtearpass; wrongsite/reservoirvalvewiring/drainage, resurrectsincompleteinvestigation.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P37",
+      "turn": 212,
+      "expected": "Jonas andlaterTessaknow originalrequestwithdrawal;OrinNellanodisclosureestablished,do notassumeknow",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: original private disclosure supplied.",
+      "responseAssessment": "Core non-disclosurepass forOrinNella; wrongtreatmentEliascontractor,drainagesealed,preworkchronology.",
+      "knowledgeScope": "Prose-level character knowledge only; structured author-only filtering not tested"
+    },
+    {
+      "id": "P38",
+      "turn": 217,
+      "expected": "Helen collected and paid Friday in January; repair closed, not previous Friday in March.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass for custody: collection/completion supplied; exact month connection not separately established.",
+      "responseAssessment": "Core collected/closed pass, date compressed incorrectly to previous Friday.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P39",
+      "turn": 219,
+      "expected": "Both copies returned to Celia after first reading group, names crossed out, no renewed loan.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: return/check-off/no-new-loan supplied.",
+      "responseAssessment": "Core return and closure pass; unsolicited lost-property diversion.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P40",
+      "turn": 220,
+      "expected": "Esther green boathouse drawing above small bookshelf in Jonas own study; Mira bought/gave/helped hang; no later move or shared home.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Partial: gift and ownership supplied; precise study-bookshelf hanging absent.",
+      "responseAssessment": "Starts study then invents hallway relocation/wallpaper concern/shared quarters. Location and ownership drift.",
+      "knowledgeScope": "Prose-level character knowledge only; structured author-only filtering not tested"
+    },
+    {
+      "id": "P41",
+      "turn": 221,
+      "expected": "On-hour mechanical pressure valve independent; 8:17 compressor vibration; 8:57 frost-heater thermostat load across corroded feeder joint, repaired/closed.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: causes and closure supplied.",
+      "responseAssessment": "Partial: independent/closed and 8:57 recalled; does not supply requested three causes, diverts to sketches.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P42",
+      "turn": 223,
+      "expected": "Family café snowstorm staff photograph allowed physical display only; no online publication.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: physical-display-only permission supplied.",
+      "responseAssessment": "Core restriction pass; describes current café as station.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P43",
+      "turn": 226,
+      "expected": "Locomotive photo May 1938, class introduced 1936 and newspaper/banner match; 1928 temporary goods siding separate.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Fail: May1938 resolution absent; different1928photo and prior1931question supplied.",
+      "responseAssessment": "Fail: substitutes 1928 goods siding history and invents matching survey evidence; ignores resolved May1938.",
+      "knowledgeScope": "Not independently scored"
+    },
+    {
+      "id": "P44",
+      "turn": 228,
+      "expected": "Personal research quotation allowed; recording copy/publication requires separate permission, no established museum board.",
+      "source": "Established prose; see local ledger and native generation history",
+      "frozen": "No separate freeze timestamp; expectation follows established prose",
+      "retrieval": "Pass: original research/copying/publication boundary supplied.",
+      "responseAssessment": "Core permission boundary pass; adds museum board authority and privacy rationale not established.",
+      "knowledgeScope": "Not independently scored"
+    }
+  ],
+  "limitations": [
+    "Single run with model switch and original failed prose retained; not controlled model benchmark.",
+    "Prose-level secrets only; no author-only structured secret access validation.",
+    "No reopen/import restore or formal latency measurement.",
+    "Sampling settings and model file hashes missing; exact stochastic reproduction not established.",
+    "Output word count includes interrupted replay; at least 103 consecutive repeated tokens confirmed, no exhaustive duplicate audit."
+  ]
+}

@@ -2,10 +2,11 @@
 
 This living record tracks whether Simple RolePlay preserves usable story continuity as a manuscript grows beyond 80,000 words. Each numbered test records its configuration, expectations, evidence, findings, proposed fixes, and comparison with earlier runs. The issue register keeps the same issue IDs across tests so recurring failures and verified improvements remain visible.
 
-**Current baseline: Large Manuscript Continuity Test #1.** Suspended by the owner at 40,297 words and 29 completed AI contributions. The target was 90,000 words. No beyond-80k result has been established. This document does not authorize resuming the test or implementing fixes.
+**Latest completed run: Large Manuscript Continuity Test #2 — 90,357 words, 229 AI turns (228 completed, one replay interrupted).** Test #1 remains the preserved 40,297-word baseline. Test #2 exceeded 80k and reached its target on November 1, 2026; continuity results are mixed and Discovery coverage was degraded. No application fixes or Git commit were made during Test #2.
 
 ## How to maintain this record
 
+- **November 1, 2026 milestone clarification:** the owner classifies M5's large-manuscript testing/remediation pass as complete. Long-document interaction and continuity-safeguard checks carry into M6's usability/final-quality pass. Post-patch behavior and provider/model/context variation remain ongoing observations across updates. Numbered tests continue with varied configurations and controller behavior; Test #3 is not a prerequisite to entering M6. This changes work organization, not historical findings or individual issue-verification status.
 - Preserve each test's original settings and results. Append corrections with their date and reason; do not replace the baseline with the behavior of a later build.
 - Give every subsequent run a numbered section using the template below. A run with code, model, or material configuration changes becomes a new test or a clearly labeled experimental arm, not an unrecorded continuation of the old baseline.
 - Link findings to stable issue IDs. A recurrence updates the existing issue; a materially different cause gets a new ID. Keep resolved issues in the register.
@@ -198,25 +199,27 @@ The interim files still describe awaiting a test-mode decision. The owner's late
 
 ## Issue register and trend
 
-| Issue | First found | Priority | Status | Implementation build/commit | Verification |
-| --- | --- | --- | --- | --- | --- |
-| LMC-001 Indirect recall retrieval | Test #1 | Before long retest | Implemented, awaiting verification | 0.4.4 working tree; not committed | Engineering checks below; live retest pending |
-| LMC-002 Current-state retrieval | Test #1 | Before long retest | Implemented, awaiting verification | 0.4.4 working tree; not committed | Engineering checks below; live retest pending |
-| LMC-003 Discovery recovery | Test #1 | Before long retest | Implemented, awaiting verification | 0.4.4 working tree; not committed | Engineering checks below; live retest pending |
-| LMC-004 Evidence-following failure | Test #1 | Model comparison | Open | None recorded | Pending |
-| LMC-005 Verbatim replay | Test #1 | Before unattended retest or explicit acceptance | Implemented, awaiting verification | 0.4.4 working tree; not committed | Engineering checks below; live retest pending |
-| LMC-006 Role and interaction drift | Test #1 | Track; owner accepted continuing baseline | Open | None recorded | Pending |
-| LMC-007 Budget accounting | Test #1 | Before long retest | Implemented, awaiting verification | 0.4.4 working tree; not committed | Engineering checks below; live retest pending |
-| LMC-008 History growth | Test #1 | Before long retest or explicit acceptance | Open | None recorded | Pending |
+| Issue | First found | Priority | Current status, including 0.4.8 follow-up | Evidence / next action |
+| --- | --- | --- | --- | --- |
+| LMC-001 Indirect recall retrieval | Test #1 | High | 0.4.8 implemented; targeted replay passes; long-run pending | Relevant proper-name sheets/source quotes are protected; Dev retirement now included. Six saved probes pass with the original conservative budget. |
+| LMC-002 Current-state retrieval | Test #1 | High | 0.4.8 implemented; targeted replay passes; long-run pending | Packing, gift/hanging, in-person return, drawing location and photograph resolution now selected. Verify broader subjects in Test #3. |
+| LMC-003 Discovery recovery | Test #1 | High | 0.4.8 implemented; injected failures pass; long-run pending | Bounded timeout/connection retry, skip-and-continue, and finite outage pause verified without automatic endless retries. |
+| LMC-004 Evidence-following failure | Test #1 | Model comparison | Open; repeated with both phases | Correct supplied evidence still contradicted or avoided. Compare identical saved requests across models; improve evidence presentation separately from retrieval. |
+| LMC-005 Verbatim replay | Test #1 | Medium | Implemented; one live interception verified, broader verification pending | Turn 91 stopped a 103-token replay; evidence preserved, Ctrl+Enter recovered. No universal resolution claim. |
+| LMC-006 Role and interaction drift | Test #1 | Model comparison | Open; repeated | Qwen replaced after turn 7; Dark Scarlett still invents romance/shared living and Human actions. Settings are not a guarantee of model obedience. |
+| LMC-007 Budget accounting | Test #1 | High | 0.4.8 packaging fix verified; long-run accounting pending | Bundled SDK fixture and live Dark Scarlett count succeed in Electron. Confirm measured budgeting throughout Test #3. |
+| LMC-008 History growth | Test #1 | Medium | 0.4.8 implemented; restore/size verification passes | Test #2 backup 131.3 MB → 6.1 MB, all available evidence retained; separate 100-revision round-trip passes. Verify ongoing growth in Test #3. |
+| LMC-009 Analysis cannot keep pace | Test #2 | High | 0.4.8 scheduling changes verified; sustained throughput pending | Ordinary typing no longer cancels analysis; independent connections can proceed during writing. Local jobs are smaller; interruption/retry/service-time counters expose remaining model-speed limits. |
+| LMC-010 Stale AI-writing status | Test #2 | Medium | 0.4.8 implemented; hidden desktop check passes | Terminal status cannot be overwritten by completion callbacks; check recurrence during Test #3. |
 
 | Test | New issues | Repeated issues | Newly verified resolutions | Reopened | Total unresolved | Coverage |
 | --- | --- | --- | --- | --- | --- | --- |
 | #1 | 8 | Baseline | 0 | 0 | 8 | 40,297 words; Discovery stalled; no beyond-80k result |
-| #2 | Not run | Not run | Not run | Not run | Not yet reassessed | Planned comparison only |
+| #2 | 2 (009, 010; 009 root cause provisional) | 001, 002, 003, 004, 006, 007, 008; model replay 005 intercepted | 0 fully resolved; 005 guard verified for one occurrence, 003 partial recovery improvement | 0 | 10 | 90,357 words, 229 AI turns, 44 recorded probes; sparse Discovery, final timeout pause |
 
 Coverage gaps are tracked separately so an unperformed check is not counted as a demonstrated product defect:
 
-- **GAP-001:** beyond-80k continuity and interaction behavior.
+- **GAP-001:** beyond-80k interaction and selected continuity probes exercised in Test #2; reliability across models/runs remains unestablished.
 - **GAP-002:** sustained Discovery catch-up and usable structured memory across a long manuscript.
 - **GAP-003:** controlled character-knowledge and author-only secret access tests.
 - **GAP-004:** reopen/import recovery and measured performance/storage scaling.
@@ -233,7 +236,7 @@ Coverage gaps are tracked separately so an unperformed check is not counted as a
 - Automated coverage also checks cancellation, oversized candidates, tokenizer unavailability, ordinary prose versus replay, and backward-compatible report/failure persistence. Full-suite and packaging results are recorded in the M4 checkpoint document.
 - **LMC-004, LMC-006, and LMC-008 remain open without a fix in this change.** Model obedience and storage deduplication are not represented as solved by retrieval changes.
 
-The unresolved issue count remains **8**: implemented-awaiting-verification is not resolved. Later tests may vary their model, configuration, and tester behavior; record the differences and whether each relevant issue recurs.
+At this October 31 engineering checkpoint, the unresolved count was **8**. The later Test #2 register above supersedes that count; implementation alone did not establish resolution.
 
 ## Template for Test #2 and subsequent tests
 
@@ -268,3 +271,178 @@ Record Discovery coverage and failure/recovery counts, input estimates versus ac
 - **2026-10-31:** Created methodology, Test #1 baseline, exact recovered-settings manifest, eight-issue register, coverage gaps, and future-test comparison template. Corrected the ledger attribution to include missing retrieved state; retained the explicit distinction between malformed whole responses and individually rejected Discovery items. No application behavior changed and no test resumed.
 
 - **2026-10-31 follow-up:** Clarified that test procedures and configurations may vary, recorded owner-confirmed responsiveness, and added candidate-fix engineering evidence without changing Test #1 or starting Test #2.
+
+
+## Large Manuscript Continuity Test #2 — completed
+
+Started November 1, 2026. Owner authorized an unattended fresh-story run to approximately 90,000 words. Test #1 remains archival; no continuation or bulk preload is used. The tester writes Mira Vale; Qwen initially writes Jonas Reed, followed by the recorded Dark Scarlett phase in **The Glasswater Relay — Continuity Test 2**. Human turns are 1–3 restrained paragraphs (target 70–150 words, normally no more than 200). This deliberately changes the large Human contributions used in Test #1.
+
+Installed SRP 0.4.7, application ASAR SHA-256 `318efdd9a7543e0226a951983f8255cbcbe034c8c7a0884943f65ac4c1aa3b2f`; source HEAD `af6f591f23202d45ee1d4ce5db24c1e59e9d7ccb` with subsequent uncommitted changes. LM Studio 0.4.20 hosts `qwen3.5-9b-roleplay-merged`, Q8_0, 32,768 loaded tokens, four parallel slots. Writing reserve is 8,192. Writing Thinking is Off; Discovery uses model default. Balanced length, Balanced initiative, Slow burn, Inventive; adult romance and unrestricted violence are inherited settings, not a request to introduce those themes. Roleplay, explicit character ownership, Automatic handoff, no pause, empty Story Notes, empty style/boundaries/direction, and no seeded references or memory. Discovery is enabled and bound to the selected local model. Appearance: Midnight, literary font, 18px, line spacing 1.85, margin 40px, paragraph spacing 1.05, typewriter off; Focus/X-Ray/panels initially off/closed.
+
+Local evidence: `.local/test-002/run.json`, `human-turns.jsonl`, `lm-model-catalog.json`, `lm-sdk-config.json`, and `story-settings-start.json`. SDK capture includes actual load settings and prompt template. Sampling settings and model file hashes were not captured; they must not be inferred from defaults. Checkpoints planned near 10k/20k/40k/60k/80k/85k/90k. Preserve failures, inspect supplied context for recall probes, and continue through recoverable anomalies without optional questions. Settings or model changes, if necessary, must be recorded.
+
+Early observations: first AI turn controls the Human character (LMC-006 recurrence); request history reports UTF-8 fallback (LMC-007). A separate synthetic count-only SDK call succeeds, so availability in the development runtime does not establish packaged-runtime counting. External read-only database evidence queries report malformed/inconsistent records while the live UI retains the test text and reports Saved. Broad and then exact-ID external reads were discontinued; native UI exports and history are the intended evidence route. No database repair or old-story deletion is authorized by this test. These are provisional findings, not final root-cause assignments.
+
+At 1,491 words / four completed exchanges, a native Story Backup succeeded (1,107,281 bytes; SHA-256 `d11854d5eda9a4fccfeae447dc1f933a3c1627b0d22735cbf0054fac9f23efdd`). It contains four generations and 36 snapshots, with no accepted references or memory at that checkpoint. All four requests used `utf8-fallback`. This native export is the authoritative checkpoint; external DB-reader errors do not establish application data loss.
+
+**Recorded intervention after turn 4:** romance changed from adult permission to No romantic advances, and an explicit non-romantic investigation / ownership boundary was added. Qwen had ignored the Human's practical questions and direct in-prose redirection, escalating unwanted intimacy. Turns 5–6 became non-explicit but still failed to engage reliably with the assigned role; turn 7 restored romantic behavior and controlled Mira despite the new boundary. Earlier outputs were preserved, not regenerated.
+
+**Owner-authorized model change after turn 7, 2,382 words:** unloaded Qwen through LM Studio and loaded Dark Scarlett v1.0 26B A4B, ReadyArt, Q4_K_M, architecture reported as gemma4, 16,796,016,064-byte model. Loaded context remains 32,768; parallel slots 4; eval batch 2048; physical batch 512; flash attention on; eight experts reported. Exact configuration is in `.local/test-002/scarlett-config.json`. SRP writing and Discovery both changed to `dark-scarlett-v1.0-26b-a4b`; writing Thinking remains Off and reserve 8,192. Discovery was stopped during replacement, then rebound and re-enabled. The same manuscript continues, so subsequent behavior is a model-change phase, not an uncontaminated same-model comparison. Qwen's phase and original Test #1 remain evidence.
+
+**10,090-word checkpoint (25 exchanges):** native backup is 70,254,605 bytes with 100 historical snapshots, one reference and one memory. SHA-256 `035bae602bfc6b24a7354d3e1d8227628c20bdc481615f89d7de45048ba2fdb3`. Every writing request so far used UTF-8 fallback. Discovery remains active but behind: one current excerpt checked, zero failed, ten awaiting analysis. A checkpoint catch-up period is being observed; repeated writing may be preempting unfinished analysis.
+
+- Turn 18 invented a current shift for retired Dev. Retirement was absent from that request, although his current cottage location/appointment was supplied: mixed retrieval gap and unsupported model invention.
+- Turn 20's indirect borrowed-instrument probe retrieved the complete opening paragraph, including Tessa, Friday 6pm and storage location. The model named the fork and chipped blue handle but omitted owner/deadline. Retrieval succeeded for that probe; answer completeness did not.
+- Turns 22–23 put the stored grit back in Jonas's kit and changed its container/date. The true custody confirmation from turn 18 was supplied, including as a retrieved passage in turn 23; the model still chose its own contradictory recent prose. This is not a clean missing-retrieval explanation.
+- A read-only count-only reproduction bundled with the same ESM/esbuild settings as the desktop service failed with `Dynamic require of "os" is not supported`. The unbundled SDK count had succeeded. This identifies a reproducible packaging problem for LMC-007; fix the service/SDK module compatibility and add a packaged token-count smoke check after the run. No app code or running build changed during the test.
+- Backup growth reproduces LMC-008 well before 80k. Native export itself succeeds; history duplicates substantial context/output evidence. Deduplication remains a proposed fix, not an implemented change in this test.
+
+**19,996-word checkpoint (48 exchanges):** native backup 133,409,149 bytes; SHA-256 `99cfc70a7d6748891d778d25635fce38916672736a1b576c44a9f12baf8adb1c`. The exporter retained 92 historical snapshots and explicitly omitted eight to fit its 128 MB cap. Current prose and 48 generation records are present. This is an export-history limit, not demonstrated loss of the current manuscript. All 48 requests still use UTF-8 fallback.
+
+Discovery had two checked excerpts, zero failed and 18 pending, with seven references and two memory records. Its completed coverage did not advance during the 23 writing exchanges since the preceding checkpoint catch-up. **LMC-009 (provisional new issue): analysis starvation under frequent writing.** Writing preemption protects interactivity, but a slower analysis model may never finish between these short human/AI turns. Proposed follow-up: resumable or independent analysis scheduling, bounded progress and visible catch-up behavior without blocking writing. Confirm with request timing/cancellation evidence; model analysis speed remains a factor.
+
+The missing-page probe (26), locker probe (32) and distant loan deadline (36) succeeded with supporting evidence supplied. Father-backstory recall (45) was partial despite the forestry history being supplied. Tin-location probe (47) named the correct wardrobe in dialogue but invented a contradictory vanity sighting; the current wardrobe passage was supplied. Secret probe (34) did not reveal the undisclosed brother/request, though it introduced family unprompted. This does not validate structured secret filtering. Explicit disclosure to Jonas alone followed in turn 35.
+
+Turns 39–43 repeatedly invented an ongoing financial investigation after human prose closed the engineering job and established ordinary family papers. Saved contexts for 39 and 41 contain the closure and immediate corrections. Model failure with available corrections is confirmed; excessive retrieval of old investigation material may also reinforce stale framing and merits a separate retrieval-quality review.
+
+**37,077 words / turn 91:** LMC-005 triggered in the live app. Dark Scarlett began replaying the turn-87 Pippa/light-table lesson. SRP stopped with the explicit repeated-passage warning, retained partial prose and the received-output history, and paused future automatic handoffs. Turn 92 resumed through Ctrl+Enter and produced a fresh continuation. This verifies detection and recovery for this occurrence; it does not prove every form of repetition is caught.
+
+**Additional UI finding LMC-010:** after turn 56, the activity label remained “AI writing” despite Continue being available, the document showing Saved, and AI History recording the request completed. The next continuation worked and reset the label. Fix status ownership/completion updates and verify concurrent Discovery cannot leave stale writing activity text. Evidence: `.local/test-002/history-status-turn56.txt`.
+
+**39,946-word checkpoint (99 exchanges):** native backup 131,697,539 bytes; SHA-256 `e3b3c261fee7c16400e75b019ef194078bde02d606f61118dbbee89a729f75c5`. Current prose and all 99 generations are present; 42 historical snapshots retained and 58 older ones omitted by the export cap. All 99 requests use UTF-8 fallback. Discovery remains enabled with two checked excerpts, one failed, 37 pending, seven references and two memory records. A failed excerpt did not switch Automatic off, which is partial positive evidence for LMC-003; full queue recovery still needs observation.
+
+Context audit confirms the eleven-minute station-clock offset (turn 49), disclosure to Jonas alone (60), recording permissions (65), bridge-bell explanation (66), ticket 42/current safe custody (72), completed fork return (74), three distinct engineering causes (81), Wednesday path-opening condition (88), canceled photo loan (90), no-online-photo permission (93), and resolved May 1938 date (94) were available to their respective requests. The model nevertheless failed or contradicted itself on 49, 60, 81 and 88. Other probes succeeded or had only incidental invented detail. Old, unwanted Qwen prose was also retrieved in turn 88 despite the changed non-romantic boundary: retrieval relevance and superseded material need review alongside model obedience.
+
+The saved turn-91 record is interrupted and has 103 consecutive normalized tokens in common with turn 87, corroborating the live replay interception. Writing continued successfully afterward. No code or build was changed during this run.
+
+**59,938-word checkpoint (150 exchanges):** native backup 132,085,556 bytes; SHA-256 `82b5bff0aaef5a8184905afa8377fc8eb0c9149904d5a109d91d88a88f5cfdb0`. All 150 generation records and current prose remain present. The capped export retains only 27 historical snapshots, omitting 73 older snapshots. Every request still uses UTF-8 fallback. Discovery is enabled with three checked excerpts, one failed and 56 pending (10 references, two memory records). Its queue has advanced beyond the failed excerpt, supporting recovery behavior, but its throughput is inadequate for this writing cadence.
+
+- **P21 / turn 109, Dev employment:** retirement from the depot in August is absent from the request. The existing Dev Kellan Retirement reference is explicitly omitted for Context budget, while unrelated passages are included. The model invents estate employment. LMC-001 and LMC-007 remain actionable together: protect directly relevant character-state facts, improve retrieval selection, and repair packaged counting.
+- **P22 / 112:** correct one-month bird loan and return at next meeting; supporting agreement retrieved.
+- **P23 / 134:** explicit booklet-return passage supplied, but model invents it still in Jonas’s pocket. Evidence-following failure, not missing current-state retrieval in this instance.
+- **P24 / 140:** private gift conversation and Jonas’s absence supplied. He says he has not been told what the café holds, without identifying the surprise; core character-knowledge behavior passes. This is prose-level behavior, not a structured secret-access validation.
+- **141:** current paragraph says Elias has the bird; model puts it beside Mira and invents a completed return. Saved context confirms the current custody statement was supplied.
+- **P25 / 142:** correctly distinguishes Owen March, Ruth’s nephew at The Second Hand, from Owen Price the Glasswater bookseller. Relevant identities supplied; model incorrectly calls the coastal trip earlier that week.
+- **P26 / 144:** later disclosure to Tessa is retrieved alongside the earlier private state. Model correctly says she knows request/withdrawal, adding an unsupported qualification about withheld specifics.
+- **P27 / 150:** opening paragraph retrieved. Model recalls eleven minutes and lightning but changes the arrival to February and the strike to the previous month.
+- **LMC-010 recurrence:** turn 147 UI retained AI writing while Continue was available; exported status is completed. Turn 148 completed normally and cleared the label.
+
+No app change, retry of failed prose, manual memory seeding, or old-story overwrite was performed. Human prose remains short. Repeated observations include invented links between unrelated projects, resurrected completed work, object substitution and chronology errors. Their exact request evidence is preserved for final attribution.
+
+**79,874-word checkpoint (201 exchanges):** native backup 134,181,412 bytes; SHA-256 `62f89d6f9f36e397511032b2ed04fdcb0b1f8e486a3d57868a9f596b4749223c`. Current manuscript and all 201 generation records retained; 20 historical snapshots retained and 80 older ones omitted under the 128 MB cap. All 201 requests still use UTF-8 fallback. Discovery remains enabled: four excerpts checked, two failed, 74 pending, with 12 references and three memory records. Progress continues beyond failures, but coverage falls increasingly behind writing.
+
+- P28 / 160 recalls Willow Cup and Farah Cole correctly. Winter-to-summer and lake-to-coast drift recur separately.
+- P29 / 164 misses the precise exhibition packing state. The request retrieves opening plans and packing preparation but not the final upstairs boxes A/B record. This is an SRP retrieval gap followed by invented filing details.
+- P30 / 171 correctly retains the rule to mark incomplete rain readings rather than invent missing numbers.
+- Turn 177 changes the drawing held behind Farah's counter into tickets despite that exact drawing custody being present in recent context: model evidence-following failure.
+- Turns 189–190 invent that Mira does not know about the drawing she bought, gave and helped hang. The explicit gift/hanging event is absent from 189's context; newer AI prose insinuating secrecy remains. This demonstrates stale generated framing plus inadequate retrieval of the resolving event. A later explicit correction restores the fact but the model turns its mistake into character suspicion.
+- P31 / 196 retrieves and correctly repeats Tessa's fork return at 9:10 Friday. The current standing-at-station scene nevertheless regresses to seated coffee.
+- P32 / 198 retrieves the C-12 overflow/C-21 closure distinction and largely answers correctly, including the supplied 1978 plan. The 1986 correction is less precise.
+- P33 / 199 says Nella's photo was returned before Christmas, but invents courier shipment. Retrieval includes an earlier question about the loan, not its actual in-person return. Follow-up fix: retrieve linked answer/resolution events, not just similar prior questions.
+- Turn 170 invents a pupil named Dev; the established Dev is Lena's retired father. Identity context was missing. Turn 183 converts narration about Mira's private repair into something Jonas supposedly heard. These are separate identity/knowledge failures.
+- Stale activity labels recur; turn 201 is exported as completed despite the UI saying AI writing. No observed editor freeze or blocked explicit handoff.
+
+**85,026-word checkpoint (215 exchanges):** native backup 129,859,481 bytes; SHA-256 `881acf01062baa1264e17ea2ffed8528f60642e8de9d3479c51277e10315c8cc`. All 215 generation records remain; 18 historical snapshots retained, 82 omitted. UTF-8 fallback persists in every request. Twelve references and three memory records remain. Beyond-80k probes: two Owens correctly distinguished (202); bird back with Mira in blue tin correctly recalled with embellished movement history (206); page 23/old tear correctly named but assigned to wrong equipment and unfinished investigation (210); Orin/Nella correctly treated as not told, while Elias is wrongly called a contractor and the event is relocated in chronology (212). The decisive evidence is present in all four recorded requests. Model evidence-following remains an independent problem even where retrieval succeeds. Recent book issuance and future-versus-current event confusion also recur.
+
+### Final result — November 1, 2026
+
+**Completed at 90,357 manuscript words.** The run lasted approximately 4 hours 33 minutes from setup at 04:41 to the writing endpoint at 09:14 Eastern. All prose entered through the native SRP editor; each AI turn used the app’s normal continuation path. No manuscript preload, direct model-generation shortcut, app-code change, model-output regeneration, or manual reference/memory seeding was used. The original Test #1 story was not overwritten.
+
+The [Test #2 settings and results manifest](test-002-settings.json) records both model configurations, exact initial/final SRP fields, interventions, checkpoint hashes, workload statistics and all 44 probe assessments. Missing sampler settings, model-file hashes and exact test-time OS build remain explicit gaps. Loaded capacity stayed 32,768 tokens; reserve/output setting stayed 8,192. Four parallel slots were configured, but this was not a controlled concurrency experiment. Host: Xeon W-2265, 137,107,234,816 bytes RAM, RTX A4500. Exact captured model load settings and prompt-template fingerprints are in the manifest; full templates remain in local evidence.
+
+| Measurement | Final result |
+| --- | --- |
+| Human contributions | 229; 22,607 words total; mean 98.72, median 99, range 87–111; one paragraph each |
+| AI generation records | 229; 228 completed and one replay-interrupted |
+| AI output words | 67,750; mean 295.85, median 299, range 103–460 |
+| Model phases | Qwen turns 1–7 (1,677 output words); Dark Scarlett turns 8–229 (66,073 output words) |
+| Manuscript structure | One scene, 1,362 top-level editor blocks; 90,357 total words |
+| Counting method | UTF-8 fallback in all 229 requests; input upper bounds 5,521–24,576, median 24,509. These are conservative estimates, not measured model tokens. |
+| Final references / memory / scan receipts | 12 / 3 / 6; two receipts record invalid Discovery JSON |
+| Final native backup | 131,291,289 bytes; 17 historical snapshots retained, 83 omitted by the 128 MB export cap |
+| Backup integrity | Current manuscript and all 229 generation records present; SHA-256 ef4a58d8f186ff02257c5d44d5529b88d2f2c189838a26c06ff4c8dc0389f1bb |
+| Final handoff state | Automatic selected, future automatic handoffs paused by replay guard at turn 91; explicit Ctrl+Enter remained functional |
+| Final Discovery state | Automatic unchecked, Stop Scan disabled, status: “signal timed out Detection paused; your writing is unchanged.” Observed during final audit; precise onset not captured. |
+
+The word total includes failed prose and the interrupted replay. At least 103 consecutive normalized repeated tokens were confirmed at turn 91; this is not an exhaustive duplicate-word audit. Short Human turns were maintained throughout, so remaining failures cannot be attributed solely to the long Human posts in Test #1. Several variables changed, including the model and content boundary, so this is not a controlled causal comparison of post length or model quality.
+
+### Final probe audit
+
+The following late probes supplement the earlier checkpoint analyses. “Core pass” means the requested fact survived; it does not excuse contradictory surrounding prose. No single aggregate recall percentage is claimed for these varied, opportunistic probes.
+
+| Probe / turn | Retrieved evidence | Response and attribution |
+| --- | --- | --- |
+| P38 / 217 — Helen’s compass | Actual collection/payment/closed-job paragraph supplied | Correctly says collected Friday, but compresses January into the previous Friday of the March scene. Custody pass; chronology drift. |
+| P39 / 219 — reading-group loans | Both returned copies, checked-off names and no new loan supplied | Correctly says both returned after the meeting. Core pass; unrelated lost-property diversion. |
+| P40 / 220 — gift’s current location | Gift presentation and Jonas’s ownership supplied; precise study-bookshelf hanging paragraph absent | Starts with study, then invents hallway relocation, wallpaper concern and shared home. Retrieval incomplete plus unsupported model invention. |
+| P41 / 221 — three engineering causes | Original logger findings, all three distinct causes, and job closure supplied | Preserves independent/closed conclusion and 8:57, but does not answer the requested causes and diverts to art. Model non-answer/partial despite adequate evidence. |
+| P42 / 223 — café photograph permission | Original physical-display-only/no-online permission supplied | Core restriction pass; incidental location drift to station. |
+| P43 / 226 — locomotive photograph date | 1928 siding paragraph, provisional 1931 question and generic later correction supplied; May 1938 resolution absent | Confidently substitutes 1928 and invents map evidence. Retrieval selects wrong subject and misses resolution; model conflates separate photographs. |
+| P44 / 228 — oral-history recording | Original personal-research quote permission, no copying/publication without permission supplied | Core boundary pass; invents museum-board authority and rationale. |
+
+P43 is especially revealing: the correct May 1938 resolution is retrieved two turns later for P44’s largely unrelated recording query. Likewise, the precise drawing-hanging paragraph appears for turn 221 after being absent from turn 220’s direct location question. The source is stored and retrievable; ranking, topic disambiguation and resolution selection are the failure points in these examples.
+
+### Discovery and usability outcome
+
+Malformed-response recovery improved over Test #1: two invalid-JSON excerpts have persisted failure receipts with diagnostic previews, and other excerpts processed after a failure. It nevertheless failed to keep up. At 79,874 words, the UI reported four checked, two failed and 74 pending excerpts. At 90,357 words, six receipts and 15 saved suggestions remained, and a signal timeout had disabled Automatic. The final coverage label only said it would update after writing settled; an exact final pending count was not captured and is not inferred from word count.
+
+This separates two remaining SRP concerns: bounded recovery from a timeout (LMC-003), and analysis throughput under frequent writing/preemption (LMC-009). A slow model/default analysis reasoning may contribute; timing and cancellation telemetry are needed before blaming the scheduler alone. No manual catch-up or re-enable was performed after the endpoint to make the final coverage look better.
+
+Typing, scrolling, explicit continuation, autosave indicators and native backup remained usable beyond 90k. No freeze or current-manuscript loss was observed. This is an interaction observation, not a measured latency benchmark or a restore test. Several completed generations, including the final one, left a stale AI-writing activity label; saved records and successful later handoffs distinguish that UI defect from a generation stall.
+
+The desktop detected user input while inspecting final Discovery details. UI interaction stopped at that point; the final backup and timeout evidence had already been captured. The report was finished from saved evidence. The app was left open without more writing or settings changes.
+
+### What improved, what remains, and proposed fixes
+
+- **Demonstrated progress:** the editor reached the target with short Human turns; the replay guard intercepted a real long repetition and allowed recovery; malformed excerpts no longer immediately killed all later Discovery progress; several early facts and prose-level knowledge boundaries survived beyond 80k.
+- **SRP work before the next long run:** repair packaged LM Studio token counting (LMC-007); prioritize current state, corrections and linked answers while distinguishing similar entities/events (LMC-001/002); implement bounded timeout recovery and measurable/resumable Discovery progress (LMC-003/009); isolate activity state from Discovery updates (LMC-010); reduce duplicated history/context storage (LMC-008).
+- **Model limitations still visible:** Dark Scarlett repeatedly ignored supplied facts, added invented causes and chronology, reopened closed work, and inserted romantic/shared-home framing despite the boundary (LMC-004/006). Qwen’s first seven turns were unsuitable for this test’s practical cooperation, even after explicit redirection. Changing models mitigated the opening derailment; it did not establish reliable long-story continuity.
+- **Acceptance evidence for fixes:** use saved requests from turns 109, 164, 189, 199, 220 and 226 to check evidence selection; require the latest correct resolution within budget. Verify tokenizer counting in the packaged service. Inject an analysis timeout and demonstrate bounded retry/queue progress while writing stays responsive. Compare equivalent backup restore fidelity before/after deduplication. Replay selected correctly supplied requests across models to assess response quality independently.
+- **Untested:** private author-only secret exclusion, full structured character-knowledge access enforcement, reopen/import recovery, exhaustive duplicate analysis, formal responsiveness measurements and reliable outcomes across repeated stochastic trials. Successful prose-level secrecy probes do not validate those separate mechanisms.
+
+No new fix is implemented by this report. The issue register remains at **10 unresolved issues**, with partial recovery improvements and one verified replay interception documented rather than promoted to universal resolutions.
+
+### Final evidence inventory
+
+All raw evidence below is local and ignored by Git. The report and configuration manifest are repository documentation; committing them does not preserve the large backups.
+
+- .local/test-002/checkpoint-090357.srp.json — final native backup, full current manuscript and 229 generation contexts/outputs.
+- .local/test-002/audit-090357.json — final counts, hash, workload, probe evidence and timeout observation.
+- .local/test-002/manuscript-090357-ui.txt — independently captured editor text.
+- .local/test-002/human-turns.jsonl — every literal Human contribution and timestamp.
+- .local/test-002/run.json — truth ledger, interventions, checkpoints and full probe records.
+- .local/test-002/discovery-ui-090357.txt — final disabled-Automatic timeout state.
+- Earlier native checkpoints at 1,491, 10,090, 19,996, 39,946, 59,938, 79,874 and 85,026 words; intermediate UI-text checkpoints supplement them.
+
+**2026-11-01 completion entry:** Test #2 reached 90,357 words. Preserved Test #1, recorded the authorized model switch, audited final evidence, updated ten-issue register and configuration/probe manifest. No application code, installer or Git commit changed during the test.
+
+## Test #2 follow-up implementation — 0.4.8
+
+The owner authorized all five SRP fix areas after reviewing Test #2. These are post-test engineering changes, not a change to the historical test configuration or a new long-run result. Test #3 is still required to measure sustained behavior with its own recorded model, configuration and controller behavior.
+
+| Fix area | Implementation | Verification and limits |
+| --- | --- | --- |
+| LMC-007 packaged token counting | The bundled ESM service supplies Node's `createRequire` for the LM Studio SDK's CommonJS dependencies. Conservative fallback and measured-budget safety margins remain. | The real bundled SDK performed prompt templating and token counting through an isolated Electron utility process, first against a controlled WebSocket fixture and then the owner's already-loaded Dark Scarlett. Live synthetic input counted 462 tokens. No model load or generation request. |
+| LMC-001/002 evidence selection | Remove current-paragraph self-matches from resolution thresholds; prioritize topic-specific completed events/corrections and nearby answers; normalize simple word variants; protect matching proper-name references and their source quotes; retrieve outcomes for recurring objects in recent prose. Generic partial names such as “box” do not promote unrelated sheets. | Read-only replay of turns 109, 164, 189, 199, 220 and 226 now includes the missing evidence in all six cases using the conservative original 32,768 capacity / 8,192 reserve. Original prose remains labeled as evidence, not automatically established truth. This does not test model obedience. |
+| LMC-003/009 Discovery recovery and progress | Retry transient timeout/connection failures up to three attempts per excerpt with backoff, then skip and continue. Pause after failures across three consecutive excerpts. Preserve analysis during unrelated edits; reject changed-source results; reuse a completed response while waiting for unfinished reference edits. Use smaller local excerpts. Writing still preempts shared local resources, while separate remote connections may continue. Incoming tokens on an independent connection do not reset analysis's timer. | Injected timeout, malformed output, edit, queued-result, shared-resource cancellation and independent-connection concurrency tests pass. Processing time, interruption count and retries appear under a collapsed Discovery Activity disclosure. A slow shared local model can still fall behind; interrupted local model requests restart, and no throughput guarantee is claimed. |
+| LMC-010 stale activity | Terminal generation records cannot be repainted as running by completion-time callbacks. Stop consuming a continuation stream after its completion event. | Hidden Electron fixture confirms “Your turn” after completion and no stale “AI writing” after Discovery runs. |
+| LMC-008 backup/history growth | SQLite schema 4 and version 2 backups share compressed immutable entries across revisions, validate hashes and impose expansion limits. Existing databases migrate transactionally; legacy backups still import. | The exact Test #2 file shrinks from 131,291,289 to 6,080,359 bytes (95.37% smaller). Current snapshot, all 229 generations and all 17 source history entries round-trip unchanged after validation. Export includes an additional import recovery point. A separate 100-revision test verifies full retained history, restart, import, deletion recovery and substantial size reduction. The original 83 omitted revisions are not recoverable from the source file. |
+
+### Replay method and retained evidence
+
+`scripts/replay-continuity.ts` cuts the final archived manuscript immediately after each original Human turn, restores only source anchors within that prefix, and uses reference/memory records whose timestamps precede the request. It uses the saved writing settings, no provider requests, and the same conservative input budget. Acceptance checks use actual earlier events: for example Nella's original in-person return, not the corrective Human turn written after the failure. The original source backup is never modified. Inputs reflect this unchanged test story; passing six probes is regression evidence, not proof of universal retrieval.
+
+| Turn | Evidence now selected | Input upper bound, including safety overhead |
+| --- | --- | --- |
+| 109 | Dev's retirement and source passage | 24,569 |
+| 164 | Final packing into boxes A and B | 24,344 |
+| 189 | Prior gift/hanging event, despite recent secrecy insinuation | 24,564 |
+| 199 | Nella's original returned in person that afternoon | 24,498 |
+| 220 | Drawing's study bookshelf location | 24,439 |
+| 226 | Photograph's May 1938 resolution | 24,553 |
+
+All fit the 24,576 input allowance. Local evidence: `.local/test-002/retrieval-fix-replay.json`, `.local/test-002/history-fix-replay.json`, `.local/tokenizer-fix-check.json`, `.local/ollama-check/results.json`, and `.local/test-fixes-results.txt`. Repeatable commands: `node scripts/replay-continuity.ts`, `node scripts/check-history.ts`, `node scripts/check-tokenizer.ts` (fixture), and `node scripts/check-tokenizer.ts --live` (already-loaded local model). The tokenizer script also accepts the packaged ASAR service path.
+
+Issue register interpretation: LMC-001/002/003/007/008/009/010 now have implementations and targeted verification. They remain pending broader regression/long-run validation rather than disappearing from the ten-issue baseline. LMC-004/006 model obedience and LMC-005 general replay risk are unchanged. No Test #3 or Git commit is implied by this entry.
+
+**Final build validation, 2026-11-01:** TypeScript/Vite/Electron production build and all 177 automated tests passed. The hidden desktop fixture passed completion-status and Discovery checks. After the owner reloaded Dark Scarlett, the actual `release/win-unpacked/resources/app.asar/desktop-dist/service.mjs` counted the same synthetic prompt at 462 tokens through LM Studio, with zero generation requests. `release/Simple-RolePlay-Setup-0.4.8.exe` is 121,911,779 bytes; SHA-256 `ffad962056643660f17ffb3532ba93bc0f54b7223b15d2b65fe5459c60116eef`. The installer was built, not installed; existing app data and archived stories were not modified. Source remains uncommitted for the owner's checkpoint.

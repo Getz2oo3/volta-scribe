@@ -9,6 +9,7 @@ import { versionInformation } from '../src/bug-report.ts';
 import { DiagnosticEvents, diagnosticArea } from '../src/diagnostics.ts';
 import type { AppInfo } from '../src/bug-report.ts';
 import { trustedPage, externalLink, assetPath, studioOrigin } from './policy.ts';
+import { exportManuscript } from './export-manuscript.ts';
 
 declare const __SRP_BUILD__: { id: string; date: string };
 const diagnosticEvents = new DiagnosticEvents();
@@ -112,6 +113,7 @@ async function run() {
   });
   ipcMain.handle('studio:external', async (event, url) => { requireSender(event); if (typeof url !== 'string' || !externalLink(url)) throw new Error('Unsupported external link.'); await shell.openExternal(url); });
   ipcMain.handle('studio:app-info', event => { requireSender(event); return appInfo(); });
+  ipcMain.handle('studio:export-manuscript', (event, value, preview) => { requireSender(event); if (typeof preview !== 'boolean') throw new Error('Invalid export action.'); return exportManuscript(window!, value, preview); });
   ipcMain.handle('studio:copy-version', async event => { requireSender(event); await clipboard.writeText(versionInformation(appInfo())); });
   ipcMain.handle('studio:save-file', async (event, name, content) => {
     requireSender(event); if (typeof name !== 'string' || typeof content !== 'string' || content.length > 140 * 1024 * 1024) throw new Error('Invalid export.');
@@ -125,7 +127,7 @@ async function run() {
     return readFile(result.filePaths[0], 'utf8');
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: 'File', submenu: [{ label: 'Close', accelerator: 'Alt+F4', click: () => window?.close() }] },
+    { label: 'File', submenu: [{ label: 'Export Manuscript…', accelerator: 'CommandOrControl+Shift+S', click: () => window?.webContents.send('studio:export-open') }, { type: 'separator' }, { label: 'Close', accelerator: 'Alt+F4', click: () => window?.close() }] },
     { label: 'Edit', submenu: [{ label: 'Undo', accelerator: 'CommandOrControl+Z', click: () => edit('undo') }, { label: 'Redo', accelerator: 'CommandOrControl+Y', click: () => edit('redo') }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
     { label: 'View', submenu: [{ role: 'togglefullscreen' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, ...(!app.isPackaged ? [{ role: 'reload' as const }, { role: 'toggleDevTools' as const }] : [])] },
     { label: 'Help', submenu: [

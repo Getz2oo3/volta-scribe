@@ -2,7 +2,10 @@ import type { StorySnapshot, SavedStory } from './story.ts';
 
 export class SaveError extends Error { status: number; constructor(message: string, status: number) { super(message); this.status = status; } }
 export async function storyRequest(path: string, body?: unknown) {
-  const response = await fetch(`/api/stories${path}`, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-SRP-Request': 'studio', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(20000) });
+  // Explicit archival operations may validate/compact up to 100 large revisions.
+  // Ordinary autosaves retain their short deadline and recovery behavior.
+  const timeout=path==='/import'||path.endsWith('/export')?120000:20000;
+  const response = await fetch(`/api/stories${path}`, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-SRP-Request': 'studio', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
   const data = await response.json();
   if (!response.ok) throw new SaveError(data.error || 'Local story storage is unavailable.', response.status);
   return data;

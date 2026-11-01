@@ -24,7 +24,7 @@ import type { SavedStory, StorySnapshot } from './story.ts';
 import { searchPlugin, setupSearch, findMarkup } from './editor/search.ts';
 import { setupReferences, referencesMarkup } from './references.ts';
 import { newPassage } from './editor/passages.ts';
-import { saveDownload } from './desktop.ts';
+import { setupManuscriptExport } from './export-controls.ts';
 import { setupHelp } from './help.ts';
 import { rendererDiagnostics } from './diagnostics.ts';
 import type { PassageEdit } from './providers/editing.ts';
@@ -67,7 +67,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <div class="panel-heading">Manuscript <button id="nav-close" aria-label="Close manuscript navigator">×</button></div>
       <span class="eyebrow">In this story</span><div id="outline"></div><div id="bookmark-list"></div>
       <details class="organize"><summary>Organize manuscript</summary><label for="section-name">Section name <span class="small">optional</span></label><input id="section-name" maxlength="120"><button id="add-scene">Insert scene break</button><button id="add-chapter">Insert chapter</button><button id="add-bookmark">Bookmark passage</button></details>
-      <div class="panel-foot"><button id="export">Download manuscript</button></div>
+      <div class="panel-foot"><button id="export">Export Manuscript…</button></div>
     </aside>
     <main>
       <section id="formatting" hidden aria-label="Writing tools">
@@ -122,7 +122,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <p id="ownership-hint" class="small"></p>
       </section>
       <section id="settings-connection" class="connection" role="tabpanel" aria-labelledby="tab-connection" hidden>
-        <label class="eyebrow" for="provider">Writing partner</label><select id="provider"><option value="lm-studio">LM Studio</option><option value="chatgpt">ChatGPT</option><option value="api">API connection</option></select><p id="provider-name">LM Studio · local inference</p>
+        <label class="eyebrow" for="provider">Writing partner</label><select id="provider"><option value="lm-studio">LM Studio</option><option value="ollama">Ollama</option><option value="chatgpt">ChatGPT</option><option value="api">API connection</option></select><p id="provider-name">LM Studio · local inference</p>
+        <div id="ollama-help" class="account-card" hidden><p class="small">Start Ollama and install a local text model, then find available models. No API key is needed. Cloud models are excluded.</p><details><summary>Context & Memory</summary><p class="small">SRP uses the loaded context size or the model’s configured size when available; otherwise requests start at 8,192 tokens. Writing Context controls the size requested from Ollama. Larger values use more memory. If a 4k model cannot fit the writing instructions, increase its capacity here.</p><button id="ollama-context">Writing Context ↗</button></details></div>
         ${apiConnectionsMarkup}
         <div id="chatgpt-connection" class="account-card" hidden>
           <label for="chatgpt-account">ChatGPT account</label><select id="chatgpt-account"><option value="">Add an account or workspace</option></select>
@@ -256,7 +257,9 @@ const thinkingPane = setupThinkingPane(el<HTMLDetailsElement>('thinking-details'
 function resetThinking() { thinkingPane.reset(); }
 function addThinking(event: { text: string; kind: string }) { thinkingPane.append(event); }
 function showActivity() {
-  if (current) el('activity').textContent = current.phase + (manuscript.active?.sourceChanged ? ' · using prose from before your latest edit' : '…') + (current.context ? ' · context recorded in AI History' : '');
+  // Completion can trigger document/preferences callbacks before finally releases
+  // the request. Those callbacks must not repaint a terminal state as "writing".
+  if (current && (!current.record || current.record.status === 'running')) el('activity').textContent = current.phase + (manuscript.active?.sourceChanged ? ' · using prose from before your latest edit' : '…') + (current.context ? ' · context recorded in AI History' : '');
 }
 function updateHandoffControls() {
   const auto = handoff.mode === 'automatic';
@@ -317,6 +320,7 @@ function openSettings(section: SettingsSection = 'collaboration') {
   el(`tab-${section}`).focus();
 }
 el('settings-open').onclick = () => openSettings();
+el('ollama-context').onclick = () => { openSettings('discovery'); const details = document.querySelector<HTMLDetailsElement>('#context-settings details'); if (details) { details.open = true; details.scrollIntoView({block:'nearest'}); } el('context-capacity').focus(); };
 el('story-settings').onclick = () => openSettings();
 el('writing-settings').onclick = () => openSettings('writing');
 el('discovery-summary').onclick = () => {
@@ -399,11 +403,9 @@ function resetStory() {
   el('story-name').textContent = 'Untitled story'; el('word-count').textContent = '0 words'; el('selection-count').textContent = '';
   loadingStory = false; dirty = false; updateOutline(); view.focus();
 }
-el('export').onclick = async () => {
-  const title = el<HTMLInputElement>('title').value.trim() || 'Untitled story';
-  try { await saveDownload(`${title}\n\n${manuscript.text}`, `${title.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0,80) || 'story'}.txt`, 'text/plain;charset=utf-8'); }
-  catch { el('activity').textContent = 'The manuscript could not be exported. Please try another destination.'; }
-};
+const manuscriptExport = setupManuscriptExport(() => ({ title: el<HTMLInputElement>('title').value.trim(), doc: manuscript.state.doc.toJSON() }));
+el('export').onclick = () => manuscriptExport.open();
+window.desktop?.onExport(() => manuscriptExport.open());
 window.addEventListener('beforeunload', e => { if (saving?.dirty || dirty) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('keydown', e => {
   // Escape belongs to the open dialog, not generation or Focus Mode behind it.
@@ -459,13 +461,13 @@ async function loadModels() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     if (request !== modelRequest) return;
-    el('provider-name').textContent = data.provider === 'lm-studio' ? 'LM Studio · local inference' : data.provider === 'chatgpt' ? 'ChatGPT plan · remote inference' : 'API connection · selected endpoint';
+    el('provider-name').textContent = data.provider === 'ollama' ? 'Ollama · local inference' : data.provider === 'lm-studio' ? 'LM Studio · local inference' : data.provider === 'chatgpt' ? 'ChatGPT plan · remote inference' : 'API connection · selected endpoint';
     const select = el<HTMLSelectElement>('model'); select.replaceChildren(new Option('Choose a model', ''));
     availableModels = data.models;
     for (const model of availableModels) select.add(new Option(model.name, model.id));
     if (previous && availableModels.some(model => model.id === previous)) select.value = previous;
     updateThinking();
-    el('connection-status').textContent = select.value ? 'Ready to write · model choice remembered on this browser.' : previous ? 'Your saved model is unavailable on this connection. Choose another model.' : data.models.length ? 'Choose a model once; this browser will remember it for this connection.' : 'No models are available on this connection.';
+    el('connection-status').textContent = select.value ? 'Ready to write · model choice remembered on this browser.' : previous ? 'Your saved model is unavailable on this connection. Choose another model.' : data.models.length ? 'Choose a model once; this browser will remember it for this connection.' : data.provider === 'ollama' ? 'No local text models found. Install one in Ollama, then find available models again.' : 'No models are available on this connection.';
   } catch (error) { if (request === modelRequest) { if (!controller.signal.aborted) rendererDiagnostics.record('model-list-failed', 'connection'); el('connection-status').textContent = error instanceof Error ? error.message : 'Could not connect.'; } }
   finally { if (request === modelRequest) { catalogLoading = false; el('connect').removeAttribute('disabled'); } }
 }
@@ -533,7 +535,7 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
   try {
     const response = await fetch('/api/continue', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-SRP-Request': 'studio', ...connection.headers() }, signal: run.controller.signal,
-      body: JSON.stringify({ manuscript: context.manuscript, memoryContext:context.memoryContext, outputTokens:context.report.reserve, contextTruncated: true, model, notes: el<HTMLTextAreaElement>('story-notes').value, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
+      body: JSON.stringify({ manuscript: context.manuscript, memoryContext:context.memoryContext, outputTokens:context.report.reserve, contextTokens:context.report.capacity, contextTruncated: true, model, notes: el<HTMLTextAreaElement>('story-notes').value, length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value,
         writing: writingSnapshot.writing, direction: writingSnapshot.direction, passageInstructions,
         collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
       }),
@@ -566,6 +568,7 @@ async function continueWriting(trigger: 'manual' | 'automatic' = 'manual') {
         if (event.reason === 'stop') writingControls.completed(writingSnapshot);
         const changed = manuscript.active?.sourceChanged;
         el('activity').textContent = event.reason === 'length' ? 'Output limit reached. Partial prose is retained.' : changed ? 'Your turn · that contribution used an earlier revision' : 'Your turn.';
+        break;
       }
     }
     if (current === run && !completed) throw new Error('Connection ended early. Partial prose is retained.');
@@ -613,7 +616,7 @@ async function reviseParagraph(target: PassageSnapshot | TextAnchor, action: Pas
   try {
     const response = await fetch('/api/continue', { method: 'POST', signal: run.controller.signal,
       headers: { 'Content-Type': 'application/json', 'X-SRP-Request': 'studio', ...connection.headers() },
-      body: JSON.stringify({ model, manuscript: edit.text, memoryContext:context.memoryContext, outputTokens:context.report.reserve, contextTruncated: true, edit, passageInstructions, notes: el<HTMLTextAreaElement>('story-notes').value,
+      body: JSON.stringify({ model, manuscript: edit.text, memoryContext:context.memoryContext, outputTokens:context.report.reserve, contextTokens:context.report.capacity, contextTruncated: true, edit, passageInstructions, notes: el<HTMLTextAreaElement>('story-notes').value,
         length: el<HTMLSelectElement>('length').value, reasoning: el<HTMLSelectElement>('thinking').value, writing: settings.writing,
         collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value, humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value } }),
     });
@@ -668,9 +671,9 @@ memory=setupMemory({document:()=>manuscript,references:()=>references.snapshot()
 contextControls=setupContextControls({identity:()=>JSON.stringify({...connection.identity(),model:el<HTMLSelectElement>('model').value}),model:()=>availableModels.find(m=>m.id===el<HTMLSelectElement>('model').value),openMemory:id=>{void memory.open(undefined,id);},openReference:id=>{void references.openRecord(id);}});
 el('memory-open').onclick=()=>{void memory.open();};
 el('reference-memory-open').onclick=()=>{void memory.open();};
-discovery = setupDiscovery({ document: () => manuscript, records: () => references.snapshot(), busy: () => !!current || references.hasUnsaved(),
+discovery = setupDiscovery({ document: () => manuscript, records: () => references.snapshot(), busy: () => !!current,
   memoryRecords:()=>memory.snapshot(),openReference:id=>{void references.openRecord(id);},openMemory:id=>{void memory.open(undefined,id);},openReferences:()=>references.open(),
-  memoryApply:(anchor,candidates,provider,model)=>memory.apply(anchor,candidates,provider,model),memoryUses:id=>memory.uses(id),memoryBusy:()=>memory.hasUnsaved(),
+  memoryApply:(anchor,candidates,provider,model)=>memory.apply(anchor,candidates,provider,model),memoryUses:id=>memory.uses(id),memoryBusy:()=>memory.hasUnsaved()||references.hasUnsaved(),
   memoryCount:()=>memory.snapshot().filter(m=>m.status!=='dismissed'&&(m.status==='suggested'||memoryStale(m,manuscript))).length,
   apply: (anchor, candidates, provider, model) => references.discover(anchor, candidates, provider, model), changed: markChanged, refresh: () => xray.refresh(), settings: () => selectSettings('connection'),
   binding: () => { connection.requireReady(); const model = el<HTMLSelectElement>('model'), provider = el<HTMLSelectElement>('provider'); if (!model.value) throw new Error('Choose a writing model in AI Connection first.'); const account = provider.value === 'api' ? el<HTMLSelectElement>('api-profile').selectedOptions[0]?.text : provider.value === 'chatgpt' ? el<HTMLSelectElement>('chatgpt-account').selectedOptions[0]?.text : ''; return { model: model.value, label: [provider.selectedOptions[0].text, account, model.selectedOptions[0]?.text || model.value].filter(Boolean).join(' · ').slice(0,400), headers: connection.headers(), capacity:contextControls.config().capacity, reserve:contextControls.config().reserve }; },

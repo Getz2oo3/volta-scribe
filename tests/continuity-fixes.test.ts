@@ -9,6 +9,15 @@ import { recordDiscoveryFailure, recordDiscoveryScan, retryDiscardedScans, retry
 const config={capacity:16384,reserve:4096,semantic:true};
 const request=()=>({model:'fixture',manuscript:'',length:'balanced' as const,signal:new AbortController().signal});
 const filler=Array.from({length:160},(_,i)=>`The market meeting ${i} concerned roof repairs and the regular ferry schedule. Everyone waited for the clerk to finish the report. `.repeat(3));
+test('completed transfers and packed items survive unrelated recent conversation and self-matching questions',()=>{
+ const doc=new StudioDocument(['The gallery planned a public display of the harbor photographs.','Rosa made a copy of Ilan’s photograph and returned the original that afternoon. Ilan signed the receipt and carried it home.',...filler.slice(0,75),'The display closed. They packed all twelve photographs into crates R and S and locked them upstairs.',...filler.slice(75),'Rosa finished checking the roof repair schedule. Ilan asked about the old gallery photograph. “Did we finish that loan? And where are the packed display photographs now?”']);
+ const ctx=assembleContext(doc,[],[],request(),config),text=ctx.report.items.map(i=>i.content).join('\n');
+ assert.match(text,/returned the original that afternoon/);assert.match(text,/crates R and S/);assert.ok(ctx.report.inputUpperBound+config.reserve<=config.capacity);
+});
+test('a repeatedly mentioned object retrieves its resolved event despite a new question',()=>{
+ const doc=new StudioDocument(['Nora helped hang the harbor painting above the desk. She had bought it as a gift for Felix.',...filler,'Felix wondered if Nora knew about the harbor painting.','He thought about the harbor painting as he closed the door.','Nora asked about tomorrow’s meeting.']);
+ const ctx=assembleContext(doc,[],[],request(),config);assert.match(ctx.report.items.map(i=>i.content).join('\n'),/bought it as a gift/);
+});
 test('indirect obligation question retrieves old ownership, handoff and deadline without discovery',()=>{
  const doc=new StudioDocument(['Nora lent Tamsin a bronze compass. She promised its personal return before Monday noon.', 'Tamsin handed the borrowed compass to Felix to carry safely.',...filler,'Before going home, we still have something that belongs to someone else. Who has it, and when did we promise to return it?']);
  const ctx=assembleContext(doc,[],[],request(),config),evidence=ctx.report.items.map(x=>x.content).join('\n');

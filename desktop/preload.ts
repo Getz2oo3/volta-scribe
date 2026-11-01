@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 contextBridge.exposeInMainWorld('desktop', {
+  exportManuscript: (request: unknown, preview: boolean) => ipcRenderer.invoke('studio:export-manuscript', request, preview),
+  onExport: (handler: () => void) => ipcRenderer.on('studio:export-open', () => handler()),
   appInfo: () => ipcRenderer.invoke('studio:app-info'),
   copyVersionInfo: () => ipcRenderer.invoke('studio:copy-version'),
   onHelp: (handler: (action: 'about' | 'report') => void) => {

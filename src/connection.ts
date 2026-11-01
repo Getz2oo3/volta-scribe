@@ -20,9 +20,10 @@ export function setupConnection(changed: (ready: boolean) => void, openSettings:
   function render() {
     const chatgpt = provider.value === 'chatgpt'; const profile = current();
     get('chatgpt-connection').hidden = !chatgpt;
+    get('ollama-help').hidden = provider.value !== 'ollama';
     get('api-connection').hidden = provider.value !== 'api';
     if (!status.pending) get('chatgpt-launch').hidden = true;
-    get('provider-name').textContent = chatgpt ? 'ChatGPT plan · remote inference' : provider.value === 'lm-studio' ? 'LM Studio · local inference' : 'API connection · selected endpoint';
+    get('provider-name').textContent = chatgpt ? 'ChatGPT plan · remote inference' : provider.value === 'ollama' ? 'Ollama · local inference' : provider.value === 'lm-studio' ? 'LM Studio · local inference' : 'API connection · selected endpoint';
     accounts.replaceChildren(new Option('Add an account or workspace', ''));
     for (const account of status.profiles) accounts.add(new Option(`${account.label}${account.email ? ` · ${account.email}` : ''}${account.connected ? '' : ' · signed out'}`, account.id));
     accounts.value = selected;

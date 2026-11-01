@@ -17,7 +17,9 @@ export function boundedBytes(s:string, max:number, end=false) {
 export interface ContextItem { kind:string; id:string; title:string; content:string; state:string; reason:string; from?:number; to?:number }
 export interface ContextReport { revision:number; model:string; capacity:number; reserve:number; inputUpperBound:number; inputTokens?:number; budgetMethod?:'provider-tokenizer'|'utf8-fallback'; strategy:string; items:ContextItem[]; omitted:{id:string;title:string;reason:string}[] }
 const stop = new Set('the a an to of in on and or but as was were is are it he she they her his their that this with for had have not from at by be been i you we my me so'.split(' '));
-export function terms(s:string) { return s.toLocaleLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu)?.filter(t=>t.length>1&&!stop.has(t)) ?? []; }
+export function terms(s:string) {
+  return s.toLocaleLowerCase().replace(/[’']/g,"'").match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu)?.map(t=>t.replace(/'s$/,'')).filter(t=>t.length>1&&!stop.has(t)).map(t=>t.length<5?t:t.replace(/ies$/,'y').replace(/(ch|sh|x)es$/,'$1').replace(/(?<!s)s$/,'').replace(/(pack|copy|return|cancel|close|hang|borrow)(?:ed|ing)$/,'$1')) ?? [];
+}
 interface Passage {id:string;text:string;from:number;to:number; title:string}
 function passages(doc:StudioDocument, cutoff:number) {
   const result:Passage[]=[]; let section='Opening scene';
@@ -54,7 +56,7 @@ const relations = [
   /\b(secret\w*|told|tell|learn\w*|disclos\w*|reveal\w*|conceal\w*|hidden|knew|knows?|knowledge)\b/gi,
   /\b(permi\w*|consent\w*|approv\w*|restrict\w*|publish\w*|public|private|share\w*|sharing|withheld)\b/gi,
 ];
-export function continuityRanks(texts:string[],query:string,semantic=true) {
+export function continuityRanks(texts:string[],query:string,semantic=true,adjacencyLimit=texts.length) {
   const focus=(query.split(/\n\s*\n/u).at(-1)??query).slice(-1400),scores=rankPassages(texts,query,semantic),focused=rankPassages(texts,focus,false);
   const named=[...focus.matchAll(/\b(?:[A-Z][\p{L}'’-]+\s+){1,3}[A-Z][\p{L}'’-]+/gu)].map(m=>m[0].replace(/^(The|A|An) /,'').toLocaleLowerCase());
   const active=relations.filter(r=>{r.lastIndex=0;return r.test(focus);});
@@ -93,7 +95,43 @@ export function continuityRanks(texts:string[],query:string,semantic=true) {
   // Adjacent paragraphs often carry a pronoun-based description or the outcome of a
   // transfer. Reserve evidence on either side of the strongest named-topic matches.
   const topicSeeds=scores.map((score,i)=>({score,i})).filter(x=>named.some(n=>texts[x.i].toLocaleLowerCase().includes(n))).sort((a,b)=>b.score-a.score).slice(0,3);
-  for(const seed of topicSeeds)for(const i of [seed.i-1,seed.i+1])if(i>=0&&i<texts.length){scores[i]=Math.max(scores[i],seed.score*.85);evidence.add(i);}
+  for(const seed of topicSeeds)if(seed.i<adjacencyLimit)for(const i of [seed.i-1,seed.i+1])if(i>=0&&i<adjacencyLimit){scores[i]=Math.max(scores[i],seed.score*.85);evidence.add(i);}
+  // A shared character or generic relation is not enough to identify an event.
+  // Rank the current topic against the whole corpus, then favor its explicit
+  // outcomes/corrections. Keep the original prose (including uncertainty), never
+  // manufacture a "fact" from these lexical hints.
+  const noise=new Set('said asked remember know think tell did does what which where when how why could would should still something anything someone before after first last next just back put get went came took looked good time day question answer'.split(' '));
+  const topical=[...new Set(terms(focus))].filter(t=>!noise.has(t)&&df.has(t)&&(df.get(t)!/Math.max(1,texts.length))<.3);
+  const weight=(t:string)=>Math.log(1+texts.length/(df.get(t)??1));
+  const outcome=/\b(returned|collected|retired|completed|closed|cancelled|canceled|corrected|correction|finally|established|dated|replaced|hung|packed|stored|revealed|disclosed|told|gave|paid|settled)\b/i;
+  const topicScores=bags.map(b=>topical.reduce((s,t)=>s+(b.has(t)?weight(t):0),0));
+  // The current paragraph is an exact self-match, not a retrieval candidate.
+  // Including it in the threshold suppresses every older resolution.
+  const eligible=texts.map(t=>!query.includes(t));
+  const best=Math.max(0,...topicScores.filter((_,i)=>eligible[i]));
+  const quotes=[...focus.matchAll(/[“"]([^”"]+)[”"]/gu)].map(m=>m[1]);
+  const intent=quotes.at(-1)??focus;
+  const intentRanks=rankPassages(texts,intent,false);
+  for(let i=0;i<texts.length;i++) {
+    const matched=topical.filter(t=>bags[i].has(t));
+    scores[i]+=topicScores[i]*3+intentRanks[i]*8;
+    if(best>0&&topicScores[i]>=best*.45&&matched.length>=2&&outcome.test(texts[i])) {
+      scores[i]+=40+12*i/Math.max(1,texts.length-1);evidence.add(i);
+    }
+  }
+  // An earlier question often retrieves itself. Its adjacent answer or correction
+  // is useful evidence too, but only expand the strongest *topic* matches.
+  const seeds=topicScores.map((s,i)=>({s,i})).filter(x=>x.s>0&&eligible[x.i]).sort((a,b)=>b.s-a.s).slice(0,3);
+  for(const seed of seeds)if(seed.i<adjacencyLimit&&/\?/.test(texts[seed.i]))for(const i of [seed.i+1,seed.i+2])if(i<adjacencyLimit){scores[i]=Math.max(scores[i],scores[seed.i]*.9);evidence.add(i);}
+  // A recurring object in recent AI prose can carry a stale implication even when
+  // the writer's next line asks about something else. Retrieve its last explicit
+  // outcome rather than letting the implication become the only available account.
+  const pairs=new Map<string,number>();
+  for(const match of query.toLocaleLowerCase().matchAll(/\b([\p{L}]{4,})\s+([\p{L}]{4,})\b/gu)) {
+    const pair=terms(match[0]);if(pair.length!==2||pair.some(t=>noise.has(t)||(df.get(t)??texts.length)>texts.length*.08))continue;
+    const key=pair.join(' ');pairs.set(key,(pairs.get(key)??0)+1);
+  }
+  for(const [pair,count]of pairs)if(count>=2){const words=pair.split(' ');const resolved=texts.flatMap((text,i)=>eligible[i]&&words.every(t=>bags[i].has(t))&&outcome.test(text)?[i]:[]).slice(-2);for(const i of resolved){scores[i]+=180;evidence.add(i);}}
   return {scores,evidence};
 }
 export interface ContextOptions { capacity:number; reserve:number; semantic:boolean }
@@ -139,9 +177,13 @@ export function assembleContext(doc:StudioDocument, refs:StoryReference[], memor
     if(target && ((at && at>cutoff) || r.discovery && (doc.range(r.discovery.sourceAnchorId)?.to??Infinity)>cutoff)) {omitted(r.id,r.name,'Later than revision target');continue;}
     if(r.discovery && privateAnchors.has(r.discovery.sourceAnchorId)) {omitted(r.id,r.name,'Shares author-only evidence');continue;}
     const names=[r.name,...r.aliases??[]],match=names.some(n=>query.toLocaleLowerCase().includes(n.toLocaleLowerCase()));
-    const score=rankPassages([r.text],query,false)[0]+(match?12:0);
+    const focus=query.split(/\n\s*\n/).at(-1)??query;
+    // A partial proper name can identify Dev Kellan; a generic "box" must not
+    // promote the Junction Box sheet over a question about exhibition boxes.
+    const specific=terms(names.flatMap(n=>n.match(/\b[A-Z][\p{L}'’-]+/gu)??[]).join(' ')).filter(t=>terms(focus).includes(t)&&!terms(request.collaboration?.aiCharacters??'').includes(t)&&!terms(request.collaboration?.humanCharacters??'').includes(t));
+    const score=rankPassages([r.text],query,false)[0]+(match?12:0)+(specific.length?200:0);
     const state=r.discovery?.status==='suggested'?'PROVISIONAL discovery':'Writer reference (may include plans)';
-    candidates.push({item:{kind:'reference',id:r.id,title:r.name,content:r.text,state,reason:match?'Name / alias in current context':'Text relevance'},score});
+    candidates.push({item:{kind:'reference',id:r.id,title:r.name,content:r.text+(r.quote?`\nSource passage: ${r.quote}`:''),state,reason:match?'Name / alias in current context':'Text relevance'},score});
   }
   for(const m of memory) {
     let reason='';
@@ -153,7 +195,11 @@ export function assembleContext(doc:StudioDocument, refs:StoryReference[], memor
     const content=JSON.stringify({description:m.text,certainty:m.certainty,characters:m.characters,knowledge:m.knowledge,disclosure:m.disclosure,source:m.quote,storyPosition:memoryPosition(m,doc)});
     candidates.push({item:{kind:m.kind,id:m.id,title:m.title,content,state:m.status==='suggested'?'PROVISIONAL — not established':`Writer confirmed · ${m.certainty}`,reason:own?'Active AI character knowledge':'Relevant story memory',from:memoryPosition(m,doc)},score});
   }
-  const all=passages(doc,cutoff), ranked=continuityRanks(all.map(p=>p.text),query,config.semantic),ranks=ranked.scores;
+  const all=passages(doc,cutoff);
+  // Reference/memory evidence needs the same relevance scale as prose. Otherwise
+  // stronger paragraph ranking can silently crowd saved continuity out entirely.
+  const ranked=continuityRanks([...all.map(p=>p.text),...candidates.map(c=>`${c.item.title}\n${c.item.content}`)],query,config.semantic,all.length),ranks=ranked.scores;
+  candidates.forEach((candidate,i)=>{candidate.score+=ranks[all.length+i];});
   for(let i=0;i<all.length;i++) {
     const p=all[i]; if(manuscript.includes(p.text) || target && p.from<target.to && p.to>target.from) continue;
     candidates.push({item:{kind:'passage',id:p.id,title:p.title,content:p.text,state:'Original prose; dialogue may contain claims',reason:ranked.evidence.has(i)?'Related subject · introduction or latest evidence':'Focused manuscript retrieval',from:p.from,to:p.to},score:ranks[i]});

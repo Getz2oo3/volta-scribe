@@ -26,6 +26,23 @@ import { instructions } from '../src/providers/types.ts';
 import { assembleContext } from '../src/retrieval.ts';
 import { StudioDocument } from '../src/editor/document.ts';
 
+test('independent remote discovery continues during local writing without losing its completion',async t=>{
+ let started!:()=>void,finish!:()=>void,signal:AbortSignal|undefined;
+ const ready=new Promise<void>(r=>started=r),release=new Promise<void>(r=>finish=r);
+ const provider:Provider={id:'fixture',capabilities:{streaming:true,cancellation:true,temperature:false,outputLimit:false},models:async()=>[],async *generate(input){
+  if(input.task==='discovery'){signal=input.signal;started();await release;yield {type:'text',text:'{"candidates":[],"memory":[]}'};}
+  else yield {type:'text',text:'A short reply.'};
+  yield {type:'complete',reason:'stop'};
+ }};
+ const middleware=createProviderMiddleware(provider),server=createServer((req,res)=>{void middleware(req,res,()=>res.writeHead(404).end());});
+ await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{finish();middleware.dispose();server.closeAllConnections();server.close();});
+ const url=`http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+ const call=(path:string,input:any,headers:any)=>localRequest(url+path,{method:'POST',headers:{Host:'127.0.0.1:5173','X-SRP-Request':'studio','Content-Type':'application/json',...headers},body:JSON.stringify(input)});
+ const pending=call('/api/discover',{model:'fixture',text:'Nora waited.'},{'X-SRP-Provider':'api','X-SRP-Api-Id':'remote'});await ready;
+ const prose=await call('/api/continue',{model:'fixture',manuscript:'Nora waited.',notes:'',length:'brief'},{'X-SRP-Provider':'lm-studio'});
+ assert.equal(prose.status,200);assert.match(await prose.text(),/A short reply/);assert.equal(signal?.aborted,false);finish();assert.equal((await pending).status,200);
+});
+
 test('long-story continuation and targeted edits reach the provider while discovery yields', async t => {
   let analysisStarted!: () => void;
   let started = new Promise<void>(resolve => { analysisStarted = resolve; });

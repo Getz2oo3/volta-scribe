@@ -3,7 +3,7 @@ import type { ContinuationRequest, GenerationEvent, Model, Provider } from './ty
 import { readSSE } from './sse.ts';
 
 export interface HttpOptions {
-  id: 'lm-studio' | 'openai-compatible' | 'chatgpt' | 'anthropic';
+  id: 'ollama' | 'lm-studio' | 'openai-compatible' | 'chatgpt' | 'anthropic';
   baseUrl: string;
   /** Supplied by the server's credential store; never by manuscript content. */
   token?: () => Promise<string>;

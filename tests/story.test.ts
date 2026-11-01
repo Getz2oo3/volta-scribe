@@ -96,7 +96,7 @@ test('story backup import is atomic, preserves histories and never overwrites th
   try {
     const original = store.create(sample()); store.save(original.id, 1, { ...original.snapshot, notes: 'A revised note.' });
     const bundle = store.export(original.id); const copy = store.import(bundle);
-    assert.notEqual(copy.id, original.id); assert.deepEqual(copy.snapshot, bundle.snapshot); assert.equal(store.history(copy.id).length, 3);
+    assert.notEqual(copy.id, original.id); assert.deepEqual(copy.snapshot, store.get(original.id).snapshot); assert.equal(store.history(copy.id).length, 3);
     const count = store.list().length;
     assert.throws(() => store.import({ ...bundle, history: [{ snapshot: null, label: 'bad', updated: 1 }] }));
     assert.equal(store.list().length, count);
@@ -135,11 +135,11 @@ test('version 1 story database migrates without losing manuscripts or revision h
   t.after(() => rm(dir, { recursive: true, force: true }));
   const initial = new StoryStore(file); const story = initial.create(sample()); initial.close();
   // Recreate the exact prior stories table shape while retaining all original rows and child tables.
-  const old = new DatabaseSync(file); old.exec('DROP TABLE entity_aliases; DROP TABLE text_ranges; DROP TABLE occurrence_links; DROP TABLE generation_records; ALTER TABLE stories DROP COLUMN deleted_at; PRAGMA user_version=1;'); old.close();
+  const old = new DatabaseSync(file);old.prepare('UPDATE stories SET payload=?').run(JSON.stringify(story.snapshot));old.prepare('UPDATE revisions SET payload=?').run(JSON.stringify(story.snapshot)); old.exec('DROP TABLE story_chunks; DROP TABLE entity_aliases; DROP TABLE text_ranges; DROP TABLE occurrence_links; DROP TABLE generation_records; ALTER TABLE stories DROP COLUMN deleted_at; PRAGMA user_version=1;'); old.close();
   const migrated = new StoryStore(file);
   try { assert.deepEqual(migrated.get(story.id), story); assert.equal(migrated.history(story.id).length, 1); migrated.delete(story.id, story.revision); assert.equal(migrated.deleted().length, 1); }
   finally { migrated.close(); }
-  const check = new DatabaseSync(file); assert.equal((check.prepare('PRAGMA user_version').get() as any).user_version, 3); check.close();
+  const check = new DatabaseSync(file); assert.equal((check.prepare('PRAGMA user_version').get() as any).user_version, 4); check.close();
 });
 
 test('reference index searches notes and source quotes, filters categories and sorts names naturally', () => {

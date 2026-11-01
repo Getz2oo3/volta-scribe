@@ -1,6 +1,6 @@
 {
   "name": "simple-roleplay",
-  "version": "0.4.5",
+  "version": "0.4.8",
   "private": true,
   "description": "A local cooperative storytelling studio",
   "author": "HyperDoughnut Labs",
@@ -20,6 +20,8 @@
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
     "test:help": "npm run desktop:build && node scripts/check-help.ts",
+    "test:ollama": "npm run desktop:build && node scripts/check-ollama.ts",
+    "test:export": "npm run desktop:build && node scripts/check-export.ts",
     "probe": "node scripts/probe-provider.ts",
     "benchmark": "node scripts/benchmark-editor.ts"
   },
@@ -27,6 +29,7 @@
     "@fontsource/libre-baskerville": "5.3.0",
     "@fontsource/manrope": "5.3.0",
     "@lmstudio/sdk": "2.1.0",
+    "docx": "9.15.1",
     "jose": "6.2.13",
     "prosemirror-commands": "1.7.2",
     "prosemirror-history": "1.5.1",
@@ -42,6 +45,7 @@
     "electron": "45.1.0",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
+    "fflate": "0.8.3",
     "typescript": "7.0.2",
     "vite": "8.3.5"
   }

@@ -1,5 +1,8 @@
 import type { AppInfo } from './bug-report.ts';
+import type { ExportRequest } from './manuscript-export.ts';
 export interface DesktopBridge {
+  exportManuscript(request: ExportRequest, preview: boolean): Promise<boolean>;
+  onExport(handler: () => void): void;
   appInfo(): Promise<AppInfo>;
   copyVersionInfo(): Promise<void>;
   onHelp(handler: (action: 'about' | 'report') => void): void;

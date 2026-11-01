@@ -282,19 +282,23 @@ Acceptance: the manuscript can produce inspectable, source-linked discoveries wi
 
 ### Milestone 5 Long manuscript validation
 
-- Exercise an 80,000-word or longer fixture with multiple scenes and recurring entities.
-- Check typing, selection, find, opening, saving and generation insertion for usability. Record measured performance on the target machine rather than inventing universal limits.
-- Check editing and scrolling while generation and background continuity work are active, with panel transitions and Focus Mode; verify no cursor theft, forced scrolling or layout jumps.
-- Exercise full-manuscript find and replace, word counts, typewriter scrolling, mixed-authorship revision recovery and annotation anchoring on the long fixture.
-- Test an old promise, a character secret, an object changing hands, a changed relationship and ambiguous evidence.
-- Test correction or deletion of a source passage and verify stale facts disappear from active context.
-- Verify discarded alternatives and incomplete drafts do not establish canon.
-- Check switching providers and smaller context budgets without restarting the story.
+**Complete under the owner's November 1, 2026 scope clarification.** M5's large-manuscript testing and remediation pass is complete; M6 is the next phase for continued testing, usability polish and final design. This milestone status does not close individual issues or claim that every original validation item has passed. The 0.4.8 work remains uncommitted pending the owner's checkpoint.
 
-Acceptance: the editor remains usable at the target length, retrieval and invalidation checks pass, and remaining model-generation limitations are documented for review.
+- Exercised an actual manuscript beyond 80,000 words: Test #2 reached 90,357 words through 229 Human/AI exchanges, with recurring entities and continuity probes.
+- Observed continued writing, scrolling, saving and generation insertion at that length. These are recorded usability observations, not universal performance guarantees or formal latency measurements.
+- Preserved test settings, outcomes and evidence; distinguished SRP retrieval/scheduling/storage failures from model evidence-following and role-boundary failures.
+- Implemented the five prioritized SRP fix areas in 0.4.8: packaged token counting, relevant/current-state retrieval, Discovery recovery/progress, completion status, and compressed/deduplicated history. Targeted verification includes six successful retrieval replays, 177 automated tests, live packaged Dark Scarlett token counting, and backup fidelity/size checks.
+
+Scope disposition: long-document interaction, multi-scene/chapter coverage and continuity-safeguard checks belong to M6's final usability/quality pass. Post-patch behavior and provider/context variation are ongoing testing responsibilities across updates, not standalone milestone gates. Test #3 continues the living methodology rather than reopening M5 merely because testing continues.
+
+Acceptance: the target manuscript length has been exercised, the observed editor behavior and continuity limitations are documented, and the prioritized SRP remediation pass has been implemented with targeted verification. See [test evidence and issue status](docs/testing/LARGE_MANUSCRIPT_CONTINUITY_TESTS.md).
 
 ### Milestone 6 Everyday usability and final polish
 
+November 1 scope clarification: this phase includes continued testing and final design alongside polish. The checks transferred from M5 remain visible here without being represented as completed.
+
+- [ ] **Long-document interaction and structure:** exercise multiple scenes/chapters, typing, selection, find/replace, word counts, typewriter scrolling, mixed-authorship revision recovery and annotation anchoring on a long manuscript. Check editing/scrolling during generation and background continuity work, panel transitions and Focus Mode; verify caret/selection stability and absence of forced scrolling or layout jumps. Test #2's 90,357-word manuscript used one editor scene, so structured-manuscript coverage remains outstanding. Record measured performance where useful and distinguish it from observations.
+- [ ] **Continuity safeguards:** verify source corrections/deletions remove stale derived facts from active context, discarded alternatives and incomplete drafts do not establish canon, and structured character knowledge/secret access remains correct in the integrated application. Existing focused tests remain evidence; this is the final combined quality pass on the completed workflows.
 - [ ] **Story title, chapter/scene headings and current-section clarity** (owner feedback, October 30, 2026): establish a clear visual hierarchy and concise, consistent labels for the story title, chapter headings, scene headings and the current-section indicator. Writers must immediately understand what they are editing and whether it is story metadata, a heading in the manuscript, or navigation context. The current-section indicator must not resemble an additional editable title or ambiguously duplicate manuscript headings above the story title. Provide discoverable ways to add, rename, change and remove chapter/scene headings, including converting a heading back to ordinary prose without losing its text. Make editing the story title and showing/hiding its presentation or navigation context clearly distinct from changing manuscript structure; adding or removing these elements from the writing surface should be straightforward and predictable. Keep the navigator, formatting controls and writing surface consistent, and preserve the optional, start-writing-first workflow. Deferred to polish; exact controls and layout remain to be designed.
 - [ ] **Find & Replace toggle** (owner feedback, October 29, 2026): clicking the formatting toolbar's Find & Replace button again should collapse its open panel. The existing right-side X already closes it and should remain available. Deferred to the polish pass; no immediate behavior change requested.
 - [ ] **Consistent selected-text action naming** (owner feedback, October 29, 2026): the highlight toolbar's **AI Edit** and the lower writing control's **Revise Selection ↗** open the same function. Use one consistent name across both entry points so users do not mistake them for different tools; include the lower control's unselected **Selected Text** state in that naming review. Deferred to the polish pass; final wording remains to be chosen.
@@ -305,10 +309,16 @@ Acceptance: the editor remains usable at the target length, retrieval and invali
 - Add complete project backup and restore alongside text exports.
 - Verify restart, disconnection, recovery during generation and database migration behavior.
 - Keep normal writing usable without developer tools or an active AI connection.
-- Run the deferred M3 integration matrix against the final feature set: edit earlier prose during streaming; undo/redo and deliberately remove contributions; stop mid-sentence, edit and continue; ensure late output cannot restore superseded text; change notes/ownership during a request and confirm next-request behavior; repeat across supported connections in the packaged app. Check caret, selection and scroll stability throughout. Existing test evidence remains valid but is not a substitute for this final combined pass.
+- Run the deferred M3 integration matrix against the final feature set: edit earlier prose during streaming; undo/redo and deliberately remove contributions; stop mid-sentence, edit and continue; ensure late output cannot restore superseded text; change notes/ownership during a request and confirm next-request behavior. Use representative packaged connections and check caret, selection and scroll stability throughout. Provider/model/context variation remains an ongoing observation program rather than an exhaustive milestone matrix. Existing test evidence remains valid but is not a substitute for this final combined pass.
 - Complete the separately tracked desktop development hot-reload, packaged provider and newer-installer upgrade checks. Code signing and automatic-update scope remain release decisions.
 
 Acceptance: the owner can write, close, reopen, change providers, recover work and move a complete project without manual database operations.
+
+### Ongoing testing across updates
+
+- Observe post-patch behavior with each update. Use focused regression checks and numbered long-run tests when useful; another 90k run is not an automatic prerequisite to every patch or milestone transition.
+- Observe provider/model changes, different context capacities and output reserves, and switching connections within a story as part of varied real-world use. Record configuration and attribution rather than declaring every possible combination universally validated.
+- Continue the living test report and stable issue register. Milestone completion does not change an issue from implemented/awaiting verification to verified resolved. New or recurring defects are addressed according to their impact.
 
 ## Decisions to validate during implementation
 
@@ -319,7 +329,7 @@ Acceptance: the owner can write, close, reopen, change providers, recover work a
 - Exact editor library and rendering approach, based on long-document and streaming behavior.
 - ChatGPT sign-in eligibility and supported integration behavior for the local application.
 - Provider capabilities, configured model context limits and realistic cancellation behavior.
-- M4 uses local corpus vocabulary expansion without an embedding dependency. Evaluate whether a pretrained local embedding index improves recall during M5; text retrieval remains available independently.
+- M4 uses local corpus vocabulary expansion without an embedding dependency. Evaluate a pretrained local embedding index if ongoing recall evidence justifies it; it is not an unfinished M5 requirement. Text retrieval remains available independently.
 - Retention defaults for revisions and generation alternatives, and the simplest complete backup format.
 - The amount of automatic fact extraction that helps without creating intrusive review work.
 

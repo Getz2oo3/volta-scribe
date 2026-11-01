@@ -20,7 +20,7 @@ export function readDiscoveryFailure(v:any):DiscoveryFailure|undefined {
 export function recordDiscoveryFailure(scans:DiscoveryScan[],key:string,hash:string,failure:DiscoveryFailure):DiscoveryScan[] {
   return [...scans.filter(s=>s.key!==key),{key,hash,failure:readDiscoveryFailure(failure)}].slice(-20000);
 }
-export function retryableDiscovery(code:string) { return ['invalid_discovery','incomplete_discovery','oversized_discovery','empty_output'].includes(code); }
+export function retryableDiscovery(code:string) { return ['invalid_discovery','incomplete_discovery','oversized_discovery','empty_output','timeout','connection_error','connection_lost','rate_limited','service_unavailable'].includes(code); }
 /** A completed excerpt is attempted once, even if some/all suggestions were rejected. */
 export function recordDiscoveryScan(scans:DiscoveryScan[],key:string,hash:string,rejected=0):DiscoveryScan[] {
   if(!Number.isInteger(rejected)||rejected<0||rejected>24)throw new Error('Invalid discarded-item count.');

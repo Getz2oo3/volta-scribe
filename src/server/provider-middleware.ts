@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { HttpProvider } from '../providers/http.ts';
 import { LmStudioProvider } from '../providers/lm-studio.ts';
+import { OllamaProvider } from '../providers/ollama.ts';
 import { streamWatchdog } from '../providers/watchdog.ts';
 import { readCollaboration } from '../providers/collaboration.ts';
 import { readWriting, boundedText } from '../providers/writing.ts';
@@ -15,24 +16,26 @@ import { ApiConnections, newApiData } from './api-connections.ts';
 import { allowedRequest, developmentAccess } from './access.ts';
 import type { LocalAccess } from './access.ts';
 import { parseAnalysis } from '../discovery.ts';
+import { inferenceResource } from '../providers/resource.ts';
 
 function configuredProvider(): Provider {
   const id = process.env.SRP_PROVIDER ?? 'lm-studio';
-  if (!['lm-studio', 'openai-compatible', 'chatgpt'].includes(id)) throw new Error('Unknown SRP_PROVIDER');
+  if (!['ollama', 'lm-studio', 'openai-compatible', 'chatgpt'].includes(id)) throw new Error('Unknown SRP_PROVIDER');
   const options = {
-    id: id as 'lm-studio' | 'openai-compatible' | 'chatgpt',
-    baseUrl: process.env.SRP_BASE_URL ?? (id === 'lm-studio' ? 'http://127.0.0.1:1234/v1' : 'https://api.openai.com/v1'),
+    id: id as 'ollama' | 'lm-studio' | 'openai-compatible' | 'chatgpt',
+    baseUrl: process.env.SRP_BASE_URL ?? (id === 'ollama' ? 'http://127.0.0.1:11434' : id === 'lm-studio' ? 'http://127.0.0.1:1234/v1' : 'https://api.openai.com/v1'),
     token: async () => process.env.SRP_ACCESS_TOKEN ?? '',
   };
-  return id === 'lm-studio' ? new LmStudioProvider(options) : new HttpProvider(options);
+  return id === 'ollama' ? new OllamaProvider(options) : id === 'lm-studio' ? new LmStudioProvider(options) : new HttpProvider(options);
 }
 
 export function createProviderMiddleware(fixedProvider?: Provider, auth = new ChatGPTAuth(new CredentialStore<AccountData>(resolve('.local/chatgpt'), newAccountData)), apis = new ApiConnections(new CredentialStore(resolve('.local/api-connections'), newApiData)), access: LocalAccess = developmentAccess) {
   const defaultProvider = fixedProvider ?? configuredProvider();
   const localProvider = fixedProvider ?? new LmStudioProvider({ baseUrl: process.env.SRP_LM_STUDIO_URL ?? (defaultProvider.id === 'lm-studio' ? process.env.SRP_BASE_URL : undefined) ?? 'http://127.0.0.1:1234/v1' });
+  const ollamaProvider = new OllamaProvider({ baseUrl: process.env.SRP_OLLAMA_URL ?? (defaultProvider.id === 'ollama' ? process.env.SRP_BASE_URL : undefined) ?? 'http://127.0.0.1:11434' });
   let busy = false;
-  let analysis: AbortController | undefined;
-  let active: { controller: AbortController; profile: string } | undefined;
+  let analysis: {controller:AbortController;resource:string} | undefined;
+  let active: { controller: AbortController; profile: string;resource:string } | undefined;
   const middleware = async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const path = req.url?.split('?')[0];
     if (!path?.startsWith('/api/')) { next(); return; }
@@ -42,6 +45,7 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
       res.writeHead(403).end(); return;
     }
     const controller = new AbortController();
+    const resource=inferenceResource(req.headers);
     let timeoutMessage = '';
     const watchdog = streamWatchdog(reason => {
       timeoutMessage = reason === 'idle' ? 'No model activity arrived for two minutes. Partial prose is retained.' : 'The ten-minute generation limit was reached. Partial prose is retained.';
@@ -77,7 +81,7 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
         if (path === '/api/auth/cancel') auth.cancel();
         else if (path === '/api/auth/select') await auth.select(input.profile);
         else if (path === '/api/auth/acknowledge') await auth.acknowledge(input.profile);
-        else if (path === '/api/auth/logout') { if (active && active.profile === input.profile) active.controller.abort(); await auth.signOut(input.profile); }
+        else if (path === '/api/auth/logout') { if (active && active.profile === input.profile) active.controller.abort(); if(analysis?.resource===`chatgpt:${input.profile}`)analysis.controller.abort();await auth.signOut(input.profile); }
         else { json(404, { error: 'Unknown account operation.' }); return; }
         json(200, await auth.status()); return;
       }
@@ -86,6 +90,7 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
       let provider: Provider;
       if (fixedProvider) provider = fixedProvider;
       else if (selected === 'lm-studio') provider = localProvider;
+      else if (selected === 'ollama') provider = ollamaProvider;
       else if (selected === 'chatgpt') {
         if (typeof profile !== 'string' || !profile) { json(401, { error: 'Choose a ChatGPT account in AI connection settings.' }); return; }
         provider = new HttpProvider({ id: 'chatgpt', baseUrl: 'https://api.openai.com/v1', token: () => auth.accessToken(profile) });
@@ -109,19 +114,20 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
           if(!Number.isSafeInteger(tokens)||tokens<1)throw new Error('Invalid count');json(200,{supported:true,tokens});
         }catch{if(!res.destroyed)json(200,{supported:false,reason:'Token counting unavailable; conservative budgeting remains available.'});}
       } else if (path === '/api/discover' && req.method === 'POST') {
-        if (busy || analysis) { json(409, { error: 'Writing or discovery is already running.' }); return; }
+        if (active?.resource===resource || analysis) { json(409, { error: 'Writing or discovery is already running on this connection.' }); return; }
         if (!req.headers['content-type']?.startsWith('application/json')) { json(415, { error: 'Expected JSON.' }); return; }
         const chunks: Buffer[] = []; let size = 0;
         for await (const chunk of req) { size += chunk.length; if (size > 40000) { json(413, { error: 'Discovery excerpt is too large.' }); return; } chunks.push(Buffer.from(chunk)); }
         let input: any;
         try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(400, { error: 'Invalid discovery request.' }); return; }
         if (!input || typeof input.model !== 'string' || !input.model.trim() || input.model.length > 200 || typeof input.text !== 'string' || !input.text.trim() || input.text.length > 6000) { json(400, { error: 'Choose an analysis model and an excerpt of up to 6,000 characters.' }); return; }
-        if (busy || analysis) { json(409, { error: 'Writing or discovery is already running.' }); return; }
+        if (active?.resource===resource || analysis) { json(409, { error: 'Writing or discovery is already running on this connection.' }); return; }
+        if(input.contextTokens!==undefined&&(!Number.isInteger(input.contextTokens)||input.contextTokens<4096||input.contextTokens>2000000)){json(400,{error:'Invalid model context capacity.'});return;}
         if(input.outputTokens!==undefined&&(!Number.isInteger(input.outputTokens)||input.outputTokens<1024||input.outputTokens>131072)){json(400,{error:'Invalid analysis output reserve.'});return;}
-        analysis = controller;
+        analysis = {controller,resource};
         let output = '', completed = false;
         try {
-          for await (const event of provider.generate({ task: 'discovery', model: input.model, manuscript: input.text, outputTokens:input.outputTokens, length: 'detailed', signal: controller.signal })) {
+          for await (const event of provider.generate({ task: 'discovery', model: input.model, manuscript: input.text, outputTokens:input.outputTokens, contextTokens:input.contextTokens, length: 'detailed', signal: controller.signal })) {
             watchdog.touch(); controller.signal.throwIfAborted();
             if (event.type === 'text') { output += event.text; if (output.length > 100000) { controller.abort(); throw new ProviderError('oversized_discovery','Discovery response exceeded the size limit.'); } }
             if (event.type === 'complete') completed = event.reason === 'stop';
@@ -135,7 +141,7 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
           if(error instanceof ProviderError && ['invalid_discovery','incomplete_discovery','oversized_discovery','empty_output'].includes(error.code)) {
             json(502,{error:error.message,code:error.code,preview:output.slice(0,900)+(output.length>900?'\n…\n'+output.slice(-250):'')});
           } else throw error;
-        } finally { if (analysis === controller) analysis = undefined; }
+        } finally { if (analysis?.controller === controller) analysis = undefined; }
       } else if (path === '/api/continue' && req.method === 'POST') {
         if (busy) { json(409, { error: 'A contribution is already running.' }); return; }
         if (!req.headers['content-type']?.startsWith('application/json')) { json(415, { error: 'Expected JSON.' }); return; }
@@ -148,6 +154,7 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
         let input: any;
         try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(400, { error: 'Invalid request.' }); return; }
         if (!input || typeof input !== 'object') { json(400, { error: 'Invalid request.' }); return; }
+        if(input.contextTokens!==undefined&&(!Number.isInteger(input.contextTokens)||input.contextTokens<4096||input.contextTokens>2000000)){json(400,{error:'Invalid model context capacity.'});return;}
         if(input.outputTokens!==undefined&&(!Number.isInteger(input.outputTokens)||input.outputTokens<1024||input.outputTokens>131072)){json(400,{error:'Invalid output reserve.'});return;}
         if (input.contextTruncated !== undefined && typeof input.contextTruncated !== 'boolean') { json(400, { error: 'Invalid context indicator.' }); return; }
         try { input.memoryContext = boundedText(input.memoryContext,120000,'Story context'); } catch { json(400,{error:'Invalid story context.'}); return; }
@@ -163,8 +170,8 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
         // Another request may have completed its body while this one was being read.
         if (busy) { json(409, { error: 'A contribution is already running.' }); return; }
         busy = true; ownsGeneration = true;
-        analysis?.abort();
-        active = { controller, profile: typeof profile === 'string' ? profile : '' };
+        if(analysis?.resource===resource)analysis.controller.abort();
+        active = { controller, resource, profile: typeof profile === 'string' ? profile : '' };
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no', 'X-SRP-Provider-Id': provider.id });
         res.flushHeaders();
         let thinkingLeft = 16000;
@@ -183,13 +190,13 @@ export function createProviderMiddleware(fixedProvider?: Provider, auth = new Ch
       const message = timeoutMessage || (error instanceof ProviderError ? error.message : controller.signal.aborted ? 'The request stopped. Partial prose is retained.' : 'The connection could not complete the request.');
       if (!res.destroyed) {
         if (res.headersSent) res.end(`data: ${JSON.stringify({ type: 'error', message })}\n\n`);
-        else json(error instanceof ProviderError && error.code === 'invalid_configuration' ? 400 : 502, { error: message, code: error instanceof ProviderError ? error.code : 'connection_error' });
+        else json(error instanceof ProviderError && error.code === 'invalid_configuration' ? 400 : 502, { error: message, code: timeoutMessage ? 'timeout' : error instanceof ProviderError ? error.code : 'connection_error' });
       }
     } finally {
       watchdog.dispose();
       if (ownsGeneration) { busy = false; active = undefined; }
     }
   };
-  middleware.dispose = () => { active?.controller.abort(); analysis?.abort(); auth.dispose(); };
+  middleware.dispose = () => { active?.controller.abort(); analysis?.controller.abort(); auth.dispose(); };
   return middleware;
 }

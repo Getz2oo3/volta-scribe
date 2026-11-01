@@ -1,16 +1,17 @@
 import { HttpProvider } from '../src/providers/http.ts';
 import { LmStudioProvider } from '../src/providers/lm-studio.ts';
+import { OllamaProvider } from '../src/providers/ollama.ts';
 import { ProviderError } from '../src/providers/types.ts';
 
 // No files, account tokens or personal manuscripts are discovered automatically.
 const id = process.env.SRP_PROVIDER ?? 'lm-studio';
-if (!['lm-studio', 'openai-compatible', 'chatgpt'].includes(id)) throw new Error('Unknown SRP_PROVIDER');
+if (!['ollama', 'lm-studio', 'openai-compatible', 'chatgpt'].includes(id)) throw new Error('Unknown SRP_PROVIDER');
 const options = {
-  id: id as 'lm-studio' | 'openai-compatible' | 'chatgpt',
-  baseUrl: process.env.SRP_BASE_URL ?? (id === 'lm-studio' ? 'http://127.0.0.1:1234/v1' : 'https://api.openai.com/v1'),
+  id: id as 'ollama' | 'lm-studio' | 'openai-compatible' | 'chatgpt',
+  baseUrl: process.env.SRP_BASE_URL ?? (id === 'ollama' ? 'http://127.0.0.1:11434' : id === 'lm-studio' ? 'http://127.0.0.1:1234/v1' : 'https://api.openai.com/v1'),
   token: async () => process.env.SRP_ACCESS_TOKEN ?? '',
 };
-const provider = id === 'lm-studio' ? new LmStudioProvider(options) : new HttpProvider(options);
+const provider = id === 'ollama' ? new OllamaProvider(options) : id === 'lm-studio' ? new LmStudioProvider(options) : new HttpProvider(options);
 const controller = new AbortController();
 const timeout = setTimeout(() => controller.abort(), 60_000);
 process.once('SIGINT', () => controller.abort());

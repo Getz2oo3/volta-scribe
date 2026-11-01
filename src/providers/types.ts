@@ -15,6 +15,7 @@ export interface ContinuationRequest {
   contextTruncated?: boolean;
   memoryContext?: string;
   outputTokens?: number;
+  contextTokens?: number;
   notes?: string;
   length: ContributionLength;
   reasoning?: ReasoningOption | 'default';
