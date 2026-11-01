@@ -1,6 +1,6 @@
 # Simple RolePlay Project Plan
 
-Updated: October 29, 2026
+Updated: November 1, 2026
 
 Simple RolePlay is a personal cooperative storytelling editor. One human writer and one AI writer contribute paragraph-form prose to the same editable document. Its default experience is New Story, start writing, and let the AI continue from the prose. Character assignments and worldbuilding are optional configuration that can come later. Either writer may introduce supporting characters through prose. The product serves the owner's preferred writing workflow; competitor feature lists do not define its scope.
 
@@ -282,7 +282,7 @@ Acceptance: the manuscript can produce inspectable, source-linked discoveries wi
 
 ### Milestone 5 Long manuscript validation
 
-**Complete under the owner's November 1, 2026 scope clarification.** M5's large-manuscript testing and remediation pass is complete; M6 is the next phase for continued testing, usability polish and final design. This milestone status does not close individual issues or claim that every original validation item has passed. The 0.4.8 work remains uncommitted pending the owner's checkpoint.
+**Complete under the owner's November 1, 2026 scope clarification.** M5's large-manuscript testing and remediation pass is complete; M6 is the next phase for continued testing, usability polish and final design. This milestone status does not close individual issues or claim that every original validation item has passed. The owner committed the 0.4.8 completion checkpoint at `f865e992486c9d66ca6f93424cecccca8968a11e`.
 
 - Exercised an actual manuscript beyond 80,000 words: Test #2 reached 90,357 words through 229 Human/AI exchanges, with recurring entities and continuity probes.
 - Observed continued writing, scrolling, saving and generation insertion at that length. These are recorded usability observations, not universal performance guarantees or formal latency measurements.
@@ -296,6 +296,8 @@ Acceptance: the target manuscript length has been exercised, the observed editor
 ### Milestone 6 Everyday usability and final polish
 
 November 1 scope clarification: this phase includes continued testing and final design alongside polish. The checks transferred from M5 remain visible here without being represented as completed.
+
+**Human usability first:** before further AI/continuity fine-tuning, follow the [M6 UX review and interface plan](docs/design/M6_UX_REVIEW_AND_PLAN.md). It records the 0.4.8 desktop walkthrough, source audit, external UX/accessibility research, prioritized findings and a proposed sequence: shared design/prototype, daily writing surface, Story Reference/navigation, settings/project lifecycle, and integrated human validation. Preserve Midnight/Paper and the literary studio identity. Professional composition must not become corporate styling. This is a plan, not a claim that the redesign or validation is complete; the existing polish items below remain tracked.
 
 - [ ] **Long-document interaction and structure:** exercise multiple scenes/chapters, typing, selection, find/replace, word counts, typewriter scrolling, mixed-authorship revision recovery and annotation anchoring on a long manuscript. Check editing/scrolling during generation and background continuity work, panel transitions and Focus Mode; verify caret/selection stability and absence of forced scrolling or layout jumps. Test #2's 90,357-word manuscript used one editor scene, so structured-manuscript coverage remains outstanding. Record measured performance where useful and distinguish it from observations.
 - [ ] **Continuity safeguards:** verify source corrections/deletions remove stale derived facts from active context, discarded alternatives and incomplete drafts do not establish canon, and structured character knowledge/secret access remains correct in the integrated application. Existing focused tests remain evidence; this is the final combined quality pass on the completed workflows.

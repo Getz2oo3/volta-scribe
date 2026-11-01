@@ -1,8 +1,10 @@
 # Simple RolePlay Visual Design
 
-Updated: October 29, 2026
+Updated: November 1, 2026
 
 A beautiful, modern writing studio with another intelligence sitting beside the writer. Contemporary, sophisticated, comfortable and slightly atmospheric. The manuscript commands 80 to 90 percent of the writer's attention; interface controls support the prose.
+
+The [M6 UX review and interface plan](M6_UX_REVIEW_AND_PLAN.md) applies this direction to the current 0.4.8 desktop application. It is the proposed next interaction-design pass, supported by a desktop walkthrough and external research. Preserve Midnight/Paper, the literary character and the owner's preference for a professional studio without corporate styling. Earlier prototype and milestone descriptions below are historical context, not a current inventory of missing features.
 
 This brief records the owner's direction and supplied references for version one. It complements the [project plan](../../PROJECT_PLAN.md). The owner approved the interactive Midnight/Paper mockup as the starting visual baseline on October 27, 2026. A Milestone 1 editor/provider experiment now applies this baseline; the full persisted editor remains a later checkpoint.
 
