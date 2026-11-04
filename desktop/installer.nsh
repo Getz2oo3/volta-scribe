@@ -1,5 +1,5 @@
-# electron-builder derives APP_FILENAME (the install directory) from
-# executableName. Decouple the public folder name from the compatibility exe.
+# Keep the public directory name explicit, independent of executable naming.
+# Registry identity and existing installation locations remain unchanged.
 !undef APP_FILENAME
 !define APP_FILENAME "VoltaScribe"
 

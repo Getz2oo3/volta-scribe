@@ -1,8 +1,7 @@
 appId: com.simpleroleplay.studio
 productName: VoltaScribe
-# Keep the legacy executable for running-app/shortcut compatibility. The NSIS
-# include independently sets fresh installation folders to VoltaScribe.
-executableName: Simple RolePlay
+# Keep appId stable for upgrades; visible binary and installer names use the product name.
+executableName: VoltaScribe
 directories:
   output: release
 files:
