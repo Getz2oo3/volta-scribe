@@ -17,7 +17,7 @@ export const libraryMarkup = `<dialog id="library" class="studio-dialog" aria-la
     <details class="library-utility"><summary>Current open draft</summary><p class="small">Keep a separate story backup with notes and history, including unsaved changes.</p><button id="save-copy">Copy open draft to new story</button><button id="export-backup">Export Story Backup</button></details>
   </div>
 </dialog>`;
-export function downloadStory(value: unknown, title: string, suffix = '.srp.json') {
+export function downloadStory(value: unknown, title: string, suffix = '.vs.json') {
   return saveDownload(JSON.stringify(value), (title.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 80) || 'Untitled story') + suffix);
 }
 export function setupLibrary(options: { current: () => { id: string; revision: number }; snapshot: () => StorySnapshot; flush: () => Promise<void>; open: (story: SavedStory) => void; beforeSwitch: () => void; copy: () => Promise<void>; exportManuscript:(story:StorySnapshot)=>void; deleted: (id: string) => void }) {

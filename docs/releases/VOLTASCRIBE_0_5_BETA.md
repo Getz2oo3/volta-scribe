@@ -20,7 +20,7 @@ Implemented in the connected application:
 
 ## Data and installer compatibility
 
-`appId` remains `com.simpleroleplay.studio`; the Windows executable remains `Simple RolePlay.exe`. The display name, installer artifact and shortcuts use VoltaScribe. These internal compatibility names are intentional. The NSIS include independently sets the fresh-install directory to `VoltaScribe`: per-user installs default to `%LOCALAPPDATA%\Programs\VoltaScribe`, and all-user installs to `%ProgramFiles%\VoltaScribe`. Existing installations keep their registered location; the directory-page callback explicitly avoids appending a nested VoltaScribe folder to a legacy path. Production data stays in `%APPDATA%\Simple RolePlay`; existing protocol, backup-format and preference keys remain intact. No production accounts, stories or credentials were migrated or removed during this work.
+`appId` remains `com.simpleroleplay.studio`; the Windows executable is now `VoltaScribe.exe`, and the uninstaller is `Uninstall VoltaScribe.exe`. The display name, installer artifact and shortcuts use VoltaScribe. The registered old uninstaller is used during upgrades, including its existing running-process check, before new shortcuts are created. The NSIS include independently sets the fresh-install directory to `VoltaScribe`: per-user installs default to `%LOCALAPPDATA%\Programs\VoltaScribe`, and all-user installs to `%ProgramFiles%\VoltaScribe`. Existing installations keep their registered location; the directory-page callback explicitly avoids appending a nested VoltaScribe folder to a legacy path. Production data stays in `%APPDATA%\Simple RolePlay`; existing protocol, backup-format and preference keys remain intact. No production accounts, stories or credentials were migrated or removed during this work.
 
 The UX worktree still uses its own `.local/ux-profile`; automated checks use disposable `.local/beta-profile-*` directories. Form drafts are stored separately under `vs.form-drafts.v1.*` in the application profile. They are not included in Story Backup or AI payloads until explicitly saved as records. A recovery download is a readable form-draft JSON file, not a Story Backup import.
 
@@ -41,3 +41,12 @@ No live AI generation or email submissions are needed for these interface checks
 ## Remaining Beta refinement
 
 Continue M6 with human review of the connected flows, accessible naming/focus/keyboard behavior, long-document interaction, and continuity observations. Supporting utility dialogs retain their existing functional content; broader information-density refinement remains possible. Do not label this a final release or claim that design-prototype acceptance alone validates the connected application.
+
+
+## Pre-distribution branding audit
+
+The visible studio, settings, native menus, About, diagnostic/version copy, bug-report subject/sender, provider error copy, OAuth registration hint, exports and installer metadata use VoltaScribe. Removed the remaining SRP wording in Writing Context and the archived design-preview backup dialog. New Story Backup filenames use `.vs.json`; import still accepts old `.srp.json` files and the internal backup format is unchanged. PDF preview temporary names also use VoltaScribe.
+
+The executable and uninstaller now use VoltaScribe rather than the project name. Upgrade detection still uses the same appId and registered uninstall command; the prior uninstaller handles the prior executable. A live upgrade over the owner's installed copy remains a human validation step.
+
+Deliberately retained: `%APPDATA%\Simple RolePlay` (and development/profile paths), already registered legacy install locations, `com.simpleroleplay.studio`, `srp://studio`, internal request headers, storage keys, compressed-record identifiers and the backup format identifier. Renaming these is a data migration, not a branding text edit. Existing external ChatGPT authorizations may retain their original registered app name; new registrations identify VoltaScribe. Historical test records, repository URL and prior installer evidence keep their original names.

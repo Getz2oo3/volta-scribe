@@ -9,12 +9,12 @@ import type { ExportRequest } from '../src/manuscript-export.ts';
 import { createDocx } from './export-docx.ts';
 
 export async function createPDF(request: ExportRequest): Promise<Buffer> {
-  const directory = await mkdtemp(join(tmpdir(), 'srp-print-'));
+  const directory = await mkdtemp(join(tmpdir(), 'voltascribe-print-'));
   let printWindow: BrowserWindow | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const file = join(directory, 'manuscript.html'); await writeFile(file, printHTML(request), 'utf8');
-    const printSession = session.fromPartition(`srp-print-${randomUUID()}`);
+    const printSession = session.fromPartition(`voltascribe-print-${randomUUID()}`);
     const url = pathToFileURL(file).href;
     printSession.webRequest.onBeforeRequest((details, callback) => callback({ cancel: details.url !== url }));
     printSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
@@ -26,7 +26,7 @@ export async function createPDF(request: ExportRequest): Promise<Buffer> {
 let working = false;
 let previewWindow: BrowserWindow | undefined;
 async function saveCompleteFile(destination: string, bytes: Buffer) {
-  const temporary = join(dirname(destination), `.srp-export-${randomUUID()}.tmp`);
+  const temporary = join(dirname(destination), `.voltascribe-export-${randomUUID()}.tmp`);
   try {
     const file = await open(temporary, 'wx', 0o600);
     try { await file.writeFile(bytes); await file.sync(); } finally { await file.close(); }
@@ -41,12 +41,12 @@ export async function exportManuscript(owner: BrowserWindow, value: unknown, pre
     if (preview) {
       if (!['pdf','docx'].includes(request.format)) throw new Error('Print preview is available for PDF and DOCX.');
       const pdf = await createPDF(request);
-      const directory = await mkdtemp(join(tmpdir(), 'srp-preview-'));
+      const directory = await mkdtemp(join(tmpdir(), 'voltascribe-preview-'));
       const file = join(directory, 'manuscript.pdf');
       try {
         await writeFile(file, pdf);
         previewWindow?.close();
-        const win = new BrowserWindow({ width: 1000, height: 850, title: request.format === 'docx' ? 'Manuscript Layout Preview · DOCX pagination may vary' : 'Manuscript PDF Preview', show: false, parent: owner, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, partition: `srp-preview-${randomUUID()}` } });
+        const win = new BrowserWindow({ width: 1000, height: 850, title: request.format === 'docx' ? 'Manuscript Layout Preview · DOCX pagination may vary' : 'Manuscript PDF Preview', show: false, parent: owner, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, partition: `voltascribe-preview-${randomUUID()}` } });
         previewWindow = win; win.removeMenu();
         win.webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
         win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
