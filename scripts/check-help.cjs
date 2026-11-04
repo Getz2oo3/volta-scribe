@@ -41,7 +41,7 @@ app.on('browser-window-created', (_event, win) => {
       await fs.mkdir(output, { recursive: true });
       await waitFor('!!document.getElementById("report-form")');
       const help = Menu.getApplicationMenu().items.find(item => item.label === 'Help');
-      assert.deepEqual(help.submenu.items.map(item => item.label), ['About Simple RolePlay', 'Submit Bug Report…']);
+      assert.deepEqual(help.submenu.items.map(item => item.label), ['About VoltaScribe', 'Submit Bug Report…']);
       const open = async index => { help.submenu.items[index].click(); await waitFor(index ? 'document.getElementById("report-studio").open && !document.getElementById("report-send").disabled' : 'document.getElementById("about-studio").open && document.getElementById("help-version").textContent.includes("Build:")'); };
       await js(`document.querySelector('.ProseMirror').focus()`);
       await win.webContents.insertText('Synthetic manuscript: the lantern remains beside the door.');

@@ -1,12 +1,18 @@
-# Simple RolePlay Project Plan
+# VoltaScribe Project Plan
 
-Updated: November 1, 2026
+Updated: November 4, 2026
 
-Simple RolePlay is a personal cooperative storytelling editor. One human writer and one AI writer contribute paragraph-form prose to the same editable document. Its default experience is New Story, start writing, and let the AI continue from the prose. Character assignments and worldbuilding are optional configuration that can come later. Either writer may introduce supporting characters through prose. The product serves the owner's preferred writing workflow; competitor feature lists do not define its scope.
+VoltaScribe (VS), formerly the Simple RolePlay project, is a cooperative storytelling editor. One human writer and one AI writer contribute paragraph-form prose to the same editable document. Its default experience is New Story, start writing, and let the AI continue from the prose. Character assignments and worldbuilding are optional configuration that can come later. Either writer may introduce supporting characters through prose. The product serves the owner's preferred writing workflow; competitor feature lists do not define its scope.
 
 This plan records the agreed first version and its implementation checkpoints. Milestone 1's baseline commit is the owner-supplied SHA `2e933009b36ec690be762e23fa2272cdf3fd4efa`. The [Milestone 1 checkpoint](docs/milestones/MILESTONE_1.md) records its provider and editor evidence. The [Milestone 2 checkpoint](docs/milestones/MILESTONE_2.md) captures local story storage, writing tools and the [Windows desktop conversion](docs/milestones/DESKTOP.md). The owner authorized committing and pushing this progress checkpoint on October 29 while away from the PC; this records current progress without declaring all validation complete. The owner otherwise handles checkpoint commits and pushes through GitHub Desktop; the earlier separately authorized planning/design commit is `b0f2f0f`.
 
 The owner expanded Milestone 0 on October 27 to include AI handoff and restraint: when the AI contributes, how much narrative initiative it takes, and how response preferences constrain its presence. These implemented controls are included in the committed Milestone 1 checkpoint. Existing provider evidence remains valid; the later milestones retain their numbering.
+
+## Beta transition — November 4, 2026
+
+The owner approved beginning production integration of Final Design Proposal 2.5 and designated version **0.5.0 Beta**, preparing the first public build. Feature development is complete for the current scope; integration, testing, usability refinement and bug fixes continue. Beta does not mean final release or completion of every M6 acceptance check. The accepted design branch was merged through PR #1; the connected-app integration is recorded in [the Beta checkpoint](docs/releases/VOLTASCRIBE_0_5_BETA.md).
+
+Use **VoltaScribe** or **VS** in current product copy. Keep the existing installer identity, application-data directories, protocol and backup identifiers for compatibility. Historical milestone records retain their original project name.
 
 ## Product principles
 

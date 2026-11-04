@@ -6,7 +6,7 @@ export const libraryMarkup = `<dialog id="library" class="studio-dialog" aria-la
   <header><h2 id="library-title">Stories</h2><button id="library-close" aria-label="Close stories">×</button></header>
   <div class="dialog-body"><p id="library-message" role="status"></p>
     <p class="small">Select a story to see its saved history. Open it when you’re ready to write.</p>
-    <div id="story-list" class="story-list"></div>
+    <div class="library-toolbar"><label>Search Stories<input id="library-search" type="search" placeholder="Find a story"></label><label>Sort<select id="library-sort"><option value="recent">Recently Updated</option><option value="az">Title · A–Z</option></select></label><button id="library-new" class="primary">New Story</button></div><div id="story-list" class="story-list"></div>
     <section id="story-history" hidden aria-labelledby="story-history-title">
       <div class="history-heading"><div><span class="eyebrow">Saved history for</span><h3 id="story-history-title"></h3></div><button id="open-selected-story" class="primary">Open story</button></div>
       <p class="small">The latest 100 saves. Restoring keeps the current version in history.</p>
@@ -20,10 +20,11 @@ export const libraryMarkup = `<dialog id="library" class="studio-dialog" aria-la
 export function downloadStory(value: unknown, title: string, suffix = '.srp.json') {
   return saveDownload(JSON.stringify(value), (title.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 80) || 'Untitled story') + suffix);
 }
-export function setupLibrary(options: { current: () => { id: string; revision: number }; snapshot: () => StorySnapshot; flush: () => Promise<void>; open: (story: SavedStory) => void; beforeSwitch: () => void; copy: () => Promise<void>; deleted: (id: string) => void }) {
+export function setupLibrary(options: { current: () => { id: string; revision: number }; snapshot: () => StorySnapshot; flush: () => Promise<void>; open: (story: SavedStory) => void; beforeSwitch: () => void; copy: () => Promise<void>; exportManuscript:(story:StorySnapshot)=>void; deleted: (id: string) => void }) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const dialog = get<HTMLDialogElement>('library'); let returnFocus: HTMLElement | null; let selected: SavedStory | null = null;
-  let busy = false;
+  let cached:StorySummary[]=[];let busy = false;
+  get('library-search').oninput=()=>{void list(false);};get('library-sort').onchange=()=>{void list(false);};get('library-new').onclick=()=>{dialog.close();document.getElementById('new-story')!.click();};
   const title = (story: { title: string }) => story.title || 'Untitled story';
   async function work(task: () => Promise<void>) {
     if (busy) return;
@@ -55,6 +56,7 @@ export function setupLibrary(options: { current: () => { id: string; revision: n
   async function open(id: string) {
     options.beforeSwitch(); await options.flush(); options.open(await storyRequest(`/${id}`)); dialog.close();
   }
+  async function exportManuscript(id:string){await flushIfCurrent(id);const saved:SavedStory=await storyRequest(`/${id}`);options.exportManuscript(saved.snapshot);}
   async function exportStory(id: string) {
     await flushIfCurrent(id); const bundle = await storyRequest(`/${id}/export`);
     const exportedTitle=bundle.title??bundle.snapshot.title;
@@ -73,8 +75,10 @@ export function setupLibrary(options: { current: () => { id: string; revision: n
     options.deleted(id); if (selected?.id === id) clearSelection();
     await list(); await deletedList(); get('library-message').textContent = `Deleted “${title(story.snapshot)}”. You can restore it below.`;
   }
-  async function list() {
-    const stories: StorySummary[] = await storyRequest('');
+  async function list(refresh=true) {
+    if(refresh)cached=await storyRequest('');
+    const query=get<HTMLInputElement>('library-search').value.toLocaleLowerCase();
+    const stories=cached.filter(s=>title(s).toLocaleLowerCase().includes(query)).sort((a,b)=>get<HTMLSelectElement>('library-sort').value==='az'?title(a).localeCompare(title(b)):b.updated-a.updated);
     // Keep the single history panel alive while rebuilding rows, then place it beside its story.
     get('story-list').after(get('story-history')); get('story-list').replaceChildren();
     if (!stories.length) get('story-list').textContent = 'No stories yet. Start writing to create your first one.';
@@ -87,7 +91,7 @@ export function setupLibrary(options: { current: () => { id: string; revision: n
       const menu = document.createElement('details'); menu.className = 'story-menu';
       const trigger = document.createElement('summary'); trigger.textContent = '⋯'; trigger.setAttribute('aria-label', `Actions for ${title(story)}`); trigger.title = `Actions for ${title(story)}`;
       const choices = document.createElement('div'); choices.className = 'story-menu-options';
-      for (const [label, action] of [['Copy to New', copyStory], ['Export Story Backup', exportStory], ['Delete', deleteStory]] as const) {
+      for (const [label, action] of [['Copy to New', copyStory], ['Export Manuscript', exportManuscript], ['Export Story Backup', exportStory], ['Delete', deleteStory]] as const) {
         const button = document.createElement('button'); button.textContent = label; if (label === 'Delete') button.className = 'danger-text';
         button.onclick = () => { menu.open = false; void work(() => action(story.id)); }; choices.append(button);
       }

@@ -21,11 +21,11 @@ const appInfo = (): AppInfo => ({ version: app.getVersion(), build: __SRP_BUILD_
   local_service: serviceRunning ? 'running' : 'stopped', events: diagnosticEvents.snapshot(),
 } });
 
-app.setName('Simple RolePlay');
+app.setName('VoltaScribe');
 const development = !app.isPackaged && process.env.SRP_DESKTOP_DEV === '1';
 const workspace = app.isPackaged ? undefined : workspaceProfile(app.getAppPath());
 const proposal = !!workspace && !app.isPackaged && process.env.SRP_DESIGN_PROPOSAL === '1';
-const displayName = proposal ? 'VoltaScribe' : 'Simple RolePlay';
+const displayName = 'VoltaScribe';
 const developmentPort = workspace?.devPort ?? 5174;
 const dataRoot = workspace?.dataRoot ?? (!app.isPackaged && process.env.SRP_DESKTOP_DATA ? process.env.SRP_DESKTOP_DATA : join(app.getPath('appData'), development ? 'Simple RolePlay Development' : 'Simple RolePlay'));
 app.setPath('userData', dataRoot);
@@ -36,7 +36,7 @@ function validSender(event: IpcMainInvokeEvent | IpcMainEvent) { return event.se
 function requireSender(event: IpcMainInvokeEvent) { if (!validSender(event)) throw new Error('Untrusted application request.'); }
 async function bootService() {
   return new Promise<string>((resolve, reject) => {
-    service = utilityProcess.fork(join(__dirname, 'service.mjs'), [], { serviceName: 'Simple RolePlay local service', env: { ...process.env, SRP_DESKTOP_DATA: dataRoot, SRP_DESKTOP_TOKEN: token }, stdio: 'pipe' });
+    service = utilityProcess.fork(join(__dirname, 'service.mjs'), [], { serviceName: 'VoltaScribe local service', env: { ...process.env, SRP_DESKTOP_DATA: dataRoot, SRP_DESKTOP_TOKEN: token }, stdio: 'pipe' });
     // Consume output without forwarding possible provider diagnostics or credentials to application logs.
     service.stdout?.resume(); service.stderr?.resume();
     const timer = setTimeout(() => reject(new Error('The local service took too long to start.')), 15000);
@@ -83,7 +83,7 @@ async function run() {
       return new Response(response.body, { status: response.status, headers });
     } catch { return new Response('Not found', { status: 404 }); }
   });
-  window = new BrowserWindow({ width: 1280, height: 900, minWidth: 600, minHeight: 500, title: displayName, backgroundColor: '#181d23', show: false, icon: proposal ? join(__dirname, '../desktop/assets/proposal/shared-nib.ico') : app.isPackaged ? join(process.resourcesPath, 'icon.ico') : join(__dirname, '../desktop/assets/icon.ico'),
+  window = new BrowserWindow({ width: 1280, height: 900, minWidth: 600, minHeight: 500, title: displayName, backgroundColor: '#181d23', show: false, icon: app.isPackaged ? join(process.resourcesPath, 'icon.ico') : join(__dirname, '../desktop/assets/proposal/shared-nib.ico'),
     webPreferences: { preload: join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, spellcheck: true } });
   window.webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   window.webContents.session.setPermissionCheckHandler(() => false);

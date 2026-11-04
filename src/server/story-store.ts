@@ -14,7 +14,7 @@ export class StoryStore {
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000;');
     const version = (this.db.prepare('PRAGMA user_version').get() as any).user_version;
-    if (version > 4) { this.db.close(); throw new Error('This story database needs a newer version of Simple RolePlay.'); }
+    if (version > 4) { this.db.close(); throw new Error('This story database needs a newer version of VoltaScribe.'); }
     if (version < 1) this.transaction(() => this.db.exec(`
       CREATE TABLE stories(id TEXT PRIMARY KEY, title TEXT NOT NULL, revision INTEGER NOT NULL, updated INTEGER NOT NULL, words INTEGER NOT NULL, payload TEXT NOT NULL);
       CREATE TABLE revisions(story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE, revision INTEGER NOT NULL, updated INTEGER NOT NULL, label TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(story_id,revision));
@@ -171,7 +171,7 @@ export class StoryStore {
     return { format: 'simple-roleplay-story', version: 2, title:snapshot.title, snapshot:current, chunks, history, historyOmitted: rows.length - history.length };
   }
   import(bundle: any) {
-    if (!bundle || bundle.format !== 'simple-roleplay-story' || ![1,2].includes(bundle.version) || !Array.isArray(bundle.history) || bundle.history.length > 100) throw new StoryError(400, 'Choose a Simple RolePlay story backup.');
+    if (!bundle || bundle.format !== 'simple-roleplay-story' || ![1,2].includes(bundle.version) || !Array.isArray(bundle.history) || bundle.history.length > 100) throw new StoryError(400, 'Choose a VoltaScribe story backup.');
     const cache=new Map<string,string>();let expanded=0;
     const decode=(value:any)=>bundle.version===1?value:unpackSnapshot(value,hash=>{
       if(cache.has(hash))return cache.get(hash)!;

@@ -42,7 +42,7 @@ export class CredentialStore<T> {
           try { process.kill(owner, 0); }
           catch (e: any) { if (e.code === 'ESRCH') { await unlink(lockPath); lock = await open(lockPath, 'wx', 0o600); } }
         }
-        if (!lock) throw new Error('Another Simple RolePlay process is updating the account. Try again shortly.');
+        if (!lock) throw new Error('Another VoltaScribe process is updating the account. Try again shortly.');
       }
       await lock.writeFile(String(process.pid));
       const path = join(this.directory, process.platform === 'win32' ? 'accounts.dpapi' : 'accounts.json');

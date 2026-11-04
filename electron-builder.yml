@@ -1,24 +1,28 @@
 appId: com.simpleroleplay.studio
-productName: Simple RolePlay
+productName: VoltaScribe
+# Preserve installer identity and executable target for upgrades from the project-name builds.
+executableName: Simple RolePlay
 directories:
   output: release
 files:
   - dist/**/*
   - desktop-dist/**/*
   - '!desktop-dist/**/*.map'
+  - '!desktop-dist/beta-check.cjs'
   - '!node_modules/**/*'
 extraResources:
-  - from: desktop/assets/icon.ico
+  - from: desktop/assets/proposal/shared-nib.ico
     to: icon.ico
 asar: true
 npmRebuild: false
 win:
-  icon: desktop/assets/icon.ico
+  icon: desktop/assets/proposal/shared-nib.ico
   target:
     - target: nsis
       arch: [x64]
-  artifactName: Simple-RolePlay-Setup-${version}.${ext}
+  artifactName: VoltaScribe-Beta-Setup-${version}.${ext}
 nsis:
+  shortcutName: VoltaScribe
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

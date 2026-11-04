@@ -2,6 +2,8 @@
 
 November 3, 2026 · M6-A interaction prototype · `ux/m6-redesign`
 
+Implementation update, November 4: the accepted proposal was merged through PR #1. Connected-app integration is documented in [VoltaScribe 0.5 Beta](../releases/VOLTASCRIBE_0_5_BETA.md). The following describes the accepted prototype at its acceptance checkpoint.
+
 Status: **Accepted by the owner on November 3, 2026.** Final Design Proposal 2.5 is the approved visual and interaction direction for VoltaScribe, including the Shared Nib icon, Midnight/Paper themes, and About-only tagline and publisher attribution. Acceptance establishes the design baseline for subsequent production integration; it does not mark M6 complete. The authoritative application and its data have not been migrated or restyled.
 
 ## Shared Nib revision
