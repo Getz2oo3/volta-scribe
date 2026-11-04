@@ -27,6 +27,7 @@ app.on('browser-window-created',(_event,win)=>{
         await click('reference-workspace-open');await click('reference-tab-character');
         await js(`document.querySelector('#reference-list button').click()`);
         assert.equal(await js(`document.getElementById('reference-text').value`),'Unfinished biography: the blue key belongs to Mara.');
+        assert.ok(await js(`document.getElementById('reference-list').getBoundingClientRect().width>300`),'Resized panes must recover after restart');
         await js(`document.querySelector('#character-memory button').click()`);await click('memory-new');
         await js(`document.querySelector('#memory-list button').click()`);
         assert.equal(await js(`document.getElementById('memory-text').value`),'Unfinished secret: Elias has seen the seal before.');
@@ -49,7 +50,11 @@ app.on('browser-window-created',(_event,win)=>{
         await js(`document.getElementById('reference-form').requestSubmit()`);await wait(`document.getElementById('reference-status').textContent==='Saved with your story'`);
         await input('reference-text','Unfinished biography: the blue key belongs to Mara.');
         await js(`document.querySelector('#character-memory button').click()`);await click('memory-new');await input('memory-name','The seal');await input('memory-text','Unfinished secret: Elias has seen the seal before.');
+        const memoryWidth=await js(`document.getElementById('memory-list').getBoundingClientRect().width`);
+        await js(`document.querySelector('#memory-dialog .pane-divider').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))`);
+        assert.ok(await js(`document.getElementById('memory-list').getBoundingClientRect().width`)>memoryWidth);
         await click('memory-close');assert.equal(await js(`document.getElementById('reference-text').value`),'Unfinished biography: the blue key belongs to Mara.');await capture('02-reference-draft');
+        await require('./check-layout.cjs')({win,js,click,capture});
         await click('references-close');await wait(`document.getElementById('save-status').textContent==='Saved on this device'`);
         const stories=await snapshots();const currentStory=stories.find(s=>s.snapshot.title==='VoltaScribe Beta acceptance check');assert.equal(currentStory.snapshot.references[0].text,'Saved biography.');assert.equal(currentStory.snapshot.memory.length,0);assert.notEqual(currentStory.id,firstId);assert.ok(await js(`localStorage.getItem('vs.form-drafts.v1.reference.'+${JSON.stringify(firstId)}).includes('Belongs only to the first story.')`));
         await click('format-toggle');await click('find-open');assert.equal(await js(`document.getElementById('find-panel').hidden`),false);await click('find-open');assert.equal(await js(`document.getElementById('find-panel').hidden`),true);await click('format-toggle');

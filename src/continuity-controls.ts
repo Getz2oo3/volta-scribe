@@ -1,4 +1,5 @@
 import { saveDownload } from './desktop.ts';
+import { paneResize } from './pane-resize.ts';
 import { RecordDrafts, draftPosition, restoreDraftPosition } from './record-drafts.ts';
 import { TextSelection } from 'prosemirror-state';
 import type { StudioDocument } from './editor/document.ts';
@@ -24,6 +25,7 @@ export const memoryMarkup = `<dialog id="memory-dialog" class="studio-dialog mem
 export function setupMemory(options:{document:()=>StudioDocument;references:()=>StoryReference[];changed:()=>void;focus:()=>void;canOpen:()=>boolean;storyId:()=>string}) {
   const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
   const dialog=get<HTMLDialogElement>('memory-dialog'); let records:MemoryRecord[]=[], draft:MemoryRecord|undefined, dirty=false, character:StoryReference|undefined;
+  paneResize({container:dialog.querySelector<HTMLElement>('.reference-workspace')!,before:get('memory-list'),after:dialog.querySelector<HTMLElement>('.reference-detail')!,property:'--record-list-width',key:'memory-records',label:'Resize memory list',initial:330,min:180,max:650,remaining:320});
   const drafts=new RecordDrafts<MemoryRecord>('memory',options.storyId,localStorage,message=>{let alert=get('memory-draft-error');if(!alert){alert=document.createElement('p');alert.id='memory-draft-error';alert.className='draft-error';alert.setAttribute('role','alert');get('memory-title').parentElement!.after(alert);}alert.textContent=message;});let base:MemoryRecord|null=null,draftFailed=false;
   const names=(s:string)=>[...new Set(s.split('\n').map(n=>n.trim()).filter(Boolean))];
   const label=(m:MemoryRecord)=>memoryStale(m,options.document())?'Source changed · review':`${m.status} · ${m.certainty} · ${m.access==='ai'?'Available to AI':'Author only'}`;
