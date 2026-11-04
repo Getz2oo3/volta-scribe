@@ -1,6 +1,7 @@
 appId: com.simpleroleplay.studio
 productName: VoltaScribe
-# Preserve installer identity and executable target for upgrades from the project-name builds.
+# Keep the legacy executable for running-app/shortcut compatibility. The NSIS
+# include independently sets fresh installation folders to VoltaScribe.
 executableName: Simple RolePlay
 directories:
   output: release
@@ -22,6 +23,7 @@ win:
       arch: [x64]
   artifactName: VoltaScribe-Beta-Setup-${version}.${ext}
 nsis:
+  include: desktop/installer.nsh
   shortcutName: VoltaScribe
   oneClick: false
   perMachine: false

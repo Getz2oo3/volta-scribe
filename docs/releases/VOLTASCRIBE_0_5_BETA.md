@@ -20,7 +20,7 @@ Implemented in the connected application:
 
 ## Data and installer compatibility
 
-`appId` remains `com.simpleroleplay.studio`; the Windows executable remains `Simple RolePlay.exe`. The display name, installer artifact and shortcuts use VoltaScribe. These internal compatibility names are intentional. Production data stays in `%APPDATA%\Simple RolePlay`; existing protocol, backup-format and preference keys remain intact. No production accounts, stories or credentials were migrated or removed during this work.
+`appId` remains `com.simpleroleplay.studio`; the Windows executable remains `Simple RolePlay.exe`. The display name, installer artifact and shortcuts use VoltaScribe. These internal compatibility names are intentional. The NSIS include independently sets the fresh-install directory to `VoltaScribe`: per-user installs default to `%LOCALAPPDATA%\Programs\VoltaScribe`, and all-user installs to `%ProgramFiles%\VoltaScribe`. Existing installations keep their registered location; the directory-page callback explicitly avoids appending a nested VoltaScribe folder to a legacy path. Production data stays in `%APPDATA%\Simple RolePlay`; existing protocol, backup-format and preference keys remain intact. No production accounts, stories or credentials were migrated or removed during this work.
 
 The UX worktree still uses its own `.local/ux-profile`; automated checks use disposable `.local/beta-profile-*` directories. Form drafts are stored separately under `vs.form-drafts.v1.*` in the application profile. They are not included in Story Backup or AI payloads until explicitly saved as records. A recovery download is a readable form-draft JSON file, not a Story Backup import.
 
@@ -29,6 +29,7 @@ Build with `npm.cmd run desktop:dist`; expected artifact: `release/VoltaScribe-B
 ## Validation
 
 - TypeScript/build and Windows NSIS packaging checks.
+- `scripts/check-installer-paths.ps1`: seven compiled NSIS path checks cover fresh per-user/all-user defaults, legacy/custom registered locations and user-chosen folders. The probe performs no installation or registry writes.
 - Full regression suite: 187 tests passed.
 - `npm.cmd run test:beta`: real renderer/local service, isolated data; reference → memory → reference draft retention; saved-record/AI-context separation; process-restart recovery; simulated storage failure blocking navigation; Roleplay/Co-Writing assignment retention; Find & Replace toggle; non-overlapping selection controls; selected-story manuscript export; constrained-window record navigation and visible Save Changes.
 - Native Help/About and mocked report submission checks; PDF/DOCX/Markdown/text export integration checks passed. No live email sent.
