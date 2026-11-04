@@ -1,4 +1,5 @@
 import { saveDownload } from './desktop.ts';
+import { paneResize } from './pane-resize.ts';
 import { RecordDrafts, draftPosition, restoreDraftPosition } from './record-drafts.ts';
 import { TextSelection } from 'prosemirror-state';
 import type { StudioDocument } from './editor/document.ts';
@@ -10,7 +11,7 @@ import { noteTimestamp, referenceQuote } from './notes.ts';
 import { applyDiscoveries, discoveryLabel, discoveryStale, mergeDiscovery, visibleReference } from './discovery.ts';
 import type { DiscoveryCandidate } from './discovery.ts';
 export const referencesMarkup = `<dialog id="references" class="studio-dialog" aria-labelledby="references-title">
-  <header><h2 id="references-title">Story Reference</h2><div class="reference-header-actions"><button id="reference-memory-open" aria-haspopup="dialog" aria-controls="memory-dialog">Story Memory ↗</button><button id="references-close" aria-label="Back to manuscript">Back to Manuscript</button></div></header>
+  <header><h2 id="references-title">Story Reference</h2><div class="reference-header-actions"><button id="reference-memory-open" aria-haspopup="dialog" aria-controls="memory-dialog">Story Memory ↗</button><button id="references-close" aria-label="Back to manuscript">Back to Manuscript</button><button id="references-dismiss" class="dialog-close" aria-label="Close Story Reference" title="Close Story Reference">×</button></div></header>
   <div class="reference-tabs" role="tablist" aria-label="Reference categories">${referenceCategories.map((c, i) => `<button id="reference-tab-${c.kind}" role="tab" aria-selected="${i === 0}" aria-controls="reference-panel" tabindex="${i === 0 ? 0 : -1}" data-kind="${c.kind}">${c.title}<span class="category-count"></span></button>`).join('')}</div>
   <div class="dialog-body" id="reference-panel" role="tabpanel" aria-labelledby="reference-tab-character">
     <div class="reference-toolbar"><label>Search <input id="reference-search" type="search" placeholder="Search characters" aria-label="Search references"></label><label>Sort <select id="reference-sort"><option value="az">Name · A–Z</option><option value="za">Name · Z–A</option></select></label><button id="reference-new" class="primary">New character</button></div>
@@ -33,6 +34,8 @@ export function setupReferences(options: { document: () => StudioDocument; chang
   let records: StoryReference[] = []; let draft: StoryReference | null = null; let kind: ReferenceKind = 'character'; let letter = ''; let dirty = false; let checking = false; let returnFocus: HTMLElement | null;
   let draftOccurrence: { document: StudioDocument; anchorId: string } | undefined;
   const dialog = get<HTMLDialogElement>('references');
+  paneResize({container:dialog,before:dialog.querySelector<HTMLElement>('.reference-tabs')!,after:get('reference-panel'),property:'--reference-nav-width',key:'reference-navigation',label:'Resize category navigation',initial:190,min:150,max:320,remaining:600});
+  paneResize({container:dialog.querySelector<HTMLElement>('.reference-workspace')!,before:get('reference-list'),after:dialog.querySelector<HTMLElement>('.reference-detail')!,property:'--record-list-width',key:'reference-records',label:'Resize reference list',initial:300,min:180,max:600,remaining:300});
   const category = () => referenceCategories.find(c => c.kind === kind)!;
   const compact=document.createElement('label');compact.className='reference-category-picker';compact.textContent='Category';
   const categorySelect=document.createElement('select');categorySelect.id='reference-category';for(const c of referenceCategories)categorySelect.add(new Option(c.title,c.kind));compact.append(categorySelect);dialog.querySelector('.reference-tabs')!.after(compact);
@@ -240,7 +243,7 @@ export function setupReferences(options: { document: () => StudioDocument; chang
     if(kind==='character'){get('character-memory').hidden=false;options.characterMemory?.(draft,get('character-memory'));}
   };
   async function close() { if (await leave()) { dirty = false; dialog.close(); } }
-  get('references-close').onclick = () => { void close(); }; dialog.oncancel = e => { e.preventDefault(); void close(); }; dialog.onclose = () => returnFocus?.focus({ preventScroll: true });
+  get('references-close').onclick = get('references-dismiss').onclick = () => { void close(); }; dialog.oncancel = e => { e.preventDefault(); void close(); }; dialog.onclose = () => returnFocus?.focus({ preventScroll: true });
   window.addEventListener('beforeunload', e => { if (!preserve()) { e.preventDefault(); e.returnValue = ''; } });
   clear(); render();
   return { preserve, rekey:()=>drafts.all(), hasUnsaved: () => dirty, snapshot: () => structuredClone(records), load(value: StoryReference[]) { drafts.reset(); draftFailed=false; records = structuredClone(value); get<HTMLInputElement>('reference-dismissed').checked = false; clear(); render(); },

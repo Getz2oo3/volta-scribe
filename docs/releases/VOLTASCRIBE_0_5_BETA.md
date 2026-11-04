@@ -50,3 +50,14 @@ The visible studio, settings, native menus, About, diagnostic/version copy, bug-
 The executable and uninstaller now use VoltaScribe rather than the project name. Upgrade detection still uses the same appId and registered uninstall command; the prior uninstaller handles the prior executable. A live upgrade over the owner's installed copy remains a human validation step.
 
 Deliberately retained: `%APPDATA%\Simple RolePlay` (and development/profile paths), already registered legacy install locations, `com.simpleroleplay.studio`, `srp://studio`, internal request headers, storage keys, compressed-record identifiers and the backup format identifier. Renaming these is a data migration, not a branding text edit. Existing external ChatGPT authorizations may retain their original registered app name; new registrations identify VoltaScribe. Historical test records, repository URL and prior installer evidence keep their original names.
+
+
+## Reference layout and stable Settings correction
+
+Fixed a desktop-only CSS cascade failure: the generic dialog label rule overrode the compact category selector's hidden style. That extra grid item pushed the reference body into the category column. The desktop selector now has an explicit visibility rule, and header/navigation/divider/body have explicit grid positions. Narrow windows still use the compact category selector and Back to Records.
+
+Story Reference has an explicit, labeled X alongside Back to Manuscript; both use the same draft-preserving close action. Category navigation and record/detail boundaries are resizable. Story Memory also has a record/detail divider. Dividers support dragging, Left/Right arrows (Shift for larger steps), Home/End limits and double-click reset. Widths persist locally as UI preferences and clamp to available space, with dividers hidden when the layout switches to its narrow-window arrangement.
+
+Settings uses one viewport-bounded height and width across Collaboration, AI Writing, Story Discovery, AI Connection and Appearance. Its content scrolls internally; close and Done remain available. It responds to resizing the application window, not to selecting a settings section.
+
+Validation: the connected Beta runner now includes `scripts/check-layout.cjs`. It asserts desktop category visibility and pane placement; actual pointer dragging and keyboard resizing; explicit X dismissal with draft retention; resize preference recovery; and unchanged Settings x/y/width/height across all five sections, both themes, and 1920×1080, 1280×900, 800×600 and 600×500 windows. Captures are inspected under `.local/beta-evidence/layout-*`; no user profile is involved.
