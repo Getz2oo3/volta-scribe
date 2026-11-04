@@ -61,3 +61,11 @@ Story Reference has an explicit, labeled X alongside Back to Manuscript; both us
 Settings uses one viewport-bounded height and width across Collaboration, AI Writing, Story Discovery, AI Connection and Appearance. Its content scrolls internally; close and Done remain available. It responds to resizing the application window, not to selecting a settings section.
 
 Validation: the connected Beta runner now includes `scripts/check-layout.cjs`. It asserts desktop category visibility and pane placement; actual pointer dragging and keyboard resizing; explicit X dismissal with draft retention; resize preference recovery; and unchanged Settings x/y/width/height across all five sections, both themes, and 1920×1080, 1280×900, 800×600 and 600×500 windows. Captures are inspected under `.local/beta-evidence/layout-*`; no user profile is involved.
+
+## Manuscript-first Focus Mode
+
+Focus now removes the space occupied by the app header, navigation, title/current-section metadata, side panels, formatting/search, reasoning output and secondary writing controls. Authorship markers, revision badges and paragraph/selection tools are hidden. Prose typography and the document remain unchanged. A small Exit Focus control remains at the top; the existing activity, Continue and Stop controls remain below the manuscript. Save status and Retry Save remain accessible, including failures.
+
+Exit Focus or Ctrl+Shift+F restores the previous panel layout. Escape retains its existing priority: dismiss an open dialog, otherwise stop an active generation, otherwise exit Focus. Ctrl+F leaves Focus and reveals Find & Replace. Switching modes retains the editor selection and anchors the visible text when panels change line wrapping. Automatic handoff and collaboration settings are not changed.
+
+Validation: `scripts/check-focus.cjs` runs within the isolated connected Beta checks, using a synthetic 100-paragraph manuscript. Checks cover expanded editing height, retained caret and reading position on entry/exit, restored panels, visible exit/Continue/Stop/save-retry controls, keyboard exits/search, Midnight/Paper and an 800×600 window. Screenshots are under `.local/beta-evidence/focus-*`. The rest of the Beta layout and durable-draft/restart checks also passed. No live model requests or production story changes were made.

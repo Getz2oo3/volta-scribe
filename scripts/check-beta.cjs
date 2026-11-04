@@ -41,6 +41,7 @@ app.on('browser-window-created',(_event,win)=>{
         await js(`document.querySelector('.ProseMirror').focus()`);await win.webContents.insertText('Mara left the blue key on the table. Elias waited beside the door.');
         await wait(`document.getElementById('save-status').textContent==='Saved on this device'`);
         await capture('01-midnight');
+        await require('./check-focus.cjs')({win,js,click,capture});
         await js(`(()=>{const t=document.querySelector('.ProseMirror p').firstChild;const r=document.createRange();r.setStart(t,0);r.setEnd(t,4);const s=getSelection();s.removeAllRanges();s.addRange(r);document.dispatchEvent(new Event('selectionchange'));})()`);
         await wait(`!document.querySelector('.selection-quick').hidden`);
         assert.ok(await js(`document.querySelector('.selection-quick').getBoundingClientRect().top>=document.getElementById('editor').getBoundingClientRect().bottom`));

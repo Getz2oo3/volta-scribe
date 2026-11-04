@@ -78,6 +78,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       </section>
       ${findMarkup}
       <article class="manuscript">
+        <div class="focus-bar"><span>Focus</span><button id="focus-exit" title="Exit Focus (Ctrl+Shift+F)">Exit Focus <span aria-hidden="true">×</span></button></div>
         <div class="scene-heading"><label for="title" class="eyebrow">Story Title</label><span id="scene-count">0 scene words</span></div>
         <input id="title" aria-label="Story title" placeholder="Untitled story" maxlength="120">
         <div class="section-location">Current Section · <span id="current-section">Opening Scene</span></div><div id="editor"></div>
@@ -286,10 +287,21 @@ function panel(id: 'notes' | 'navigator', open: boolean) {
   document.body.classList.toggle(id === 'notes' ? 'notes-open' : 'nav-open', open);
 }
 function setFocus(on: boolean) {
+  if (document.body.classList.contains('focus-mode') === on) return;
+  // Keep the same prose at the top of the viewport even when hiding panels
+  // changes line wrapping. Neither the document nor its selection is replaced.
+  const editor = el('editor'), rect = editor.getBoundingClientRect(), top = editor.scrollTop;
+  const point = document.caretRangeFromPoint(rect.left + 35, rect.top + 16);
+  const anchor = point && view.dom.contains(point.startContainer) ? point : null;
+  const offset = anchor ? anchor.getBoundingClientRect().top - rect.top : 0;
   document.body.classList.toggle('focus-mode', on);
   el('focus').setAttribute('aria-pressed', String(on));
-  el('focus').textContent = on ? 'Exit focus' : 'Focus';
+  el('focus').textContent = on ? 'Exit Focus' : 'Focus';
+  view.focus();
+  editor.scrollTop = top;
+  if (top > 0 && anchor) editor.scrollTop += anchor.getBoundingClientRect().top - editor.getBoundingClientRect().top - offset;
 }
+el('focus-exit').onclick = () => setFocus(false);
 for (const [button, id] of [['nav-toggle', 'navigator'], ['notes-toggle', 'notes']] as const) el(button).onclick = () => panel(id, !!el(id).hidden);
 el('nav-close').onclick = () => panel('navigator', false);
 el('notes-close').onclick = () => panel('notes', false);
@@ -415,7 +427,7 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); void saving?.retry().catch(() => {}); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); library.open(); return; }
-  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); search.open(); return; }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); setFocus(false); search.open(); return; }
   if (e.key === 'Escape') { if (current) stopWriting(); else setFocus(false); }
   if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); setFocus(!document.body.classList.contains('focus-mode')); }
 });

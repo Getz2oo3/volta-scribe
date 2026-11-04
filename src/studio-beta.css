@@ -17,6 +17,25 @@ body[data-theme=paper] { --bg:#f8f5ee; --surface:#f0ece3; --hover:#e7e2d8; --ink
 .selection-quick button { white-space:nowrap; }
 .writing-controls { padding-top:12px; }
 .handoff-hint { font-size:10px; }
+/* Focus reclaims the space occupied by chrome, rather than merely dimming it. */
+.focus-bar { display:none; }
+body.focus-mode #app>.topbar,body.focus-mode #app>.toolbar,
+body.focus-mode .manuscript>.scene-heading,body.focus-mode #title,
+body.focus-mode .section-location,body.focus-mode #find-panel,
+body.focus-mode .selection-quick,body.focus-mode #thinking-details,
+body.focus-mode .handoff-controls,body.focus-mode .handoff-hint { display:none; }
+body.focus-mode .manuscript { padding-top:8px; }
+body.focus-mode #editor { overflow-anchor:none; }
+body.focus-mode .focus-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--muted); margin-bottom:12px; font-size:12px; }
+body.focus-mode .focus-bar>span { letter-spacing:.08em; }
+body.focus-mode #focus-exit { color:var(--muted); }
+body.focus-mode #focus-exit:hover,body.focus-mode #focus-exit:focus-visible { color:var(--ink); }
+body.focus-mode .writing-controls { padding-top:8px; }
+body.focus-mode #app>footer { min-height:0; padding-block:4px; border-top:0; font-size:10px; }
+body.focus-mode #word-count,body.focus-mode #selection-count { display:none; }
+body.focus-mode #save-status { margin-left:auto; }
+body.focus-mode .passage-action,body.focus-mode .passage-revised { display:none; }
+body.focus-mode .passage::before,body.focus-mode .passage::after { display:none; }
 .studio-dialog,.paragraph-tools-heading,#settings { border-radius:14px; }
 #paragraph-tools { width:min(650px,calc(100% - 32px)); }
 .paragraph-tools-heading { padding:22px 24px 14px; }
