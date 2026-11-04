@@ -2,7 +2,7 @@
 
 Date: November 1, 2026  
 Baseline: 0.4.8 · M5 commit `f865e992486c9d66ca6f93424cecccca8968a11e`  
-Status: **Review and proposed implementation plan. No application changes made.**
+Status: **M6-A design direction accepted on November 3, 2026.** [VoltaScribe — Final Design Proposal 2.5](FINAL_DESIGN_PROPOSAL_2_5.md) is the owner-approved visual and interaction baseline in the isolated UX worktree. The baseline findings below describe the original application; broad production restyling has not begun.
 
 ## 1. Design direction
 

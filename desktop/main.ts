@@ -10,6 +10,7 @@ import { DiagnosticEvents, diagnosticArea } from '../src/diagnostics.ts';
 import type { AppInfo } from '../src/bug-report.ts';
 import { trustedPage, externalLink, assetPath, studioOrigin } from './policy.ts';
 import { exportManuscript } from './export-manuscript.ts';
+import { workspaceProfile } from './workspace.ts';
 
 declare const __SRP_BUILD__: { id: string; date: string };
 const diagnosticEvents = new DiagnosticEvents();
@@ -22,7 +23,11 @@ const appInfo = (): AppInfo => ({ version: app.getVersion(), build: __SRP_BUILD_
 
 app.setName('Simple RolePlay');
 const development = !app.isPackaged && process.env.SRP_DESKTOP_DEV === '1';
-const dataRoot = !app.isPackaged && process.env.SRP_DESKTOP_DATA ? process.env.SRP_DESKTOP_DATA : join(app.getPath('appData'), development ? 'Simple RolePlay Development' : 'Simple RolePlay');
+const workspace = app.isPackaged ? undefined : workspaceProfile(app.getAppPath());
+const proposal = !!workspace && !app.isPackaged && process.env.SRP_DESIGN_PROPOSAL === '1';
+const displayName = proposal ? 'VoltaScribe' : 'Simple RolePlay';
+const developmentPort = workspace?.devPort ?? 5174;
+const dataRoot = workspace?.dataRoot ?? (!app.isPackaged && process.env.SRP_DESKTOP_DATA ? process.env.SRP_DESKTOP_DATA : join(app.getPath('appData'), development ? 'Simple RolePlay Development' : 'Simple RolePlay'));
 app.setPath('userData', dataRoot);
 protocol.registerSchemesAsPrivileged([{ scheme: 'srp', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 let window: BrowserWindow | undefined; let service: UtilityProcess | undefined; let readyToClose = false; let closing = false; let stopping = false; let closeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -39,7 +44,7 @@ async function bootService() {
     service.on('exit', () => {
       serviceRunning = false; if (!stopping) diagnosticEvents.record('service-unavailable');
       clearTimeout(timer); reject(new Error('Local service exited before startup.'));
-      if (!stopping && window && !window.isDestroyed()) void dialog.showMessageBox(window, { type: 'error', title: 'Local service stopped', message: 'Your open writing is still in the window.', detail: 'Export a backup of the open draft before closing. Restart Simple RolePlay to reconnect local storage.', buttons: ['Return to writing'] });
+      if (!stopping && window && !window.isDestroyed()) void dialog.showMessageBox(window, { type: 'error', title: 'Local service stopped', message: 'Your open writing is still in the window.', detail: `Export a backup of the open draft before closing. Restart ${displayName} to reconnect local storage.`, buttons: ['Return to writing'] });
     });
   });
 }
@@ -71,14 +76,14 @@ async function run() {
     if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
     try {
       let response: Response;
-      if (development) response = await net.fetch(`http://127.0.0.1:5174${url.pathname}${url.search}`);
+      if (development) response = await net.fetch(`http://127.0.0.1:${developmentPort}${url.pathname}${url.search}`);
       else response = await net.fetch(pathToFileURL(assetPath(join(__dirname, '../dist'), url.pathname)).href);
       const headers = new Headers(response.headers);
-      headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'${development ? " 'unsafe-inline'" : ''}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.web3forms.com${development ? ' ws://127.0.0.1:5174' : ''}; object-src 'none'; base-uri 'none'; frame-src 'none'`);
+      headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self'${development ? " 'unsafe-inline'" : ''}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.web3forms.com${development ? ` ws://127.0.0.1:${developmentPort}` : ''}; object-src 'none'; base-uri 'none'; frame-src 'none'`);
       return new Response(response.body, { status: response.status, headers });
     } catch { return new Response('Not found', { status: 404 }); }
   });
-  window = new BrowserWindow({ width: 1280, height: 900, minWidth: 600, minHeight: 500, title: 'Simple RolePlay', backgroundColor: '#181d23', show: false, icon: app.isPackaged ? join(process.resourcesPath, 'icon.ico') : join(__dirname, '../desktop/assets/icon.ico'),
+  window = new BrowserWindow({ width: 1280, height: 900, minWidth: 600, minHeight: 500, title: displayName, backgroundColor: '#181d23', show: false, icon: proposal ? join(__dirname, '../desktop/assets/proposal/shared-nib.ico') : app.isPackaged ? join(process.resourcesPath, 'icon.ico') : join(__dirname, '../desktop/assets/icon.ico'),
     webPreferences: { preload: join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, spellcheck: true } });
   window.webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   window.webContents.session.setPermissionCheckHandler(() => false);
@@ -104,7 +109,7 @@ async function run() {
   });
   window.on('close', event => { if (!readyToClose) { event.preventDefault(); requestClose(); } });
   window.on('closed', () => { window = undefined; app.quit(); });
-  window.webContents.on('render-process-gone', () => { closing = false; clearTimeout(closeTimer); readyToClose = true; dialog.showErrorBox('Editor stopped', 'Restart Simple RolePlay to reopen the last saved version. Changes not yet saved may be unavailable.'); });
+  window.webContents.on('render-process-gone', () => { closing = false; clearTimeout(closeTimer); readyToClose = true; dialog.showErrorBox('Editor stopped', `Restart ${displayName} to reopen the last saved version. Changes not yet saved may be unavailable.`); });
   ipcMain.on('studio:close-result', (event, result) => {
     if (!validSender(event) || !closing) return;
     clearTimeout(closeTimer);
@@ -131,11 +136,11 @@ async function run() {
     { label: 'Edit', submenu: [{ label: 'Undo', accelerator: 'CommandOrControl+Z', click: () => edit('undo') }, { label: 'Redo', accelerator: 'CommandOrControl+Y', click: () => edit('redo') }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
     { label: 'View', submenu: [{ role: 'togglefullscreen' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, ...(!app.isPackaged ? [{ role: 'reload' as const }, { role: 'toggleDevTools' as const }] : [])] },
     { label: 'Help', submenu: [
-      { label: 'About Simple RolePlay', click: () => window?.webContents.send('studio:help', 'about') },
+      { label: `About ${displayName}`, click: () => window?.webContents.send('studio:help', 'about') },
       { label: 'Submit Bug Report…', click: () => window?.webContents.send('studio:help', 'report') },
     ] },
   ]));
-  await window.loadURL(`${studioOrigin}/`); window.show();
+  await window.loadURL(`${studioOrigin}/${proposal ? 'proposal.html' : ''}`); window.show();
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -144,5 +149,5 @@ else {
     if (window && !readyToClose) { event.preventDefault(); requestClose(); return; }
     if (service && !stopping) { event.preventDefault(); stopping = true; service.once('exit', () => app.quit()); service.postMessage('shutdown'); setTimeout(() => { service?.kill(); app.exit(); }, 30000).unref(); }
   });
-  void run().catch(error => { stopping = true; service?.kill(); dialog.showErrorBox('Simple RolePlay could not start', error instanceof Error ? error.message : 'Startup failed.'); app.exit(1); });
+  void run().catch(error => { stopping = true; service?.kill(); dialog.showErrorBox(`${displayName} could not start`, error instanceof Error ? error.message : 'Startup failed.'); app.exit(1); });
 }
