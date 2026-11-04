@@ -57,7 +57,7 @@ test('registration uses fresh PKCE and state; validates callback; stores issued 
   const f = fixture(); t.after(() => f.auth.dispose());
   const { callback, authorization, launch } = await f.start();
   assert.equal(authorization.searchParams.get('client_id'), 'dynamic_agent_client');
-  assert.equal(authorization.searchParams.get('agent_name_hint'), 'Simple RolePlay');
+  assert.equal(authorization.searchParams.get('agent_name_hint'), 'VoltaScribe');
   assert.equal(authorization.searchParams.get('ext_agent_host_id'), f.data.hostId);
   assert.equal(authorization.searchParams.get('code_challenge_method'), 'S256');
   assert.ok(authorization.searchParams.get('nonce'));

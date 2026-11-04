@@ -1,3 +1,4 @@
+import sharedNib from './proposal/shared-nib.svg?raw';
 import { reporting, reportCategories, reportPayload, technicalDetails, versionInformation, ReportSender } from './bug-report.ts';
 import type { AppInfo, ModelInfo, ReportDraft } from './bug-report.ts';
 import { diagnosticReport, rendererDiagnostics } from './diagnostics.ts';
@@ -5,10 +6,11 @@ import type { EditorDiagnostics } from './diagnostics.ts';
 
 const markup = `
 <dialog id="about-studio" class="studio-dialog help-dialog" aria-labelledby="about-title">
-  <header><div><p class="eyebrow">HyperDoughnut Labs</p><h2 id="about-title">Simple RolePlay</h2></div><button type="button" data-help-close aria-label="Close About">×</button></header>
+  <header><div><p class="eyebrow">HyperDoughnut Labs</p><h2 id="about-title">VoltaScribe</h2><p class="small">0.5 Beta · Public preview</p></div><button type="button" data-help-close aria-label="Close About">×</button></header>
   <div class="dialog-body">
-    <p class="help-tagline">A writing space for stories told together.</p>
-    <p>Simple RolePlay is a desktop writing application for collaborative storytelling between human writers and AI writing partners. Create, edit, organize, and continue manuscripts with or without an AI connection.</p>
+    <div class="about-nib" aria-hidden="true">${sharedNib.replaceAll('shared-nib-cutout','about-nib-cutout')}</div>
+    <p class="help-tagline">A collaborative writing studio</p>
+    <p>VoltaScribe is a desktop writing application for collaborative storytelling between human writers and AI writing partners. Create, edit, organize, and continue manuscripts with or without an AI connection.</p>
     <section class="help-version" aria-label="Application version"><pre id="help-version">Loading version information…</pre><button type="button" id="help-copy">Copy Version Information</button><span id="help-copy-status" role="status"></span></section>
     <h3>Created by HyperDoughnut Labs</h3>
     <p>Independently developed, with AI-assisted software implementation, to make collaborative storytelling feel like writing a story.</p>
@@ -16,14 +18,14 @@ const markup = `
     <details><summary>Privacy · Your Stories, Your Choices</summary>
       <p>Your manuscripts, story references, continuity information, revision history, and preferences are stored on your device. This is local storage, not a cloud backup. Maintain independent backups of important work.</p>
       <p>Writing and editing requests send manuscript excerpts, instructions, and relevant story context to your selected AI provider or endpoint. Story Discovery sends excerpts to its separately selected analysis connection; automatic discovery does this while enabled. Context measurement may also send prepared context to a supported provider's token-counting endpoint.</p>
-      <p>A local model running on your computer can process these requests locally. A remote endpoint receives them remotely. Model discovery, account sign-in, and token refresh can make network requests. Providers process information under their own terms and privacy policies. Simple RolePlay is independent of those providers.</p>
-      <p>Saved credentials are kept separately from stories. On Windows, saved API credentials and account tokens use Windows protection tied to your OS account. Story files and exports are not encrypted by Simple RolePlay.</p>
-      <p>Simple RolePlay does not include automatic usage analytics or crash-report uploads. Bug reporting is voluntary. Reports contain your entered fields and only the technical details you opt to share. Manuscripts, screenshots, writing histories, generation context, logs, account tokens, and API keys are never attached automatically.</p>
+      <p>A local model running on your computer can process these requests locally. A remote endpoint receives them remotely. Model discovery, account sign-in, and token refresh can make network requests. Providers process information under their own terms and privacy policies. VoltaScribe is independent of those providers.</p>
+      <p>Saved credentials are kept separately from stories. On Windows, saved API credentials and account tokens use Windows protection tied to your OS account. Story files and exports are not encrypted by VoltaScribe.</p>
+      <p>VoltaScribe does not include automatic usage analytics or crash-report uploads. Bug reporting is voluntary. Reports contain your entered fields and only the technical details you opt to share. Manuscripts, screenshots, writing histories, generation context, logs, account tokens, and API keys are never attached automatically.</p>
       <p>Reports are sent over HTTPS through Web3Forms to ${reporting.contact}. Web3Forms also processes connection information such as IP addresses and browser information, and may use spam-screening providers. Its policy permits submission retention for up to three years. Do not include private story text or credentials in your report. Contact HyperDoughnut Labs about a report at the address above.</p>
       <button type="button" class="help-privacy-link">Web3Forms Privacy Policy ↗</button>
     </details>
     <details><summary>Terms &amp; Support</summary>
-      <p>Simple RolePlay is provided free of charge as a writing and creative collaboration tool. You retain ownership of your original writing. HyperDoughnut Labs does not claim ownership of manuscripts you write or import. You are responsible for the content you create, import, and distribute.</p>
+      <p>VoltaScribe is provided free of charge as a writing and creative collaboration tool. You retain ownership of your original writing. HyperDoughnut Labs does not claim ownership of manuscripts you write or import. You are responsible for the content you create, import, and distribute.</p>
       <p>AI output can be inaccurate, inconsistent, incomplete, or unsuitable. Review generated material before relying on or publishing it. External AI services remain subject to their own terms, policies, restrictions, and charges.</p>
       <p>Support is strictly best effort. Bug reports are welcomed and considered for possible fixes; responses, fixes, and resolution timelines are not guaranteed.</p>
       <p>The application is provided without warranties to the extent permitted by applicable law. Keep independent backups of important work.</p>

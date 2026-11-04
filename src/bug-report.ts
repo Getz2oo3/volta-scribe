@@ -44,8 +44,8 @@ export function reportPayload(draft: ReportDraft, info: AppInfo, model: ModelInf
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Please check your contact email.');
   // Deliberately enumerate fields. Never spread editor state, account profiles or logs.
   return {
-    access_key: reporting.publicKey, subject: `Simple RolePlay · ${title}`,
-    from_name: 'Simple RolePlay Bug Reports', botcheck: false,
+    access_key: reporting.publicKey, subject: `VoltaScribe · ${title}`,
+    from_name: 'VoltaScribe Bug Reports', botcheck: false,
     issue_title: title, category: draft.category,
     what_happened: field(draft.happened, 8000, 'What happened', true),
     steps_to_reproduce: field(draft.steps, 4000, 'Steps to reproduce'),
@@ -85,5 +85,5 @@ export class ReportSender {
   }
 }
 export function versionInformation(info: AppInfo) {
-  return `Simple RolePlay ${info.version}\nBuild: ${info.build}\nBuild date (UTC): ${info.builtAt}\nOS: ${info.os}`;
+  return `VoltaScribe ${info.version}\nBuild: ${info.build}\nBuild date (UTC): ${info.builtAt}\nOS: ${info.os}`;
 }

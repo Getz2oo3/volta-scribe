@@ -1,8 +1,8 @@
 {
-  "name": "simple-roleplay",
-  "version": "0.4.8",
+  "name": "voltascribe",
+  "version": "0.5.0",
   "private": true,
-  "description": "A local cooperative storytelling studio",
+  "description": "VoltaScribe \u2014 a collaborative writing studio (Beta)",
   "author": "HyperDoughnut Labs",
   "main": "desktop-dist/main.cjs",
   "type": "module",
@@ -26,7 +26,8 @@
     "test:ollama": "npm run desktop:build && node scripts/check-ollama.ts",
     "test:export": "npm run desktop:build && node scripts/check-export.ts",
     "probe": "node scripts/probe-provider.ts",
-    "benchmark": "node scripts/benchmark-editor.ts"
+    "benchmark": "node scripts/benchmark-editor.ts",
+    "test:beta": "npm run desktop:build && node scripts/check-beta.ts"
   },
   "dependencies": {
     "@fontsource/libre-baskerville": "5.3.0",

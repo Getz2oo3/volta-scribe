@@ -60,9 +60,9 @@ export function setupManuscriptExport(source: () => { title: string; doc: unknow
   form.addEventListener('invalid', e => { (e.target as HTMLElement).closest('details')?.setAttribute('open',''); }, true);
   get('close').onclick = () => { if (!busy) dialog.close(); }; dialog.oncancel = e => { if (busy) e.preventDefault(); };
   dialog.onclose = () => focus?.focus({ preventScroll: true });
-  return { open() {
+  return { open(selected?: { title: string; doc: unknown }) {
     if (busy || dialog.open) return;
-    const current = source(); blocks = exportBlocks(current.doc); get<HTMLInputElement>('story-title').value = current.title; get<HTMLInputElement>('author').value = '';
+    const current = selected ?? source(); blocks = exportBlocks(current.doc); get<HTMLInputElement>('story-title').value = current.title; get<HTMLInputElement>('author').value = '';
     get('status').textContent = 'Exports use the manuscript as it was when this window opened.'; focus = document.activeElement as HTMLElement; dialog.showModal();
   } };
 }

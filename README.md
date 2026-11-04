@@ -1,6 +1,8 @@
-# Simple RolePlay
+# VoltaScribe
 
-A personal cooperative storytelling editor with local story storage, a continuity database, and replaceable AI connections.
+A collaborative writing studio with local story storage, a continuity database, and replaceable AI connections.
+
+**0.5.0 Beta:** VoltaScribe is the product name; Simple RolePlay was the project name. This is the first public-build candidate, not final release code. The accepted Final Design Proposal 2.5 is now connected to the working editor. See [Beta integration and validation](docs/releases/VOLTASCRIBE_0_5_BETA.md).
 
 **Continuity fixes / 0.4.8:** The bundled LM Studio SDK can now reach its prompt-template/token-count APIs. Retrieval prioritizes explicit outcomes, corrections, relevant character sheets and recurring objects. Discovery retains work during unrelated edits, retries transient failures, and allows independent remote analysis during writing. Completion status no longer reverts to “AI writing.” SQLite revision history and Story Backups share compressed immutable records. See [Test #2 follow-up validation](docs/testing/LARGE_MANUSCRIPT_CONTINUITY_TESTS.md#test-2-follow-up-implementation--048) for evidence and remaining live-test limits. New backups require SRP 0.4.8 or later; older backups remain importable.
 
@@ -8,7 +10,7 @@ A personal cooperative storytelling editor with local story storage, a continuit
 
 **Desktop first:** Windows/Electron is the primary delivery target. The desktop app packages the existing editor, SQLite storage and AI connections together. Ordinary writing needs no terminal, separately installed Node.js or browser tab. Public web hosting is deferred. See the [desktop checkpoint](docs/milestones/DESKTOP.md) for packaging, storage and verification details.
 
-**Help / 0.4.5:** The native **Help** menu opens **About Simple RolePlay** and **Submit Bug Report…**. About shows the running version, build information, offline privacy and terms, and HyperDoughnut Labs contact details. Reports submit inside the app through Web3Forms to `hyperdoughnutlabs@protonmail.com`. The application diagnostic report covers runtime/storage/connection state, editor size, display settings and bounded error codes. Diagnostics and provider/model sharing are separate opt-ins with an exact preview; no manuscript, account secrets or raw logs are automatically attached. Drafts remain in memory during the app session, including after failure. Screenshot attachments are excluded from this free implementation. See [Help and reporting](docs/HELP_AND_REPORTING.md) for service configuration, privacy audit and validation.
+**Help / 0.4.5:** The native **Help** menu opens **About VoltaScribe** and **Submit Bug Report…**. About shows the running version, build information, offline privacy and terms, and HyperDoughnut Labs contact details. Reports submit inside the app through Web3Forms to `hyperdoughnutlabs@protonmail.com`. The application diagnostic report covers runtime/storage/connection state, editor size, display settings and bounded error codes. Diagnostics and provider/model sharing are separate opt-ins with an exact preview; no manuscript, account secrets or raw logs are automatically attached. Drafts remain in memory during the app session, including after failure. Screenshot attachments are excluded from this free implementation. See [Help and reporting](docs/HELP_AND_REPORTING.md) for service configuration, privacy audit and validation.
 
 New Story opens directly into an elegant writing surface. Start with prose and let the AI continue; configuring a plot, characters or world is optional and can happen later. Visual quality and a low barrier to writing are first-version requirements.
 
@@ -38,7 +40,7 @@ Keep credentials, runtime story databases, backups, and personal manuscripts out
 
 ## Run the desktop app
 
-Run `release/Simple-RolePlay-Setup-0.4.8.exe` to install for your Windows account, then open **Simple RolePlay** from the desktop or Start menu. The installer bundles the required runtime. This is an unsigned development build; code signing and automatic updates are not configured yet.
+Run `release/VoltaScribe-Beta-Setup-0.5.0.exe` to install for your Windows account, then open **VoltaScribe** from the desktop or Start menu. The installer bundles the required runtime. This is an unsigned Beta build; code signing and automatic updates are not configured yet.
 
 For a local unpacked test, run `release/win-unpacked/Simple RolePlay.exe`. Keep the whole `win-unpacked` folder together. Unpacked and installed builds share the same desktop data directory.
 

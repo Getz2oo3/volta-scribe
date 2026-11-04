@@ -65,14 +65,14 @@ export class ChatGPTAuth {
           attempt.launch = ''; res.writeHead(302, { Location: attempt.url }).end(); return;
         }
         if (url.pathname !== '/auth/callback' || attempt.phase !== 'waiting' || url.searchParams.getAll('state').length !== 1 || !same(url.searchParams.get('state'), attempt.state)) {
-          res.writeHead(400).end('This sign-in link is invalid or expired. Return to Simple RolePlay.'); return;
+          res.writeHead(400).end('This sign-in link is invalid or expired. Return to VoltaScribe.'); return;
         }
         attempt.phase = 'exchanging';
         void this.complete(attempt, url).then(() => {
-          res.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' }).end(callbackPage('Connected to Simple RolePlay', 'You can close this tab and return to your manuscript.'));
+          res.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' }).end(callbackPage('Connected to VoltaScribe', 'You can close this tab and return to your manuscript.'));
         }).catch(error => {
           if (this.attempt === attempt) this.message = error instanceof ProviderError ? error.message : 'ChatGPT sign-in could not be verified. Try again.';
-          res.writeHead(400, { 'Content-Type': 'text/html;charset=utf-8' }).end(callbackPage('Sign-in did not complete', 'Return to Simple RolePlay’s AI connection settings to try again.'));
+          res.writeHead(400, { 'Content-Type': 'text/html;charset=utf-8' }).end(callbackPage('Sign-in did not complete', 'Return to VoltaScribe’s AI connection settings to try again.'));
         }).finally(() => { if (this.attempt === attempt) this.closeAttempt(); });
       });
       await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
@@ -82,7 +82,7 @@ export class ChatGPTAuth {
       const params = new URLSearchParams({ client_id: attempt.clientId ?? 'dynamic_agent_client', ext_agent_host_id: saved.hostId,
         response_type: 'code', redirect_uri: redirect, scope, resource, state: attempt.state, nonce: attempt.nonce,
         code_challenge_method: 'S256', code_challenge: createHash('sha256').update(attempt.verifier).digest('base64url') });
-      if (!attempt.clientId) params.set('agent_name_hint', 'Simple RolePlay');
+      if (!attempt.clientId) params.set('agent_name_hint', 'VoltaScribe');
       if (saved.profile?.tokens?.id) params.set('id_token_hint', saved.profile.tokens.id);
       if (saved.profile?.email) params.set('login_hint', saved.profile.email);
       if (reconsent) params.set('prompt', 'consent');
@@ -185,7 +185,7 @@ export class ChatGPTAuth {
       }
       delete profile.tokens;
     });
-    this.message = revoked ? 'Signed out of ChatGPT.' : 'Signed out locally. Remote revocation could not be confirmed; disconnect Simple RolePlay in ChatGPT settings.';
+    this.message = revoked ? 'Signed out of ChatGPT.' : 'Signed out locally. Remote revocation could not be confirmed; disconnect VoltaScribe in ChatGPT settings.';
   }
 
   private profile(state: AccountData, id: string) {
@@ -221,4 +221,4 @@ function readTokens(data: Record<string, any>, previous?: Tokens): Tokens {
 }
 function random() { return randomBytes(32).toString('base64url'); }
 function same(a: string | null, b: string) { return !!a && Buffer.byteLength(a) === Buffer.byteLength(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b)); }
-function callbackPage(title: string, text: string) { return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Simple RolePlay · ChatGPT</title><style>body{background:#181d23;color:#eee9df;font:18px system-ui;max-width:36rem;margin:15vh auto;padding:32px;line-height:1.7}h1{font:32px Georgia}</style><h1>${title}</h1><p>${text}</p></html>`; }
+function callbackPage(title: string, text: string) { return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>VoltaScribe · ChatGPT</title><style>body{background:#181d23;color:#eee9df;font:18px system-ui;max-width:36rem;margin:15vh auto;padding:32px;line-height:1.7}h1{font:32px Georgia}</style><h1>${title}</h1><p>${text}</p></html>`; }
