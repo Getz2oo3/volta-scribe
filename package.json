@@ -10,6 +10,9 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "design:dev": "node scripts/dev-desktop.ts --design-proposal",
+    "design:preview": "npm run desktop:build && node scripts/preview-design.ts",
+    "test:design": "npm run desktop:build && node scripts/check-design.ts",
     "dev": "node scripts/dev-desktop.ts",
     "dev:web": "vite --host 127.0.0.1",
     "desktop:build": "npm run build && node scripts/build-desktop.ts",

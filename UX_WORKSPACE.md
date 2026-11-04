@@ -31,4 +31,10 @@ Commit UX implementation only on `ux/m6-redesign`; keep main authoritative. Upda
 
 The small checkout-profile support is mergeable: without local configuration it preserves existing profile/port defaults, and installed builds do not consult it. The actual `.local/workspace.json`, profile, dependencies and generated output do not merge. Keep the UX plan and requirement updates with the source history. Do not push or merge without the owner's instruction.
 
-See [the M6 UX plan](docs/design/M6_UX_REVIEW_AND_PLAN.md), particularly UX-10's mandatory preservation of unfinished reference drafts across navigation and app restart. That requirement is planned, not implemented by this setup.
+See [the M6 UX plan](docs/design/M6_UX_REVIEW_AND_PLAN.md), particularly UX-10's mandatory preservation of unfinished reference drafts across navigation and app restart.
+
+## VoltaScribe — Final Design Proposal 2.5
+
+The owner authorized beginning UX work on November 2, 2026. Run `npm.cmd run design:preview` for the working, isolated interaction prototype, or `npm.cmd run design:dev` for its reload-enabled development window. Close another preview from this checkout first. Normal development continues to open the original UI.
+
+See [VoltaScribe — Final Design Proposal 2.5](docs/design/FINAL_DESIGN_PROPOSAL_2_5.md) for the review route, validation, draft behavior and explicit prototype limitations. Draft preservation is implemented in the proposal; the owner accepted Proposal 2.5 on November 3, 2026, and production integration is the next phase. No production stories, accounts or data migrations are involved.
