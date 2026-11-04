@@ -40,7 +40,7 @@ Keep credentials, runtime story databases, backups, and personal manuscripts out
 
 ## Run the desktop app
 
-Run `release/VoltaScribe-Beta-Setup-0.5.0.exe` to install for your Windows account, then open **VoltaScribe** from the desktop or Start menu. The installer bundles the required runtime. This is an unsigned Beta build; code signing and automatic updates are not configured yet.
+Run `release/VoltaScribe-Beta-Setup-0.5.0.exe` to install for your Windows account, then open **VoltaScribe** from the desktop or Start menu. The installer bundles the required runtime. Fresh installations default to a `VoltaScribe` folder; upgrades retain the existing registered installation folder. This is an unsigned Beta build; code signing and automatic updates are not configured yet.
 
 For a local unpacked test, run `release/win-unpacked/Simple RolePlay.exe`. Keep the whole `win-unpacked` folder together. Unpacked and installed builds share the same desktop data directory.
 
