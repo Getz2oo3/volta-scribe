@@ -1,3 +1,4 @@
+import { betaVersion } from './version.ts';
 import sharedNib from './proposal/shared-nib.svg?raw';
 import { reporting, reportCategories, reportPayload, technicalDetails, versionInformation, ReportSender } from './bug-report.ts';
 import type { AppInfo, ModelInfo, ReportDraft } from './bug-report.ts';
@@ -6,7 +7,7 @@ import type { EditorDiagnostics } from './diagnostics.ts';
 
 const markup = `
 <dialog id="about-studio" class="studio-dialog help-dialog" aria-labelledby="about-title">
-  <header><div><p class="eyebrow">HyperDoughnut Labs</p><h2 id="about-title">VoltaScribe</h2><p class="small">0.5 Beta · Public preview</p></div><button type="button" data-help-close aria-label="Close About">×</button></header>
+  <header><div><p class="eyebrow">HyperDoughnut Labs</p><h2 id="about-title">VoltaScribe</h2><p class="small">${betaVersion} · Public preview</p></div><button type="button" data-help-close aria-label="Close About">×</button></header>
   <div class="dialog-body">
     <div class="about-nib" aria-hidden="true">${sharedNib.replaceAll('shared-nib-cutout','about-nib-cutout')}</div>
     <p class="help-tagline">A collaborative writing studio</p>

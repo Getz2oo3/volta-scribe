@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
+const version = require('../package.json').version;
 const restore = process.argv.indexOf('--restore');
 const profile = restore >= 0 ? process.argv[restore + 1] : fs.mkdtempSync(path.join(root, '.local', 'beta-profile-'));
 assert.ok(path.resolve(profile).startsWith(path.join(root,'.local','beta-profile-')));
@@ -24,8 +25,8 @@ app.on('browser-window-created',(_event,win)=>{
       await wait(`!!document.querySelector('.ProseMirror')&&!document.getElementById('app').inert`);
       assert.match(await js('document.title'),/VoltaScribe.*Beta/);
       if(restore>=0){
-        await wait(`document.title==='VoltaScribe 0.5 Beta - VoltaScribe Beta acceptance check'`);
-        assert.equal(win.getTitle(),'VoltaScribe 0.5 Beta - VoltaScribe Beta acceptance check');
+        await wait(`document.title==='VoltaScribe ${version} Beta - VoltaScribe Beta acceptance check'`);
+        assert.equal(win.getTitle(),`VoltaScribe ${version} Beta - VoltaScribe Beta acceptance check`);
         await click('reference-workspace-open');await click('reference-tab-character');
         await js(`document.querySelector('#reference-list button').click()`);
         assert.equal(await js(`document.getElementById('reference-text').value`),'Unfinished biography: the blue key belongs to Mara.');
@@ -39,14 +40,14 @@ app.on('browser-window-created',(_event,win)=>{
         await click('reference-workspace-open');await click('reference-new');await input('reference-name','First blank-story draft');await input('reference-text','Belongs only to the first story.');
         await wait(`document.getElementById('save-status').textContent==='Saved on this device'`);
         const firstId=(await snapshots())[0].id;await click('references-close');await click('new-story');
-        assert.equal(win.getTitle(),'VoltaScribe 0.5 Beta - Untitled story');
+        assert.equal(win.getTitle(),`VoltaScribe ${version} Beta - Untitled story`);
         await input('title','Temporary renamed story');await new Promise(r=>setTimeout(r,70));
-        assert.equal(win.getTitle(),'VoltaScribe 0.5 Beta - Temporary renamed story');
-        await input('title','   ');await new Promise(r=>setTimeout(r,70));assert.equal(win.getTitle(),'VoltaScribe 0.5 Beta - Untitled story');
+        assert.equal(win.getTitle(),`VoltaScribe ${version} Beta - Temporary renamed story`);
+        await input('title','   ');await new Promise(r=>setTimeout(r,70));assert.equal(win.getTitle(),`VoltaScribe ${version} Beta - Untitled story`);
         await input('title','VoltaScribe Beta acceptance check');
         await js(`document.querySelector('.ProseMirror').focus()`);await win.webContents.insertText('Mara left the blue key on the table. Elias waited beside the door.');
         await wait(`document.getElementById('save-status').textContent==='Saved on this device'`);
-        assert.equal(win.getTitle(),'VoltaScribe 0.5 Beta - VoltaScribe Beta acceptance check');
+        assert.equal(win.getTitle(),`VoltaScribe ${version} Beta - VoltaScribe Beta acceptance check`);
         await capture('01-midnight');
         await require('./check-focus.cjs')({win,js,click,capture});
         await js(`(()=>{const t=document.querySelector('.ProseMirror p').firstChild;const r=document.createRange();r.setStart(t,0);r.setEnd(t,4);const s=getSelection();s.removeAllRanges();s.addRange(r);document.dispatchEvent(new Event('selectionchange'));})()`);

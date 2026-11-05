@@ -16,10 +16,10 @@ contextBridge.exposeInMainWorld('desktop', {
       if (!handler(action)) ipcRenderer.send('studio:native-edit', action);
     });
   },
-  onClose: (handler: () => Promise<{ ok: boolean; error?: string }>) => {
-    ipcRenderer.on('studio:prepare-close', async () => {
-      try { ipcRenderer.send('studio:close-result', await handler()); }
-      catch { ipcRenderer.send('studio:close-result', { ok: false, error: 'Saving did not complete. Return to the editor to retry or export a backup.' }); }
+  onClose: (handler: (exportBackup: boolean) => Promise<{ ok: boolean; error?: string; canExport?: boolean }>) => {
+    ipcRenderer.on('studio:prepare-close', async (_event, requestId, exportBackup) => {
+      try { ipcRenderer.send('studio:close-result', requestId, await handler(exportBackup === true)); }
+      catch { ipcRenderer.send('studio:close-result', requestId, { ok: false, error: 'Saving did not complete. Return to the editor to retry or export a backup.' }); }
     });
   },
 });

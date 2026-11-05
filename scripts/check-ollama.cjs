@@ -40,7 +40,7 @@ app.on('browser-window-created', (_event, win) => {
       await js(`document.querySelector('button[data-theme=paper]').click()`);
       await new Promise(r=>setTimeout(r,300));
       assert.equal(await js(`document.body.dataset.theme`),'paper');
-      assert.equal(await js(`getComputedStyle(document.getElementById('tab-connection')).backgroundColor`),'rgb(230, 224, 211)');
+      assert.equal(await js(`document.getElementById('tab-connection').getAttribute('aria-selected')`),'true');
       await fs.writeFile(path.join(output, 'paper.png'), (await win.webContents.capturePage()).toPNG());
       await js(`document.querySelector('#ollama-help details').open=true;document.getElementById('ollama-context').click()`);
       assert.equal(await js(`document.querySelector('#context-settings details').open`), true);

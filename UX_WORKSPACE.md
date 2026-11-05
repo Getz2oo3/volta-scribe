@@ -1,5 +1,11 @@
 # M6 UX/UI design workspace
 
+## Integration status — November 5, 2026
+
+The accepted redesign is integrated into the production application. The 0.5.3 Beta checkpoint brings the remaining recovery fixes, version labels and regression coverage back to `main`. **Use `main` in `E:\Projects\Simple RolePlay` for ongoing release development.** The `ux/m6-redesign` branch and this isolated worktree are retained for design history; they are no longer a separate authoritative application line.
+
+The setup and proposal notes below describe the original isolation workflow. They do not restrict owner-authorized release integration. Checkout-local profiles, test manuscripts, screenshots, installers and generated builds remain outside Git.
+
 Created November 1, 2026. Branch: `ux/m6-redesign`.
 
 This workspace starts from planning checkpoint `15b7fb2cf0620778ff6776320d5b2f47b26c764c`, following the M5 application checkpoint `f865e992486c9d66ca6f93424cecccca8968a11e`. Its setup does not implement the proposed redesign or draft persistence. Begin UX work only when the owner requests it.

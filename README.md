@@ -2,7 +2,7 @@
 
 A collaborative writing studio with local story storage, a continuity database, and replaceable AI connections.
 
-**0.5.0 Beta:** VoltaScribe is the product name; Simple RolePlay was the project name. This is the first public-build candidate, not final release code. The accepted Final Design Proposal 2.5 is now connected to the working editor. See [Beta integration and validation](docs/releases/VOLTASCRIBE_0_5_BETA.md).
+**0.5.3 Beta:** VoltaScribe is the product name; Simple RolePlay was the project name. This is the first public-build candidate, not final release code. The accepted Final Design Proposal 2.5 is now connected to the working editor. See [Beta integration and validation](docs/releases/VOLTASCRIBE_0_5_BETA.md).
 
 **Continuity fixes / 0.4.8:** The bundled LM Studio SDK can now reach its prompt-template/token-count APIs. Retrieval prioritizes explicit outcomes, corrections, relevant character sheets and recurring objects. Discovery retains work during unrelated edits, retries transient failures, and allows independent remote analysis during writing. Completion status no longer reverts to “AI writing.” SQLite revision history and Story Backups share compressed immutable records. See [Test #2 follow-up validation](docs/testing/LARGE_MANUSCRIPT_CONTINUITY_TESTS.md#test-2-follow-up-implementation--048) for evidence and remaining live-test limits. New backups require SRP 0.4.8 or later; older backups remain importable.
 
@@ -40,7 +40,7 @@ Keep credentials, runtime story databases, backups, and personal manuscripts out
 
 ## Run the desktop app
 
-Run `release/VoltaScribe-Beta-Setup-0.5.0.exe` to install for your Windows account, then open **VoltaScribe** from the desktop or Start menu. The installer bundles the required runtime. Fresh installations default to a `VoltaScribe` folder; upgrades retain the existing registered installation folder. This is an unsigned Beta build; code signing and automatic updates are not configured yet.
+Run `release/VoltaScribe-Beta-Setup-0.5.3.exe` to install for your Windows account, then open **VoltaScribe** from the desktop or Start menu. The installer bundles the required runtime. Fresh installations default to a `VoltaScribe` folder; upgrades retain the existing registered installation folder. This is an unsigned Beta build; code signing and automatic updates are not configured yet.
 
 For a local unpacked test, run `release/win-unpacked/VoltaScribe.exe`. Keep the whole `win-unpacked` folder together. Unpacked and installed builds share the same desktop data directory.
 

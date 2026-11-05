@@ -10,7 +10,7 @@ export interface DesktopBridge {
   saveFile(name: string, content: string): Promise<boolean>;
   openBackup(): Promise<string | null>;
   onEdit(handler: (action: 'undo' | 'redo') => boolean): void;
-  onClose(handler: () => Promise<{ ok: boolean; error?: string }>): void;
+  onClose(handler: (exportBackup: boolean) => Promise<{ ok: boolean; error?: string; canExport?: boolean }>): void;
 }
 declare global { interface Window { desktop?: DesktopBridge } }
 export async function saveDownload(content: string, filename: string, type = 'application/json') {

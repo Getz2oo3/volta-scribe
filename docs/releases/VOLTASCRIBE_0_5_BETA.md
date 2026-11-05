@@ -1,4 +1,16 @@
-# VoltaScribe 0.5.0 Beta
+# VoltaScribe 0.5 Beta
+
+## 0.5.3 recovery patch — November 5, 2026
+
+- A failed manuscript save offers **Export Backup and Quit**. It exports the latest open story, including notes and paragraph alternatives, without requiring the local storage service. Canceling or failing export keeps the editor open. Changes during export require another backup before exit. Older saved history is omitted; unfinished reference/memory forms remain in the local profile. The browser unload guard is bypassed only after the desktop save/export handshake succeeds.
+- Credential locks publish fully written owner information atomically. Abandoned legacy empty/malformed locks become recoverable after a 30-second initialization grace period; dead owners can be recovered immediately. Recovery preserves encrypted account files and respects live owners.
+- The Ollama integration test checks the selected tab rather than an obsolete palette value, allowing writing and Discovery checks to run.
+- Package, installer and visible application labels use **0.5.3 Beta**. The window title, badge and About label derive their version from package metadata.
+- Regression coverage includes lock contention/recovery and a real offscreen desktop exit test for return, canceled export, failed export, changes during export, and exporting the latest edits before a successful quit. Run `npm.cmd run test:recovery`.
+
+Artifact: `release/VoltaScribe-Beta-Setup-0.5.3.exe`. The installer remains unsigned. This patch does not alter installer identity, production data locations or the story-backup format. Actual clean-machine installation and upgrade are separate human smoke checks.
+
+## Original 0.5.0 integration
 
 November 4, 2026 · accepted Proposal 2.5 production integration
 

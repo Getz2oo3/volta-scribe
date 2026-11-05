@@ -1,8 +1,8 @@
 {
   "name": "voltascribe",
-  "version": "0.5.0",
+  "version": "0.5.3",
   "private": true,
-  "description": "VoltaScribe \u2014 a collaborative writing studio (Beta)",
+  "description": "VoltaScribe — a collaborative writing studio (Beta)",
   "author": "HyperDoughnut Labs",
   "main": "desktop-dist/main.cjs",
   "type": "module",
@@ -27,7 +27,8 @@
     "test:export": "npm run desktop:build && node scripts/check-export.ts",
     "probe": "node scripts/probe-provider.ts",
     "benchmark": "node scripts/benchmark-editor.ts",
-    "test:beta": "npm run desktop:build && node scripts/check-beta.ts"
+    "test:beta": "npm run desktop:build && node scripts/check-beta.ts",
+    "test:recovery": "npm run desktop:build && node scripts/check-recovery.ts"
   },
   "dependencies": {
     "@fontsource/libre-baskerville": "5.3.0",

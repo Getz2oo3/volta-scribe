@@ -48,14 +48,24 @@ async function bootService() {
     });
   });
 }
-async function closeFailed(message: string) {
-  clearTimeout(closeTimer); closing = false;
-  if (window && !window.isDestroyed()) await dialog.showMessageBox(window, { type: 'warning', title: 'Writing has not been saved', message, detail: 'The application will stay open. Save or export your work, then try closing again.', buttons: ['Return to writing'] });
+let closeRequestId = 0;
+async function closeFailed(message: string, canExport = false) {
+  clearTimeout(closeTimer);
+  // Keep duplicate close requests out while the recovery choice is open.
+  if (window && !window.isDestroyed()) {
+    const choice = await dialog.showMessageBox(window, { type: 'warning', title: 'Writing has not been saved', message,
+      detail: canExport ? 'Return to writing to retry saving, or export a backup of the latest open draft and quit. The backup includes story notes and paragraph alternatives; older saved history is not included. Unfinished reference and memory forms remain on this device.' : 'The application will stay open. Return to the editor to resolve this before closing.',
+      buttons: canExport ? ['Return to writing', 'Export Backup and Quit'] : ['Return to writing'], defaultId: 0, cancelId: 0 });
+    closing = false;
+    if (canExport && choice.response === 1) requestClose(true);
+  } else closing = false;
 }
-function requestClose() {
+function requestClose(exportBackup = false) {
   if (closing || !window) return; closing = true;
-  closeTimer = setTimeout(() => { void closeFailed('The editor did not finish saving.'); }, 25000);
-  window.webContents.send('studio:prepare-close');
+  const requestId = ++closeRequestId;
+  // The native export dialog can remain open as long as the user needs.
+  if (!exportBackup) closeTimer = setTimeout(() => { ++closeRequestId; void closeFailed('The editor did not finish saving.'); }, 25000);
+  window.webContents.send('studio:prepare-close', requestId, exportBackup);
 }
 async function run() {
   await app.whenReady(); await mkdir(dataRoot, { recursive: true });
@@ -108,13 +118,16 @@ async function run() {
     if (items.length) Menu.buildFromTemplate(items).popup({ window });
   });
   window.on('close', event => { if (!readyToClose) { event.preventDefault(); requestClose(); } });
+  // The renderer's browser reload guard still sees a dirty autosave after an
+  // emergency export. Only our completed save/export handshake may bypass it.
+  window.webContents.on('will-prevent-unload', event => { if (readyToClose) event.preventDefault(); });
   window.on('closed', () => { window = undefined; app.quit(); });
   window.webContents.on('render-process-gone', () => { closing = false; clearTimeout(closeTimer); readyToClose = true; dialog.showErrorBox('Editor stopped', `Restart ${displayName} to reopen the last saved version. Changes not yet saved may be unavailable.`); });
-  ipcMain.on('studio:close-result', (event, result) => {
-    if (!validSender(event) || !closing) return;
+  ipcMain.on('studio:close-result', (event, requestId, result) => {
+    if (!validSender(event) || !closing || requestId !== closeRequestId) return;
     clearTimeout(closeTimer);
     if (result?.ok === true) { readyToClose = true; window!.close(); }
-    else void closeFailed(typeof result?.error === 'string' ? result.error.slice(0, 500) : 'Finish or discard the open reference edits before closing.');
+    else void closeFailed(typeof result?.error === 'string' ? result.error.slice(0, 500) : 'Finish or discard the open reference edits before closing.', result?.canExport === true);
   });
   ipcMain.handle('studio:external', async (event, url) => { requireSender(event); if (typeof url !== 'string' || !externalLink(url)) throw new Error('Unsupported external link.'); await shell.openExternal(url); });
   ipcMain.handle('studio:app-info', event => { requireSender(event); return appInfo(); });

@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile, rename, open, unlink } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename, open, unlink, link, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -33,18 +33,7 @@ export class CredentialStore<T> {
     const operation = this.tail.catch(() => {}).then(async () => {
       await mkdir(this.directory, { recursive: true, mode: 0o700 });
       const lockPath = join(this.directory, 'session.lock');
-      let lock;
-      try { lock = await open(lockPath, 'wx', 0o600); }
-      catch (error: any) {
-        if (error.code !== 'EEXIST') throw error;
-        const owner = Number(await readFile(lockPath, 'utf8'));
-        if (Number.isSafeInteger(owner) && owner > 0) {
-          try { process.kill(owner, 0); }
-          catch (e: any) { if (e.code === 'ESRCH') { await unlink(lockPath); lock = await open(lockPath, 'wx', 0o600); } }
-        }
-        if (!lock) throw new Error('Another VoltaScribe process is updating the account. Try again shortly.');
-      }
-      await lock.writeFile(String(process.pid));
+      const release = await acquireAccountLock(lockPath);
       const path = join(this.directory, process.platform === 'win32' ? 'accounts.dpapi' : 'accounts.json');
       try {
         let state: T;
@@ -64,11 +53,64 @@ export class CredentialStore<T> {
             finally { await unlink(temp).catch(() => {}); }
           }
         }
-      } finally { await lock.close(); await unlink(lockPath).catch(() => {}); }
+      } finally { await release(); }
     });
     this.tail = operation;
     return operation;
   }
+}
+
+// Publish a fully written owner file atomically: a crash during initialization
+// must never leave an empty session.lock. Also accept locks from older builds.
+export async function acquireAccountLock(lockPath: string): Promise<() => Promise<void>> {
+  const candidate = `${lockPath}.${randomUUID()}.tmp`;
+  const identity = `${process.pid}\n${randomUUID()}`;
+  try {
+    await writeFile(candidate, identity, { mode: 0o600, flag: 'wx' });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await link(candidate, lockPath);
+        return async () => {
+          // Never remove a replacement lock belonging to a different transaction.
+          if (await readFile(lockPath, 'utf8').catch(() => '') === identity) await unlink(lockPath);
+        };
+      } catch (error: any) {
+        if (error.code !== 'EEXIST') throw error;
+        // Serialize cleanup across processes, including concurrent startup after a crash.
+        const cleanupPath = `${lockPath}.cleanup`;
+        let cleanup = false;
+        try {
+          try { await link(candidate, cleanupPath); cleanup = true; }
+          catch (e: any) {
+            if (e.code !== 'EEXIST') throw e;
+            if (await abandonedLock(cleanupPath)) await unlink(cleanupPath).catch(() => {});
+            continue;
+          }
+          if (!await abandonedLock(lockPath)) break;
+          await unlink(lockPath).catch((e: any) => { if (e.code !== 'ENOENT') throw e; });
+          // Claim while holding the cleanup lock so another reaper cannot delete our new lock.
+          await link(candidate, lockPath);
+          return async () => {
+            if (await readFile(lockPath, 'utf8').catch(() => '') === identity) await unlink(lockPath);
+          };
+        } finally { if (cleanup) await unlink(cleanupPath).catch(() => {}); }
+      }
+    }
+    throw new Error('Another VoltaScribe process is updating the account. Try again shortly.');
+  } finally { await unlink(candidate).catch(() => {}); }
+}
+
+async function abandonedLock(path: string) {
+  try {
+    const owner = Number((await readFile(path, 'utf8')).split('\n')[0]);
+    if (Number.isSafeInteger(owner) && owner > 0) {
+      try { process.kill(owner, 0); return false; }
+      catch (error: any) { return error.code === 'ESRCH'; }
+    }
+    // Old versions briefly created an empty file before writing the PID. Give a
+    // live initializer time to finish; malformed abandoned files recover on retry.
+    return Date.now() - (await stat(path)).mtimeMs > 30_000;
+  } catch (error: any) { if (error.code === 'ENOENT') return true; throw error; }
 }
 
 async function fileExists(path: string) {

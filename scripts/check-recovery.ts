@@ -1,0 +1,11 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+const root = process.cwd(), runner = join(root, '.local', 'recovery-runner');
+await mkdir(runner, { recursive: true });
+const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+await writeFile(join(runner, 'package.json'), JSON.stringify({ name: 'voltascribe-recovery-check', version, main: join(root, 'scripts', 'check-recovery.cjs') }));
+const main = await readFile(join(root, 'desktop-dist', 'main.cjs'), 'utf8');
+if (!main.includes('webPreferences: { preload:')) throw new Error('Update the offscreen recovery harness.');
+await writeFile(join(root, 'desktop-dist', 'beta-check.cjs'), main.replace('webPreferences: { preload:', 'webPreferences: { offscreen: true, preload:'));
+execFileSync(join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), [runner], { stdio: 'inherit', windowsHide: true });

@@ -1,3 +1,4 @@
+import { betaVersion } from './version.ts';
 import { EditorView } from 'prosemirror-view';
 import { keymap } from 'prosemirror-keymap';
 import { toggleMark, setBlockType } from 'prosemirror-commands';
@@ -18,7 +19,7 @@ import { editActions } from './providers/editing.ts';
 import { apiConnectionsMarkup } from './api-connections.ts';
 import { setupThinkingPane } from './thinking-pane.ts';
 import { Autosave, storyRequest } from './autosave.ts';
-import { setupLibrary, libraryMarkup } from './library.ts';
+import { setupLibrary, libraryMarkup, downloadStory } from './library.ts';
 import { validateStory } from './story.ts';
 import type { SavedStory, StorySnapshot } from './story.ts';
 import { searchPlugin, setupSearch, findMarkup } from './editor/search.ts';
@@ -58,7 +59,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <header class="topbar">
     <div class="brand"><span class="brand-mark" aria-hidden="true">${sharedNib}</span><span>VoltaScribe</span></div>
     <button id="open-library">Stories</button><span class="breadcrumb"><span>/</span> <span id="story-name">Untitled story</span></span>
-    <span class="beta-badge">0.5 Beta</span><div class="themes" aria-label="Appearance"><button data-theme="midnight" aria-pressed="true">Midnight</button><button data-theme="paper" aria-pressed="false">Paper</button></div>
+    <span class="beta-badge">${betaVersion}</span><div class="themes" aria-label="Appearance"><button data-theme="midnight" aria-pressed="true">Midnight</button><button data-theme="paper" aria-pressed="false">Paper</button></div>
     <button id="settings-open" aria-haspopup="dialog">Settings</button>
   </header>
   <div class="toolbar">
@@ -367,7 +368,7 @@ for (const [index, tab] of settingsTabs.entries()) {
     e.preventDefault(); selectSettings(settingsTabs[next].dataset.section as SettingsSection); settingsTabs[next].focus();
   };
 }
-const studioWindowTitle = 'VoltaScribe 0.5 Beta';
+const studioWindowTitle = `VoltaScribe ${betaVersion}`;
 function updateStoryTitle() {
   const title=el<HTMLInputElement>('title').value.trim() || 'Untitled story';
   el('story-name').textContent=title;
@@ -913,14 +914,26 @@ if (window.desktop) {
     if (!link) return; event.preventDefault();
     void window.desktop!.openExternal(link.href).catch(() => { el('activity').textContent = 'That link could not be opened in your browser.'; });
   });
-  window.desktop.onClose(async () => {
+  window.desktop.onClose(async exportBackup => {
     if (loadingStory) return { ok: false, error: 'The story is still opening. Try closing again in a moment.' };
     if (!references.preserve()) return { ok: false, error: 'Reference draft storage failed. Retry before closing.' };
     if (!memory.preserve()) return {ok:false,error:'Memory draft storage failed. Retry before closing.'};
     if (pinnedNotes.hasUnsaved()) return { ok: false, error: 'Pin or discard your note before closing.' };
     el('app').inert = true;
-    try { discovery?.stop(); if (current) stopWriting('Saving before closing…'); await saving!.flush(); return { ok: true }; }
-    catch { return { ok: false, error: 'Saving failed. Your writing is still here. Retry saving or export your open draft from Stories.' }; }
+    try {
+      discovery?.stop(); if (current) stopWriting('Saving before closing…');
+      if (exportBackup) {
+        const snapshot = snapshotStory();
+        const signature = JSON.stringify(snapshot);
+        const exported = await downloadStory({ format: 'simple-roleplay-story', version: 1, snapshot, history: [] }, snapshot.title);
+        if (!exported) return { ok: false, error: 'Export canceled. Your writing is still open.', canExport: true };
+        // An export is not permission to discard subsequent edits or background changes.
+        if (signature !== JSON.stringify(snapshotStory()) || !references.preserve() || !memory.preserve() || pinnedNotes.hasUnsaved())
+          return { ok: false, error: 'Your draft changed during export. Return to writing or export the latest version before quitting.', canExport: true };
+      } else await saving!.flush();
+      return { ok: true };
+    }
+    catch { return { ok: false, error: exportBackup ? 'Backup export failed. Your writing is still open. Choose another destination or return to writing.' : 'Saving failed. Your writing is still here. Retry saving or export a backup and quit.', canExport: true }; }
     finally { el('app').inert = false; }
   });
 }
