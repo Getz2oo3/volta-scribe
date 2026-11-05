@@ -79,9 +79,11 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       </section>
       ${findMarkup}
       <article class="manuscript">
+        <div id="editor"><div class="manuscript-heading">
         <div class="scene-heading"><label for="title" class="eyebrow">Story Title</label><span id="scene-count">0 scene words</span></div>
         <input id="title" aria-label="Story title" placeholder="Untitled story" maxlength="120">
-        <div class="section-location">Current Section · <span id="current-section">Opening Scene</span></div><div id="editor"></div>
+        <div class="section-location">Current Section · <span id="current-section">Opening Scene</span></div>
+        </div><div id="prose"></div></div>
         <details id="thinking-details" hidden><summary>Show thinking details</summary><div id="thinking-scroll" role="region" aria-label="Thinking output" tabindex="0"><span id="thinking-kind" class="small"></span><pre id="thinking-text"></pre></div></details>
         <div class="writing-controls"><span id="activity" role="status">A place to begin.</span><div><button id="stop" hidden>Stop writing</button><button id="continue" class="primary">Continue <span aria-hidden="true">↗</span></button></div></div>
         <div class="handoff-controls"><div class="mode-switch" role="group" aria-label="Continuation behavior"><button id="automatic-mode" aria-pressed="true">Automatic</button><button id="manual-mode" aria-pressed="false">Manual</button></div><button id="pause-auto">Pause auto</button><button id="selected-paragraph" aria-haspopup="dialog">Paragraph Actions</button><button id="ai-controls" aria-haspopup="dialog">AI Writing</button></div>
@@ -184,7 +186,7 @@ const shortcuts = keymap({
   'Mod-Enter': () => { void continueWriting(); return true; },
 });
 let manuscript = new StudioDocument([''], [shortcuts, searchPlugin, xrayPlugin]);
-const view = new EditorView(el('editor'), {
+const view = new EditorView(el('prose'), {
   state: manuscript.state,
   dispatchTransaction: tr => manuscript.dispatch(tr),
   handleClick: (_view, _pos, event) => xray.click(event.target),
@@ -365,7 +367,14 @@ for (const [index, tab] of settingsTabs.entries()) {
     e.preventDefault(); selectSettings(settingsTabs[next].dataset.section as SettingsSection); settingsTabs[next].focus();
   };
 }
-el('title').oninput = () => { markChanged(); el('story-name').textContent = el<HTMLInputElement>('title').value.trim() || 'Untitled story'; };
+const studioWindowTitle = 'VoltaScribe 0.5 Beta';
+function updateStoryTitle() {
+  const title=el<HTMLInputElement>('title').value.trim() || 'Untitled story';
+  el('story-name').textContent=title;
+  document.title=`${studioWindowTitle} - ${title}`;
+}
+el('title').oninput = () => { markChanged(); updateStoryTitle(); };
+updateStoryTitle();
 el('story-notes').oninput = () => { markChanged(); };
 for (const id of ['writing-style', 'writing-boundaries', 'writing-direction']) {
   el(id).addEventListener('input', () => { markChanged(); });
@@ -418,8 +427,8 @@ function resetStory() {
   updateCollaboration();
   writingControls.newStory();
   references.load([]); memory?.load(); pinnedNotes.refresh(); discovery?.load(); search.close(); xray.reset();
-  el('story-name').textContent = 'Untitled story'; el('word-count').textContent = '0 words'; el('selection-count').textContent = '';
-  loadingStory = false; dirty = false; updateOutline(); view.focus();
+  updateStoryTitle(); el('word-count').textContent = '0 words'; el('selection-count').textContent = '';
+  loadingStory = false; dirty = false; updateOutline(); view.focus(); el('editor').scrollTop=0;
 }
 const manuscriptExport = setupManuscriptExport(() => ({ title: el<HTMLInputElement>('title').value.trim(), doc: manuscript.state.doc.toJSON() }));
 el('export').onclick = () => manuscriptExport.open();
@@ -842,7 +851,7 @@ function openSavedStory(story: SavedStory) {
   if (el<HTMLDialogElement>('references').open) el<HTMLDialogElement>('references').close();
   manuscript = StudioDocument.load(s.editor, [shortcuts, searchPlugin, xrayPlugin]); bindDocument(); view.updateState(manuscript.state);
   generations = (s.generations ?? []).map(g => ({ ...g, status: g.status === 'running' ? 'interrupted' : g.status }));
-  el<HTMLInputElement>('title').value = s.title; el('story-name').textContent = s.title || 'Untitled story'; el<HTMLTextAreaElement>('story-notes').value = s.notes;
+  el<HTMLInputElement>('title').value = s.title; updateStoryTitle(); el<HTMLTextAreaElement>('story-notes').value = s.notes;
   el<HTMLSelectElement>('collaboration-mode').value = s.collaboration.mode; el<HTMLInputElement>('human-characters').value = s.collaboration.humanCharacters; el<HTMLInputElement>('ai-characters').value = s.collaboration.aiCharacters; updateCollaboration();
   writingControls.load(s.length, s.writing, s.direction); references.load(s.references); memory.load(s.memory); pinnedNotes.refresh(); discovery?.load(s.discoveryScans); applyAppearance(s.appearance); xray.reset();
   handoff.newStory(); handoff.mode = s.mode; handoff.paused = s.paused; updateHandoffControls();

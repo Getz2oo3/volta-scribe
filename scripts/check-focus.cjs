@@ -7,6 +7,10 @@ module.exports = async ({win,js,click,capture}) => {
     await js(`(()=>{const data=new DataTransfer();data.setData('text/plain',${JSON.stringify(text)});document.querySelector('.ProseMirror').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));})()`);
   };
   await replace(Array.from({length:100},(_,i)=>`Passage ${i+1}. Mara set the blue key beside the window. Elias waited by the door, listening to the rain. The lamp cast a warm circle across the table.`).join('\n\n'));
+  await js(`document.getElementById('editor').scrollTop=700`);
+  assert.ok(await js(`(()=>{const e=document.getElementById('editor').getBoundingClientRect(),h=document.querySelector('.manuscript-heading').getBoundingClientRect(),m=document.querySelector('.manuscript').getBoundingClientRect();return h.bottom<e.top&&e.top-m.top<40})()`),'Title must scroll away without reserving a fixed block above the editor');
+  assert.equal(await js(`document.querySelector('.ProseMirror #title')`),null,'Story metadata stays outside editable prose');
+  await capture('manuscript-title-scrolled');
   await click('nav-toggle');await click('notes-toggle');await click('format-toggle');await click('find-open');
   const prepare = async () => {
     const point=await js(`(()=>{document.querySelector('.ProseMirror').focus();const e=document.getElementById('editor');e.scrollTop=1200;const b=e.getBoundingClientRect(),t=document.querySelector('.ProseMirror').getBoundingClientRect();return {x:Math.round(Math.max(b.left+35,t.left+5)),y:Math.round(b.top+16)}})()`);
