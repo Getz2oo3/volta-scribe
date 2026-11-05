@@ -23,7 +23,7 @@ export interface StorySnapshot {
   generations?: GenerationRecord[];
   discoveryScans?: DiscoveryScan[];
   memory?: MemoryRecord[];
-  appearance: { theme: 'midnight' | 'paper'; size: number; leading: number; margin: number; paragraph: number; font: 'literary' | 'georgia'; typewriter: boolean };
+  appearance: { theme: 'midnight' | 'paper'; size: number; leading: number; margin: number; paragraph: number; font: 'literary' | 'georgia'; typewriter: boolean; width?: 'comfortable' | 'wide' | 'full'; authorship?: boolean };
 }
 export interface SavedStory { id: string; revision: number; updated: number; snapshot: StorySnapshot }
 export interface StorySummary { id: string; title: string; revision: number; updated: number; words: number }
@@ -116,5 +116,7 @@ export function validateStory(v: any): StorySnapshot {
   const discoveryScans = (v.discoveryScans ?? []).map((s: any): DiscoveryScan => { if (!object(s) || typeof s.hash !== 'string' || !/^[a-f0-9]{64}$/.test(s.hash)) throw new Error('Invalid discovery scan.'); const key = text(s.key, 150); if (scans.has(key)) throw new Error('Duplicate discovery scan.'); scans.add(key); if(s.rejected!==undefined&&(!Number.isInteger(s.rejected)||s.rejected<0||s.rejected>24))throw new Error('Invalid discarded-item count.'); return { key, hash: s.hash, ...(s.rejected?{rejected:s.rejected}:{}), ...(s.failure?{failure:readDiscoveryFailure(s.failure)}:{}) }; });
   return { format: 1, title: text(v.title, 120), editor, notes: text(v.notes, 4000), collaboration: readCollaboration(v.collaboration),
     writing: readWriting(v.writing), length: v.length, direction: text(v.direction, 1000), mode: v.mode, paused: v.paused === true, references, generations, discoveryScans, memory: validateMemory(v.memory,anchorIds),
-    appearance: { theme: a.theme, size: number(a.size, 16, 26), leading: number(a.leading, 1.5, 2.2), margin: number(a.margin, 24, 96), paragraph: number(a.paragraph, .4, 2), font: a.font, typewriter: a.typewriter === true } };
+    appearance: { theme: a.theme, size: number(a.size, 16, 26), leading: number(a.leading, 1.5, 2.2), margin: number(a.margin, 24, 96), paragraph: number(a.paragraph, .4, 2), font: a.font, typewriter: a.typewriter === true,
+      ...(a.width !== undefined ? { width: ['comfortable','wide','full'].includes(a.width) ? a.width : 'comfortable' } : {}),
+      ...(typeof a.authorship === 'boolean' ? { authorship:a.authorship } : {}) } };
 }

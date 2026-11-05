@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict');
+module.exports=async({win,js,click,capture})=>{
+  const text=await js(`document.querySelector('.ProseMirror').textContent`);
+  const change=(id,value)=>js(`(()=>{const e=document.getElementById(${JSON.stringify(id)});if(e.type==='checkbox')e.checked=${JSON.stringify(value)};else e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  await click('focus');win.setSize(1920,1080);
+  const width=()=>js(`document.querySelector('.ProseMirror').getBoundingClientRect().width`);
+  await change('reading-reading-width','comfortable');const comfortable=await width();
+  await change('reading-reading-width','wide');const wide=await width();assert.ok(wide>comfortable+100);
+  await change('reading-reading-width','full');assert.ok(await width()>wide+100);
+  await change('reading-reading-width','comfortable');await change('reading-text-size','22');await change('reading-leading','1.9');await change('reading-paragraph-spacing','1.4');
+  assert.equal(await js(`getComputedStyle(document.querySelector('.ProseMirror')).fontSize`),'22px');
+  assert.equal(await js(`document.getElementById('text-size').value`),'22');
+  assert.equal(await js(`document.getElementById('paragraph-spacing').value`),'1.4');
+  await change('reading-authorship',false);assert.equal(await js(`getComputedStyle(document.querySelector('.passage'),'::before').display`),'none');
+  await change('authorship',true);assert.equal(await js(`document.getElementById('reading-authorship').checked`),true);
+  await change('prose-font','georgia');assert.equal(await js(`document.getElementById('reading-prose-font').value`),'georgia');
+  assert.equal(await js(`document.querySelector('.ProseMirror').textContent`),text,'Display controls must not rewrite prose');
+  await capture('focus-reading-controls');
+  await change('text-size','20');await change('leading','1.85');await change('paragraph-spacing','1.05');await change('prose-font','literary');
+  win.setSize(800,600);await capture('focus-reading-controls-small');
+  assert.ok(await js(`document.getElementById('editor').clientHeight>200&&document.documentElement.scrollWidth<=innerWidth&&document.getElementById('formatting').scrollWidth<=document.getElementById('formatting').clientWidth`));
+  await change('reading-text-size','16');assert.equal(await js(`getComputedStyle(document.querySelector('.ProseMirror')).fontSize`),'16px');await change('reading-text-size','20');
+  await click('focus-exit');win.setSize(1280,900);
+  console.log('Reading controls: width presets, live typography, authorship visibility, bidirectional Appearance sync and unchanged prose passed.');
+};

@@ -123,8 +123,7 @@ footer { display:flex; justify-content:space-between; gap:20px; padding:16px 34p
 .format-actions { display:flex; gap:2px; }
 .focus-mode .workspace { grid-template-columns:minmax(0,1fr)!important; }
 .focus-mode main { grid-column:1!important; }
-.focus-mode .workspace>aside,.focus-mode #formatting { display:none!important; }
-.focus-mode .ai-writing::before { opacity:0; }
+.focus-mode .workspace>aside { display:none!important; }
 @media(max-width:1000px) { .breadcrumb { display:none; } body.nav-open .workspace,body.notes-open .workspace,body.nav-open.notes-open .workspace { grid-template-columns:minmax(0,1fr); } body.nav-open main { grid-column:1; } #navigator,#notes { position:absolute; top:0; bottom:0; width:min(320px,100%); z-index:2; box-shadow:0 8px 24px #0003; } #navigator { left:0; } #notes { right:0; } }
 @media(max-width:720px) { .topbar { min-height:54px; padding:8px 18px; gap:10px; } .brand { font-size:12px; } .brand-mark { display:none; } .themes button { padding:5px 8px; } .toolbar { padding:6px 12px; font-size:12px; } .panel-foot { margin-top:15px; } .manuscript { padding:16px 28px 10px; } #title { font-size:30px; margin-bottom:12px; } .ProseMirror { font-size:max(18px,var(--prose-size)); } .writing-controls { align-items:center; } .writing-controls>div { gap:2px; } footer { padding:8px 18px; gap:8px; flex-wrap:wrap; } .handoff-hint { text-align:left; } }
 @media(max-height:620px) { .topbar { min-height:44px; padding-block:4px; } .toolbar { padding-block:4px; } .manuscript { padding-top:10px; padding-bottom:8px; } .scene-heading { display:none; } #title { font-size:24px; margin-bottom:10px; } .handoff-hint { display:none; } footer { padding-block:6px; } .writing-controls { padding-top:6px; } }
@@ -175,7 +174,7 @@ button.inline-link { display:inline; padding:0; min-height:0; color:var(--gold);
 .passage:hover .passage-action,.passage-action:focus-visible { opacity:1; }
 .passage-revised { display:block; font:10px/1.7 Manrope,sans-serif; color:var(--muted); margin-top:4px; user-select:none; }
 .ProseMirror .empty-passage:only-child p::before { content:'Begin anywhere…'; color:var(--muted); font-style:italic; pointer-events:none; position:absolute; }
-.focus-mode .passage::before,.focus-mode .passage-revised { opacity:0; }
+.focus-mode .passage-revised { opacity:0; }
 .handoff-controls #selected-paragraph { margin-left:auto; }
 #thinking-details { border-top:1px solid var(--line); font:12px/1.6 Manrope,sans-serif; color:var(--muted); padding:6px 0; }
 #thinking-details summary { cursor:pointer; color:var(--teal); min-height:24px; }

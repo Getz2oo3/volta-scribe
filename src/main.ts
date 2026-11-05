@@ -73,12 +73,12 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <div class="panel-foot"><button id="export">Export Manuscript…</button></div>
     </aside>
     <main>
+      <div class="focus-bar"><span>Focus</span><div><button id="focus-format" aria-expanded="false" aria-controls="formatting">Aa Formatting</button><button id="focus-exit" title="Exit Focus (Ctrl+Shift+F)">Exit Focus <span aria-hidden="true">×</span></button></div></div>
       <section id="formatting" hidden aria-label="Writing tools">
         <div class="format-actions"><button data-mark="strong" aria-label="Bold"><b>B</b></button><button data-mark="em" aria-label="Italic"><i>I</i></button><button data-mark="underline" aria-label="Underline"><u>U</u></button><button data-mark="strike" aria-label="Strikethrough"><s>S</s></button><button id="undo">Undo</button><button id="redo">Redo</button><select id="block-style" aria-label="Paragraph style"><option value="paragraph">Paragraph</option><option value="heading">Scene Heading</option><option value="chapter">Chapter Heading</option></select><button id="find-open">Find & Replace</button><button id="annotate">Annotate passage</button></div>
       </section>
       ${findMarkup}
       <article class="manuscript">
-        <div class="focus-bar"><span>Focus</span><button id="focus-exit" title="Exit Focus (Ctrl+Shift+F)">Exit Focus <span aria-hidden="true">×</span></button></div>
         <div class="scene-heading"><label for="title" class="eyebrow">Story Title</label><span id="scene-count">0 scene words</span></div>
         <input id="title" aria-label="Story title" placeholder="Untitled story" maxlength="120">
         <div class="section-location">Current Section · <span id="current-section">Opening Scene</span></div><div id="editor"></div>
@@ -140,6 +140,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <button id="connect">Find available models</button><label for="model">Model</label><select id="model"><option value="">Choose a model</option></select><div id="thinking-control" hidden><label for="thinking">Thinking</label><select id="thinking"><option value="default">Model default</option></select></div><p id="connection-status" role="status"></p>
       </section>
       <section id="settings-appearance" class="appearance" role="tabpanel" aria-labelledby="tab-appearance" hidden>
+        <label for="reading-width">Reading width</label><select id="reading-width"><option value="comfortable">Comfortable</option><option value="wide">Wide</option><option value="full">Full Width</option></select>
+        <label class="check-label"><input id="authorship" type="checkbox" checked> Show authorship markers · gold: you, blue: AI</label>
         <span class="eyebrow">Room to write</span><p>The manuscript fills the available space. Adjust its breathing room here.</p>
         <label for="text-size">Text size <output id="text-size-value" for="text-size">20 px</output></label><input id="text-size" type="range" min="16" max="26" value="20">
         <label for="leading">Line spacing <output id="leading-value" for="leading">1.85</output></label><input id="leading" type="range" min="1.5" max="2.2" step="0.05" value="1.85">
@@ -288,16 +290,22 @@ function panel(id: 'notes' | 'navigator', open: boolean) {
 }
 function setFocus(on: boolean) {
   if (document.body.classList.contains('focus-mode') === on) return;
+  preserveReadingPosition(() => {
+    document.body.classList.toggle('focus-mode', on);
+    el('focus').setAttribute('aria-pressed', String(on));
+    el('focus').textContent = on ? 'Exit Focus' : 'Focus';
+    view.focus();
+  });
+}
+function preserveReadingPosition(change: () => void) {
   // Keep the same prose at the top of the viewport even when hiding panels
   // changes line wrapping. Neither the document nor its selection is replaced.
   const editor = el('editor'), rect = editor.getBoundingClientRect(), top = editor.scrollTop;
-  const point = document.caretRangeFromPoint(rect.left + 35, rect.top + 16);
+  const textRect = view.dom.getBoundingClientRect();
+  const point = document.caretRangeFromPoint(Math.max(rect.left + 35, textRect.left + 5), rect.top + 16);
   const anchor = point && view.dom.contains(point.startContainer) ? point : null;
   const offset = anchor ? anchor.getBoundingClientRect().top - rect.top : 0;
-  document.body.classList.toggle('focus-mode', on);
-  el('focus').setAttribute('aria-pressed', String(on));
-  el('focus').textContent = on ? 'Exit Focus' : 'Focus';
-  view.focus();
+  change();
   editor.scrollTop = top;
   if (top > 0 && anchor) editor.scrollTop += anchor.getBoundingClientRect().top - editor.getBoundingClientRect().top - offset;
 }
@@ -306,7 +314,10 @@ for (const [button, id] of [['nav-toggle', 'navigator'], ['notes-toggle', 'notes
 el('nav-close').onclick = () => panel('navigator', false);
 el('notes-close').onclick = () => panel('notes', false);
 el('focus').onclick = () => setFocus(!document.body.classList.contains('focus-mode'));
-el('format-toggle').onclick = () => { el('formatting').hidden = !el('formatting').hidden; el('format-toggle').setAttribute('aria-expanded', String(!el('formatting').hidden)); };
+el('format-toggle').onclick = el('focus-format').onclick = () => preserveReadingPosition(() => {
+  el('formatting').hidden = !el('formatting').hidden;
+  for (const id of ['format-toggle','focus-format']) el(id).setAttribute('aria-expanded', String(!el('formatting').hidden));
+});
 type SettingsSection = 'collaboration' | 'writing' | 'connection' | 'appearance' | 'discovery';
 const settingsDialog = el<HTMLDialogElement>('settings');
 el('tab-writing').after(el('tab-discovery'));
@@ -372,14 +383,6 @@ function updateCollaboration() {
 el('collaboration-mode').onchange = () => { markChanged(); updateCollaboration(); };
 el('human-characters').oninput = el('ai-characters').oninput = () => { markChanged(); updateCollaboration(); };
 updateCollaboration();
-for (const [id, property, unit] of [['text-size', '--prose-size', 'px'], ['leading', '--leading', ''], ['page-margin', '--page-margin', 'px']]) {
-  el<HTMLInputElement>(id).oninput = e => {
-    const value = (e.target as HTMLInputElement).value;
-    document.body.style.setProperty(property, value + unit);
-    el<HTMLOutputElement>(`${id}-value`).value = value + (unit ? ` ${unit}` : '');
-    markChanged();
-  };
-}
 document.querySelectorAll<HTMLButtonElement>('button[data-theme]').forEach(button => button.onclick = () => {
   document.body.dataset.theme = button.dataset.theme;
   document.querySelectorAll('button[data-theme]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
@@ -695,7 +698,7 @@ discovery = setupDiscovery({ document: () => manuscript, records: () => referenc
   binding: () => { connection.requireReady(); const model = el<HTMLSelectElement>('model'), provider = el<HTMLSelectElement>('provider'); if (!model.value) throw new Error('Choose a writing model in AI Connection first.'); const account = provider.value === 'api' ? el<HTMLSelectElement>('api-profile').selectedOptions[0]?.text : provider.value === 'chatgpt' ? el<HTMLSelectElement>('chatgpt-account').selectedOptions[0]?.text : ''; return { model: model.value, label: [provider.selectedOptions[0].text, account, model.selectedOptions[0]?.text || model.value].filter(Boolean).join(' · ').slice(0,400), headers: connection.headers(), capacity:contextControls.config().capacity, reserve:contextControls.config().reserve }; },
 });
 const xrayButton = document.createElement('button'); xrayButton.id = 'xray-toggle'; xrayButton.textContent = 'X-Ray'; xrayButton.setAttribute('aria-pressed', 'false'); xrayButton.onclick = () => xray.toggle(); el('focus').before(xrayButton);
-const linkButton = document.createElement('button'); linkButton.textContent = 'Link selection'; linkButton.onmousedown = e => e.preventDefault(); linkButton.onclick = () => xray.open(); el('annotate').after(linkButton);
+const linkButton = document.createElement('button'); linkButton.textContent = 'Link selection'; linkButton.onmousedown = e => e.preventDefault(); linkButton.onclick = () => { setFocus(false); xray.open(); }; el('annotate').after(linkButton);
 const instructionButton = document.createElement('button'); instructionButton.textContent = 'Writing Directions'; instructionButton.onclick = () => references.open('instruction'); linkButton.after(instructionButton);
 const historyButton = document.createElement('button'); historyButton.textContent = 'AI Activity'; historyButton.onclick = () => showGenerationHistory();
 function showGenerationHistory(id?: string) {
@@ -751,7 +754,7 @@ function startRecord(action: string, passageInstructions: string, edit?: Passage
       passageInstructions, edit: edit ? { action: edit.action, scope: edit.scope, instruction: edit.instruction } : undefined }, null, 2) };
   generations.push(record); markChanged(); return record;
 }
-el('find-open').onclick = () => el('find-panel').hidden ? search.open() : search.close();
+el('find-open').onclick = () => { if(el('find-panel').hidden) { setFocus(false); search.open(); } else search.close(); };
 el('references-open').onclick = el('reference-workspace-open').onclick = () => references.open();
 el('annotate').onclick = () => references.open('annotation');
 el('add-bookmark').onclick = () => references.open('bookmark');
@@ -810,6 +813,18 @@ function applyAppearance(a: StorySnapshot['appearance']) {
   el<HTMLSelectElement>('prose-font').value = a.font; document.body.style.setProperty('--prose-font', a.font === 'georgia' ? 'Georgia, serif' : '"Libre Baskerville", Baskerville, Georgia, serif');
   el<HTMLInputElement>('typewriter').checked = a.typewriter;
   document.body.classList.toggle('typewriter-mode', a.typewriter);
+  el<HTMLSelectElement>('reading-width').value = a.width ?? 'comfortable';
+  document.body.dataset.readingWidth = a.width ?? 'comfortable';
+  el<HTMLInputElement>('authorship').checked = a.authorship !== false;
+  document.body.classList.toggle('hide-authorship', a.authorship === false);
+  syncReadingControls();
+}
+function snapshotAppearance(): StorySnapshot['appearance'] {
+  return {
+    theme: document.body.dataset.theme === 'paper' ? 'paper' : 'midnight', size: Number(el<HTMLInputElement>('text-size').value), leading: Number(el<HTMLInputElement>('leading').value), margin: Number(el<HTMLInputElement>('page-margin').value),
+    paragraph: Number(el<HTMLInputElement>('paragraph-spacing').value), font: el<HTMLSelectElement>('prose-font').value as 'literary' | 'georgia', typewriter: el<HTMLInputElement>('typewriter').checked,
+    width: el<HTMLSelectElement>('reading-width').value as 'comfortable' | 'wide' | 'full', authorship: el<HTMLInputElement>('authorship').checked,
+  };
 }
 function snapshotStory(): StorySnapshot {
   const settings = writingControls.snapshot();
@@ -818,10 +833,7 @@ function snapshotStory(): StorySnapshot {
   return { format: 1, title: el<HTMLInputElement>('title').value, editor: manuscript.serialize([...records.flatMap(r => [r.anchorId, r.discovery?.sourceAnchorId].filter((id): id is string => !!id)),...memories.map(m=>m.sourceAnchorId).filter(Boolean)]), notes: el<HTMLTextAreaElement>('story-notes').value,
     collaboration: { mode: el<HTMLSelectElement>('collaboration-mode').value as 'roleplay' | 'co-writing', humanCharacters: el<HTMLInputElement>('human-characters').value, aiCharacters: el<HTMLInputElement>('ai-characters').value },
     writing: settings.writing, length: el<HTMLSelectElement>('length').value as StorySnapshot['length'], direction: settings.direction,
-    mode: handoff.mode, paused: handoff.paused, references: records, generations: structuredClone(generations), discoveryScans: discovery?.snapshot() ?? [], memory:memories, appearance: {
-      theme: document.body.dataset.theme === 'paper' ? 'paper' : 'midnight', size: Number(el<HTMLInputElement>('text-size').value), leading: Number(el<HTMLInputElement>('leading').value), margin: Number(el<HTMLInputElement>('page-margin').value),
-      paragraph: Number(el<HTMLInputElement>('paragraph-spacing').value), font: el<HTMLSelectElement>('prose-font').value as 'literary' | 'georgia', typewriter: el<HTMLInputElement>('typewriter').checked,
-    } };
+    mode: handoff.mode, paused: handoff.paused, references: records, generations: structuredClone(generations), discoveryScans: discovery?.snapshot() ?? [], memory:memories, appearance: snapshotAppearance() };
 }
 function openSavedStory(story: SavedStory) {
   const s = validateStory(story.snapshot);
@@ -848,7 +860,25 @@ const library = setupLibrary({ current: () => ({ id: saving!.id, revision: savin
   deleted: id => { if (saving!.id === id) { resetStory(); try { localStorage.removeItem('srp.last-story.v1'); } catch { /* Optional preference. */ } el('activity').textContent = 'Story deleted. Start writing whenever you’re ready.'; } } });
 el('open-library').onclick = () => library.open();
 el('save-retry').onclick = () => void saving!.retry().catch(() => {});
-for (const id of ['prose-font', 'paragraph-spacing', 'typewriter']) el(id).addEventListener('input', () => { applyAppearance(snapshotStory().appearance); markChanged(); });
+// The compact panel shares the Appearance controls' values and event handlers.
+// It changes only display preferences, never document formatting or AI context.
+const readingIds = ['reading-width','prose-font','text-size','leading','paragraph-spacing','authorship'];
+const readingPanel = document.createElement('div'); readingPanel.className='reading-controls';
+for (const id of readingIds) {
+  const source=el<HTMLInputElement|HTMLSelectElement>(id);
+  const field=document.createElement('label');field.htmlFor=`reading-${id}`;
+  const caption=document.createElement('span');caption.textContent=document.querySelector(`label[for="${id}"]`)?.childNodes[0]?.textContent?.trim() || 'Authorship markers · gold: you, blue: AI';
+  const output=document.createElement('output');output.id=`reading-${id}-value`;
+  const control=source.cloneNode(true) as HTMLInputElement|HTMLSelectElement;control.id=`reading-${id}`;
+  control.addEventListener('input',()=>{source.value=control.value;if(source instanceof HTMLInputElement&&control instanceof HTMLInputElement)source.checked=control.checked;source.dispatchEvent(new Event('input',{bubbles:true}));});
+  field.append(caption,output,control);if(id==='authorship')field.className='reading-check';readingPanel.append(field);
+}
+el('formatting').append(readingPanel);
+function syncReadingControls() {
+  for(const id of readingIds){const source=el<HTMLInputElement|HTMLSelectElement>(id),control=el<HTMLInputElement|HTMLSelectElement>(`reading-${id}`);control.value=source.value;if(source instanceof HTMLInputElement&&control instanceof HTMLInputElement)control.checked=source.checked;el(`reading-${id}-value`).textContent=document.getElementById(`${id}-value`)?.textContent??'';}
+}
+syncReadingControls();
+for (const id of [...readingIds,'page-margin','typewriter']) el(id).addEventListener('input', () => { preserveReadingPosition(()=>applyAppearance(snapshotAppearance())); markChanged(); });
 for (const id of ['length', 'writing-initiative', 'writing-pacing', 'writing-creativity', 'writing-romance', 'writing-violence', 'writing-reset']) el(id).addEventListener(id === 'writing-reset' ? 'click' : 'change', markChanged);
 document.addEventListener('visibilitychange', () => { if (document.hidden) void saving!.flush().catch(() => {}); });
 async function reopenLastStory() {
