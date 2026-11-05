@@ -69,6 +69,7 @@ test('SQLite saves and reopens rich manuscripts, alternatives, references and pr
   const dir = await mkdtemp(join(tmpdir(), 'srp-story-')); const file = join(dir, 'stories.sqlite');
   t.after(() => rm(dir, { recursive: true, force: true }));
   const s = sample(); const doc = StudioDocument.load(s.editor); const id = doc.state.doc.firstChild!.attrs.passageId;
+  s.appearance.width = 'wide'; s.appearance.authorship = false;
   doc.dispatch(doc.state.tr.addMark(1, 6, schema.marks.em.create()));
   const original = doc.snapshot(id)!; doc.revise(original, 'A welcoming café.', 'Polish');
   s.editor = doc.serialize(); s.references.push({ id: 'note', name: 'Café', kind: 'location', text: 'The meeting place.', passageId: id, quote: 'A welcoming café.' });

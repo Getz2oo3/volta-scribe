@@ -64,8 +64,16 @@ Validation: the connected Beta runner now includes `scripts/check-layout.cjs`. I
 
 ## Manuscript-first Focus Mode
 
-Focus now removes the space occupied by the app header, navigation, title/current-section metadata, side panels, formatting/search, reasoning output and secondary writing controls. Authorship markers, revision badges and paragraph/selection tools are hidden. Prose typography and the document remain unchanged. A small Exit Focus control remains at the top; the existing activity, Continue and Stop controls remain below the manuscript. Save status and Retry Save remain accessible, including failures.
+Focus removes the space occupied by the app header, navigation, title/current-section metadata, side panels, search, reasoning output and secondary writing controls. A small Exit Focus control and Aa Formatting remain at the top; the existing activity, Continue and Stop controls remain below the manuscript. Save status and Retry Save remain accessible, including failures. Authorship markers and their hover actions remain available; revision badges and automatic selection tools stay hidden.
 
 Exit Focus or Ctrl+Shift+F restores the previous panel layout. Escape retains its existing priority: dismiss an open dialog, otherwise stop an active generation, otherwise exit Focus. Ctrl+F leaves Focus and reveals Find & Replace. Switching modes retains the editor selection and anchors the visible text when panels change line wrapping. Automatic handoff and collaboration settings are not changed.
 
 Validation: `scripts/check-focus.cjs` runs within the isolated connected Beta checks, using a synthetic 100-paragraph manuscript. Checks cover expanded editing height, retained caret and reading position on entry/exit, restored panels, visible exit/Continue/Stop/save-retry controls, keyboard exits/search, Midnight/Paper and an 800×600 window. Screenshots are under `.local/beta-evidence/focus-*`. The rest of the Beta layout and durable-draft/restart checks also passed. No live model requests or production story changes were made.
+
+## Reading layout and formatting in Focus
+
+The manuscript defaults to a centered Comfortable reading column (76ch), with Wide (100ch) and Full Width options. The surrounding writing surface still fills the available space. The same Aa Formatting panel is accessible in normal and Focus views. In addition to rich-text actions, it exposes reading width, typeface, text size, line spacing, paragraph spacing and authorship-marker visibility. Gold and blue markers are shown by default in both modes; paragraph actions remain available on hover. Closing formatting returns the space to the prose.
+
+Compact display controls and Settings → Appearance share values and handlers. Width and marker visibility are optional, backward-compatible story preferences; older stories default to Comfortable with markers shown. These display controls do not rewrite prose, change authorship metadata or change export formatting. Layout changes preserve the visible reading anchor; appearance sliders avoid serializing the whole manuscript. Find and Link Selection reveal their corresponding interfaces when invoked from Focus.
+
+Validation adds `scripts/check-reading.cjs` to the connected Beta runner: live width/typography changes, bidirectional Settings synchronization, marker visibility, unchanged prose, and a small-window check for internal horizontal overflow. SQLite save/reopen testing includes the new preferences. Visual captures use synthetic prose and an isolated profile.
