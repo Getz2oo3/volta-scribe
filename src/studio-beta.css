@@ -14,8 +14,10 @@ body[data-theme=paper] { --bg:#f8f5ee; --surface:#f0ece3; --hover:#e7e2d8; --ink
 #title { margin-bottom:14px; }
 .ProseMirror ::selection { background:var(--selection); }
 .ProseMirror { max-width:76ch; margin-inline:auto; font-size:var(--prose-size); }
-body[data-reading-width=wide] .ProseMirror { max-width:100ch; }
-body[data-reading-width=full] .ProseMirror { max-width:none; }
+.manuscript-heading { max-width:76ch; margin-inline:auto; font:var(--prose-size)/var(--leading) var(--prose-font,'Libre Baskerville',Baskerville,Georgia,serif); }
+.manuscript-heading .scene-heading,.manuscript-heading .section-location { font-family:Manrope,'Segoe UI',sans-serif; }
+body[data-reading-width=wide] .ProseMirror,body[data-reading-width=wide] .manuscript-heading { max-width:100ch; }
+body[data-reading-width=full] .ProseMirror,body[data-reading-width=full] .manuscript-heading { max-width:none; }
 body.hide-authorship .passage::before,body.hide-authorship .ai-writing::before { display:none; }
 #formatting { display:block; }
 #formatting .format-actions { flex-wrap:wrap; }
@@ -35,7 +37,7 @@ body.hide-authorship .passage::before,body.hide-authorship .ai-writing::before {
 /* Focus reclaims the space occupied by chrome, rather than merely dimming it. */
 .focus-bar { display:none; }
 body.focus-mode #app>.topbar,body.focus-mode #app>.toolbar,
-body.focus-mode .manuscript>.scene-heading,body.focus-mode #title,
+body.focus-mode .manuscript-heading,
 body.focus-mode .section-location,body.focus-mode #find-panel,
 body.focus-mode .selection-quick,body.focus-mode #thinking-details,
 body.focus-mode .handoff-controls,body.focus-mode .handoff-hint { display:none; }

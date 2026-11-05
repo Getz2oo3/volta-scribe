@@ -77,3 +77,11 @@ The manuscript defaults to a centered Comfortable reading column (76ch), with Wi
 Compact display controls and Settings → Appearance share values and handlers. Width and marker visibility are optional, backward-compatible story preferences; older stories default to Comfortable with markers shown. These display controls do not rewrite prose, change authorship metadata or change export formatting. Layout changes preserve the visible reading anchor; appearance sliders avoid serializing the whole manuscript. Find and Link Selection reveal their corresponding interfaces when invoked from Focus.
 
 Validation adds `scripts/check-reading.cjs` to the connected Beta runner: live width/typography changes, bidirectional Settings synchronization, marker visibility, unchanged prose, and a small-window check for internal horizontal overflow. SQLite save/reopen testing includes the new preferences. Visual captures use synthetic prose and an isolated profile.
+
+## Scrolling title and native window identity
+
+Story Title, scene word count and Current Section now sit at the beginning of the manuscript's scroll container, aligned with the chosen reading width. They scroll away with the prose rather than reserving a fixed header block. The title remains separate metadata outside the editable document; it is not duplicated into manuscript text, word counts or AI prose context. Focus continues to hide this introductory block.
+
+The native application frame now reads `VoltaScribe 0.5 Beta - [Story Title]`. A shared title updater handles direct edits, new/cleared stories and reopened stories; an empty title displays `Untitled story`. Electron follows the document title without an additional IPC interface.
+
+Validation: the isolated connected Beta checks assert that the title scrolls completely above the editor viewport and does not reserve space above it, remains outside ProseMirror, and updates the actual Electron window title on rename, clearing, creating a new story and process restart. Existing Focus/reading-layout, reference/settings and durable-draft checks passed. Visual evidence includes `.local/beta-evidence/manuscript-title-scrolled.png`.
