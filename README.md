@@ -40,7 +40,7 @@ Keep credentials, runtime story databases, backups, and personal manuscripts out
 
 ## Run the desktop app
 
-Run `release/VoltaScribe-Beta-Setup-0.5.3.exe` to install for your Windows account, then open **VoltaScribe** from the desktop or Start menu. The installer bundles the required runtime. Fresh installations default to a `VoltaScribe` folder; upgrades retain the existing registered installation folder. This is an unsigned Beta build; code signing and automatic updates are not configured yet.
+Run `release/signed/VoltaScribe-Beta-Setup-0.5.3.exe` to install for your Windows account, then open **VoltaScribe** from the desktop or Start menu. The installer bundles the required runtime. Fresh installations default to a `VoltaScribe` folder; upgrades retain the existing registered installation folder. The original Beta artifact is unsigned. Public release signing now has a separate [Azure signing workflow](docs/WINDOWS_SIGNING.md); only verified artifacts from `release/signed/` should be described as signed. Automatic updates remain unconfigured.
 
 For a local unpacked test, run `release/win-unpacked/VoltaScribe.exe`. Keep the whole `win-unpacked` folder together. Unpacked and installed builds share the same desktop data directory.
 

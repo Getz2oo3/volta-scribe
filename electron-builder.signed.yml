@@ -1,0 +1,15 @@
+extends: ./electron-builder.yml
+# Public Azure resource identifiers only. Authentication stays in Azure CLI.
+# Keep signed artifacts separate from ordinary development packages.
+directories:
+  output: release/signed
+forceCodeSigning: true
+win:
+  azureSignOptions:
+    publisherName: Brian Peterson
+    endpoint: https://eus.codesigning.azure.net
+    codeSigningAccountName: voltascribesigning
+    certificateProfileName: voltascribe-release
+    fileDigest: SHA256
+    timestampDigest: SHA256
+    timestampRfc3161: http://timestamp.acs.microsoft.com

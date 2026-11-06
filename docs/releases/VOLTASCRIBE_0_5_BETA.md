@@ -8,7 +8,7 @@
 - Package, installer and visible application labels use **0.5.3 Beta**. The window title, badge and About label derive their version from package metadata.
 - Regression coverage includes lock contention/recovery and a real offscreen desktop exit test for return, canceled export, failed export, changes during export, and exporting the latest edits before a successful quit. Run `npm.cmd run test:recovery`.
 
-Artifact: `release/VoltaScribe-Beta-Setup-0.5.3.exe`. The installer remains unsigned. This patch does not alter installer identity, production data locations or the story-backup format. Actual clean-machine installation and upgrade are separate human smoke checks.
+Artifact: `release/VoltaScribe-Beta-Setup-0.5.3.exe`. The original checkpoint installer was unsigned. A separately built and verified signed installer is now available at `release/signed/VoltaScribe-Beta-Setup-0.5.3.exe`; see [Windows signing](../WINDOWS_SIGNING.md) for publisher, hashes and build evidence. This patch does not alter installer identity, production data locations or the story-backup format. Actual clean-machine installation and upgrade are separate human smoke checks.
 
 ## Original 0.5.0 integration
 
