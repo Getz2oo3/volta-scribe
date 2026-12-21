@@ -2,7 +2,13 @@
 
 A collaborative writing studio with local story storage, a continuity database, and replaceable AI connections.
 
-**0.5.3 Beta:** VoltaScribe is the product name; Simple RolePlay was the project name. This is the first public-build candidate, not final release code. The accepted Final Design Proposal 2.5 is now connected to the working editor. See [Beta integration and validation](docs/releases/VOLTASCRIBE_0_5_BETA.md).
+## Get VoltaScribe for Windows
+
+The signed Windows x64 installer for **VoltaScribe 0.5.3 Beta** has been available on the [official website, voltascribe.com](https://voltascribe.com) since the beta launched. You can also download the installer and its SHA-256 checksum from [GitHub Releases](https://github.com/Getz2oo3/volta-scribe/releases/tag/v0.5.3).
+
+## Development notes
+
+VoltaScribe was developed under the project name Simple RolePlay. See [Beta integration and validation](docs/releases/VOLTASCRIBE_0_5_BETA.md) for details on the 0.5.3 build.
 
 **Continuity fixes / 0.4.8:** The bundled LM Studio SDK can now reach its prompt-template/token-count APIs. Retrieval prioritizes explicit outcomes, corrections, relevant character sheets and recurring objects. Discovery retains work during unrelated edits, retries transient failures, and allows independent remote analysis during writing. Completion status no longer reverts to “AI writing.” SQLite revision history and Story Backups share compressed immutable records. See [Test #2 follow-up validation](docs/testing/LARGE_MANUSCRIPT_CONTINUITY_TESTS.md#test-2-follow-up-implementation--048) for evidence and remaining live-test limits. New backups require SRP 0.4.8 or later; older backups remain importable.
 
